@@ -67,6 +67,12 @@ Before optimizing the Cell CPU path, check whether a new iteration can learn fro
   the supported contract. Never broaden the table exclusions or equational
   rules merely to make a failing comparison pass.
 
+## Fixed-ruleset RipSat Completion
+
+- Use **RipSat-Math-20-purified-v1** for the primary Math completion corpus. The authoritative datatype and 11 rewrites are the prelude of [math-20-purified-v1.egg](benchmarks/ripsat-cell-completion/math-20-purified-v1.egg), before the local input. These are source rules R0, R1, R5, R6, R7, R8, R12, R13, R16, R18 and R19 (zero-based order of enabled rewrites). Preserve operand order and repeated variables. For a changed rule set, issue a new corpus version and fingerprint. Keep the 24-rule Math workload as a separately labelled challenge set.
+- Build each self-contained sample from that prelude, a finite typed entry of 1–20 visible Math e-nodes (including RipenInput nodes and known entry equalities), and exactly one schedule: `(run-schedule (saturate (run)))`. Freeze the boundary during execution. The termination argument relies on a constructor-only graph: each retained RHS selects an existing class, a fixed constant, or one constructor on existing classes whose result merges with the matched root. The finite signature and bounded class representatives give finitely many canonical rows, including for cyclic entries.
+- Saturate every extracted entry independently. Require a successful native run whose last completed ruleset iteration reports no update. Record resource stops and incomplete runs separately. Keep purified and challenge closures, witnesses, and Uin/Uout/ER/DEPTH/DR counts separate. Use [the dataset card](docs/RIPSAT_DATASET.md) and run `python3 benchmarks/ripsat-cell-completion/check_purified.py` to verify the prelude and native regression cases.
+
 ## Cell Foundation Model experiment tracking and storage
 
 - For architecture or learning-capability comparisons, use at least **500,000 complete Cell Token training exposures per model**. Count full targets actually consumed by that model. Shorter runs are implementation, equivalence, or throughput checks only. Report unique native states, distinct state × complete target pairs, repeated optimizer exposure and actual training time separately.

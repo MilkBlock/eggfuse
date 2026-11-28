@@ -1,0 +1,34 @@
+(datatype Math
+    (Diff Math Math)
+    (Integral Math Math)
+
+    (Add Math Math)
+    (Sub Math Math)
+    (Mul Math Math)
+    (Div Math Math)
+    (Pow Math Math)
+    (Ln Math)
+    (Sqrt Math)
+
+    (Sin Math)
+    (Cos Math)
+
+    (Const i64)
+    (Var String)
+    (RipenInput i64))
+
+(rewrite (Add a b) (Add b a))
+(rewrite (Mul a b) (Mul b a))
+(rewrite (Add a (Const 0)) a)
+(rewrite (Mul a (Const 0)) (Const 0))
+(rewrite (Mul a (Const 1)) a)
+(rewrite (Sub a a) (Const 0))
+(rewrite (Pow x (Const 1)) x)
+(rewrite (Pow x (Const 2)) (Mul x x))
+(rewrite (Diff x (Sin x)) (Cos x))
+(rewrite (Integral (Const 1) x) x)
+(rewrite (Integral (Cos x) x) (Sin x))
+
+;; Local input
+(Integral (Mul (RipenInput 0) (RipenInput 1)) (RipenInput 2))
+(run-schedule (saturate (run)))

@@ -1,17 +1,19 @@
-# RipSat-Math-20-v1 数据集指标
+# RipSat-Math-20 数据集指标
 
 **一个样本 = 一个初始局部 E-graph，在固定 Ruleset 和固定边界下，经原生执行核验达到不动点的一次 completion。** 初图含 1–20 个可见 e-node，终图可以超过 20 个。合法中间状态及其下一枚完整 Cell Token 是派生训练样本，单列数量。超时和预算截断单列，不进入饱和样本分母。
 
 ### 样本程序的调度契约
 
-交付的 Math v1 样本为自包含的 `.egg`。先声明固定的 Math 规则与类型，装载局部入口（含入口已知的等价关系），最后执行唯一的调度命令 `(run-schedule (saturate (run)))`。这里的内层 `(run)` 指默认 Ruleset 的一次迭代，由外层 `saturate` 重复至无更新。按解析后的命令结构核对调度；独立的定轮 Run、其他规则集的 Run、带提前成功条件的 Run 或采集器注入的额外调度均不符合此契约。统计和诊断放在采集侧。
+主集 **RipSat-Math-20-purified-v1** 使用 [11 条规则的可运行版本](../benchmarks/ripsat-cell-completion/math-20-purified-v1.egg)。生成样本时复制 `;; Local input` 前的规则前缀，再写入入口和唯一的饱和调度。前缀（以一个换行结束）的 SHA-256 为 `e3126ddcdca766738810fde52c220b799a492f3498692620126e040759eae14e`。保留交换律、消去规则及能直接将结果合入已匹配类的单构造子改写。分部积分、分配与结合等需要构造中间项的规则留在挑战集；单条规则被排除不代表它单独就会发散。
+
+交付的 Math 样本为自包含的 `.egg`。先声明固定的 Math 规则与类型，装载局部入口（含入口已知的等价关系），最后执行唯一的调度命令 `(run-schedule (saturate (run)))`。这里的内层 `(run)` 指默认 Ruleset 的一次迭代，由外层 `saturate` 重复至无更新。按解析后的命令结构核对调度；独立的定轮 Run、其他规则集的 Run、带提前成功条件的 Run 或采集器注入的额外调度均不符合此契约。统计和诊断放在采集侧。
 
 原始 [MathMicrobenchmark](../egglog/tests/math-microbenchmark.egg) 可作为局部入口与规则的来源。该文件有 35 个初始 Math e-node，使用 `(run 11)`。正式样本需要独立重放并保留最后一次规则集迭代无更新的原生证据。已核验的[三输入乘法样本](../benchmarks/ripsat-cell-completion/math-20-mul.egg)保留相同的 24 条启用规则，初图 5 个节点，终图 15 个节点。
 
 每次发布在报告首页使用以下两行，尖括号填入实测值。
 
 ```text
-RipSat-Math-20-v1 · 24 Rules · 初始节点 ≤ 20 · <N> 个饱和样本
+RipSat-Math-20-purified-v1 · 11 Rules · 初始节点 ≤ 20 · <N> 个饱和样本
 Uin <初图数> · Uout <终图数> · ER <平均倍数>× · DEPTH <平均步数> 步 ｜ DR <百分比>
 ```
 
