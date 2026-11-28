@@ -1,0 +1,66 @@
+{
+  "train": {
+    "states": 9536,
+    "counts": {
+      "with_rule_telemetry": 7486,
+      "with_receipts": 6786,
+      "with_retirement_in_publication": 414,
+      "with_forwarded_port": 0,
+      "with_named_producer": 5736,
+      "with_versioned_port": 5736,
+      "with_multi_parent_target": 2672,
+      "with_multiple_named_targets": 6672
+    },
+    "distinct": {
+      "program": 2750,
+      "catalog_integer_abstracted": 699,
+      "target_template_integer_abstracted": 4949
+    }
+  },
+  "validation": {
+    "states": 308,
+    "counts": {
+      "with_rule_telemetry": 308,
+      "with_receipts": 302,
+      "with_retirement_in_publication": 4,
+      "with_forwarded_port": 0,
+      "with_named_producer": 302,
+      "with_versioned_port": 302,
+      "with_multi_parent_target": 128,
+      "with_multiple_named_targets": 245
+    },
+    "distinct": {
+      "program": 4,
+      "catalog_integer_abstracted": 4,
+      "target_template_integer_abstracted": 174
+    },
+    "shared_with_train": {
+      "program": 0,
+      "catalog_integer_abstracted": 0,
+      "target_template_integer_abstracted": 42
+    }
+  },
+  "binding_test": {
+    "states": 114,
+    "counts": {
+      "with_rule_telemetry": 0,
+      "with_receipts": 0,
+      "with_retirement_in_publication": 0,
+      "with_forwarded_port": 0,
+      "with_named_producer": 0,
+      "with_versioned_port": 0,
+      "with_multi_parent_target": 38,
+      "with_multiple_named_targets": 44
+    },
+    "distinct": {
+      "program": 111,
+      "catalog_integer_abstracted": 3,
+      "target_template_integer_abstracted": 3
+    },
+    "shared_with_train": {
+      "program": 0,
+      "catalog_integer_abstracted": 0,
+      "target_template_integer_abstracted": 0
+    }
+  }
+}

@@ -1,4 +1,5 @@
 """Measure sampling noise with frozen weights and nested, stratified native-state batches."""
+
 import json
 import math
 import os
@@ -39,25 +40,42 @@ def probe(a):
             for i in ids:
                 _, cid, state, labels, _ = data.rows["train"][i]
                 items.append((data.graph(cid), state))
-                targets.append(rng.sample(labels, min(32,len(labels))))
+                targets.append(rng.sample(labels, min(32, len(labels))))
                 entropy.append(math.log(len(labels)))
             ce = [-float(lp.mean()) for lp in net.complete(items, targets)]
             chunks.append((np.mean(ce), np.mean(entropy), sum(map(len, targets))))
         for b in batches:
             n = b // 16
-            for j in range(0,4,n):
-                values = chunks[j:j+n]
-                batches[b].append([np.mean([v[k] for v in values]) for k in (0,1)]
-                                  + [sum(v[2] for v in values)])
+            for j in range(0, 4, n):
+                values = chunks[j : j + n]
+                batches[b].append(
+                    [np.mean([v[k] for v in values]) for k in (0, 1)]
+                    + [sum(v[2] for v in values)]
+                )
     summary = {}
     for b, rows in batches.items():
         ce, h, tokens = np.array(rows).T
-        summary[b] = dict(n=len(rows), ce=ce.mean(), sd=ce.std(ddof=1), gap_sd=(ce-h).std(ddof=1),
-                          corr=np.corrcoef(ce,h)[0,1], p10=np.quantile(ce,.1), p90=np.quantile(ce,.9),
-                          target_tokens=tokens.mean())
-    result = dict(checkpoint=str(path), sample_seed=417, frozen=True, new_training_tokens=0,
-                  blocks=40, validation_used=False, groups=batches, summary=summary)
-    (directory(a)/"batch-probe.json").write_text(json.dumps(result))
+        summary[b] = dict(
+            n=len(rows),
+            ce=ce.mean(),
+            sd=ce.std(ddof=1),
+            gap_sd=(ce - h).std(ddof=1),
+            corr=np.corrcoef(ce, h)[0, 1],
+            p10=np.quantile(ce, 0.1),
+            p90=np.quantile(ce, 0.9),
+            target_tokens=tokens.mean(),
+        )
+    result = dict(
+        checkpoint=str(path),
+        sample_seed=417,
+        frozen=True,
+        new_training_tokens=0,
+        blocks=40,
+        validation_used=False,
+        groups=batches,
+        summary=summary,
+    )
+    (directory(a) / "batch-probe.json").write_text(json.dumps(result))
     print(json.dumps(summary), flush=True)
 
 

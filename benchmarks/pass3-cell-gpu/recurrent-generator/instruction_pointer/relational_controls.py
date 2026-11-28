@@ -1,7 +1,6 @@
 """Replay both baselines through the same CCP schedule and retain native failure evidence."""
+
 import json
-import os
-from pathlib import Path
 
 import torch
 
@@ -32,11 +31,35 @@ def controls(a):
                     else:
                         r = outcome["r"]
                         requests = outcome["requests"]
-                        first = next((j for j,x in enumerate(requests,1) if x["ops"]), len(requests))
+                        first = next(
+                            (j for j, x in enumerate(requests, 1) if x["ops"]),
+                            len(requests),
+                        )
                         rest = requests[first:]
-                        row.update({k:r[k] for k in ("covered","reference","coverage","ept","eps","ops",
-                                                      "graph","facts","receipts","wall","stats")})
-                        row.update(paid=len(requests), continuation_ept=sum(x["ops"] for x in rest)/len(rest) if rest else None)
+                        row.update(
+                            {
+                                k: r[k]
+                                for k in (
+                                    "covered",
+                                    "reference",
+                                    "coverage",
+                                    "ept",
+                                    "eps",
+                                    "ops",
+                                    "graph",
+                                    "facts",
+                                    "receipts",
+                                    "wall",
+                                    "stats",
+                                )
+                            }
+                        )
+                        row.update(
+                            paid=len(requests),
+                            continuation_ept=sum(x["ops"] for x in rest) / len(rest)
+                            if rest
+                            else None,
+                        )
                     rows.append(row)
                     tmp = path.with_suffix(".tmp")
                     tmp.write_text(json.dumps(rows))
