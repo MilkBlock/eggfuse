@@ -50,3 +50,5 @@ collecting work. The initial candidate includes the compiler's optional
 transfer-audit hooks (inactive); use separately built normal runtime binaries
 for a subsequent speed campaign. See [the plan](../../docs/RIPSAT_CELL_COMPLETION.md)
 for remaining scope and acceptance requirements.
+
+[Purified Math Teacher corpus: generation, canonicalization, native verification and loader](CORPUS.md).

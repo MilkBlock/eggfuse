@@ -1,0 +1,282 @@
+{
+  "train": {
+    "ER_median": 1.375,
+    "ER_p95": 1.5,
+    "Uin": 180413,
+    "Uout": 156788,
+    "DR": 0.8690504564526946,
+    "ER": 1.3583447018518882,
+    "DEPTH": 0.9940176887851306,
+    "depth_known": 178192,
+    "depth_unknown": 2221,
+    "positive_tokens": 1000007,
+    "all_signed_tokens": 2195911,
+    "initial_min": 3,
+    "initial_max": 20,
+    "final_max": 33,
+    "depth_max": 1,
+    "by_source_expression": {
+      "0": {
+        "inputs": 2,
+        "positive_tokens": 0
+      },
+      "1": {
+        "inputs": 520,
+        "positive_tokens": 582
+      },
+      "2": {
+        "inputs": 96363,
+        "positive_tokens": 490087
+      },
+      "4": {
+        "inputs": 83528,
+        "positive_tokens": 509338
+      }
+    },
+    "positive_after_run_one": 0,
+    "worlds_with_multiple_productive_runs": 0,
+    "worlds_with_positive_after_run_one": 0,
+    "uncredited_native_ops": 0,
+    "effective_operations": 1000007,
+    "worlds": 180413,
+    "native_runs": 359760,
+    "worlds_with_positive": 179347,
+    "positive_by_rule": {
+      "0": 374892,
+      "1": 624594,
+      "7": 432,
+      "8": 2,
+      "10": 87
+    },
+    "positive_by_arity": {
+      "1": 999486,
+      "2": 521
+    },
+    "depth_histogram": {
+      "0": 1066,
+      "1": 177126,
+      "unknown": 2221
+    },
+    "input_ops": {
+      "Add": 475723,
+      "Const": 2745,
+      "Cos": 423,
+      "Diff": 59736,
+      "Integral": 82716,
+      "Ln": 2,
+      "Mul": 719204,
+      "Pow": 2852,
+      "RipenInput": 1381101,
+      "Sin": 419,
+      "Sub": 43420,
+      "Var": 1254
+    }
+  },
+  "validation": {
+    "ER_median": 1.4375,
+    "ER_p95": 1.55,
+    "Uin": 128,
+    "Uout": 128,
+    "DR": 1.0,
+    "ER": 1.422130984575656,
+    "DEPTH": 1.0,
+    "depth_known": 128,
+    "depth_unknown": 0,
+    "positive_tokens": 819,
+    "all_signed_tokens": 1765,
+    "initial_min": 7,
+    "initial_max": 20,
+    "final_max": 31,
+    "depth_max": 1,
+    "by_source_expression": {
+      "5": {
+        "inputs": 128,
+        "positive_tokens": 819
+      }
+    },
+    "positive_after_run_one": 0,
+    "worlds_with_multiple_productive_runs": 0,
+    "worlds_with_positive_after_run_one": 0,
+    "uncredited_native_ops": 0,
+    "effective_operations": 819,
+    "worlds": 128,
+    "native_runs": 256,
+    "worlds_with_positive": 128,
+    "positive_by_rule": {
+      "0": 786,
+      "1": 33
+    },
+    "positive_by_arity": {
+      "1": 819
+    },
+    "depth_histogram": {
+      "1": 128
+    },
+    "input_ops": {
+      "Add": 892,
+      "Const": 5,
+      "Mul": 54,
+      "RipenInput": 976,
+      "Sub": 2,
+      "Var": 5
+    }
+  },
+  "test": {
+    "ER_median": 1.1428571428571428,
+    "ER_p95": 1.3571428571428572,
+    "Uin": 128,
+    "Uout": 125,
+    "DR": 0.9765625,
+    "ER": 1.1634174460273774,
+    "DEPTH": 0.890625,
+    "depth_known": 128,
+    "depth_unknown": 0,
+    "positive_tokens": 291,
+    "all_signed_tokens": 1178,
+    "initial_min": 6,
+    "initial_max": 20,
+    "final_max": 27,
+    "depth_max": 1,
+    "by_source_expression": {
+      "3": {
+        "inputs": 72,
+        "positive_tokens": 214
+      },
+      "6": {
+        "inputs": 56,
+        "positive_tokens": 77
+      }
+    },
+    "positive_after_run_one": 0,
+    "worlds_with_multiple_productive_runs": 0,
+    "worlds_with_positive_after_run_one": 0,
+    "uncredited_native_ops": 0,
+    "effective_operations": 291,
+    "worlds": 128,
+    "native_runs": 242,
+    "worlds_with_positive": 114,
+    "positive_by_rule": {
+      "0": 199,
+      "1": 92
+    },
+    "positive_by_arity": {
+      "1": 291
+    },
+    "depth_histogram": {
+      "0": 14,
+      "1": 114
+    },
+    "input_ops": {
+      "Add": 573,
+      "Const": 90,
+      "Diff": 163,
+      "Div": 98,
+      "Mul": 314,
+      "RipenInput": 472,
+      "Sqrt": 19,
+      "Sub": 66,
+      "Var": 20
+    }
+  },
+  "all": {
+    "ER_median": 1.375,
+    "ER_p95": 1.5,
+    "Uin": 180669,
+    "Uout": 157041,
+    "DR": 0.8692194012254454,
+    "ER": 1.3582517913660999,
+    "DEPTH": 0.9939478167309244,
+    "depth_known": 178448,
+    "depth_unknown": 2221,
+    "positive_tokens": 1001117,
+    "all_signed_tokens": 2198854,
+    "initial_min": 3,
+    "initial_max": 20,
+    "final_max": 33,
+    "depth_max": 1,
+    "by_source_expression": {
+      "0": {
+        "inputs": 2,
+        "positive_tokens": 0
+      },
+      "1": {
+        "inputs": 520,
+        "positive_tokens": 582
+      },
+      "2": {
+        "inputs": 96363,
+        "positive_tokens": 490087
+      },
+      "3": {
+        "inputs": 72,
+        "positive_tokens": 214
+      },
+      "4": {
+        "inputs": 83528,
+        "positive_tokens": 509338
+      },
+      "5": {
+        "inputs": 128,
+        "positive_tokens": 819
+      },
+      "6": {
+        "inputs": 56,
+        "positive_tokens": 77
+      }
+    },
+    "effective_operations": 1001117,
+    "worlds": 180669,
+    "native_runs": 360258,
+    "worlds_with_positive": 179589,
+    "positive_by_rule": {
+      "0": 375877,
+      "1": 624719,
+      "7": 432,
+      "8": 2,
+      "10": 87
+    },
+    "positive_by_arity": {
+      "1": 1000596,
+      "2": 521
+    },
+    "depth_histogram": {
+      "0": 1080,
+      "1": 177368,
+      "unknown": 2221
+    },
+    "input_ops": {
+      "Add": 477188,
+      "Const": 2840,
+      "Cos": 423,
+      "Diff": 59899,
+      "Div": 98,
+      "Integral": 82716,
+      "Ln": 2,
+      "Mul": 719572,
+      "Pow": 2852,
+      "RipenInput": 1382549,
+      "Sin": 419,
+      "Sqrt": 19,
+      "Sub": 43488,
+      "Var": 1279
+    }
+  },
+  "collection": {
+    "test": {
+      "native_pairs": 308,
+      "slice_outside_entry_domain": 12
+    },
+    "validation": {
+      "native_pairs": 146,
+      "slice_outside_entry_domain": 174
+    },
+    "train": {
+      "native_pairs": 199981,
+      "slice_outside_entry_domain": 221905,
+      "duplicate_input": 19246,
+      "local_duplicate": 1154,
+      "heldout_closure": 209
+    }
+  },
+  "artifact_bytes": 385523301
+}

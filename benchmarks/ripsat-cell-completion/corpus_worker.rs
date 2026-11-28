@@ -1,0 +1,76 @@
+//! Offline only. Feed one entry's native initial rows per line. Fixed compiled recipe.
+use eggfuse_cell_runtime::{executor::Executor, graph::Graph, program::Program, token_ept::Ledger};
+use serde_json::{json, Value};
+use std::{
+    env, fs,
+    io::{self, BufRead, Write},
+    path::Path,
+};
+
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+fn export(engine: &Executor) -> Result<Value> {
+    let mut bytes = Vec::new();
+    engine.graph.write_export(&mut bytes)?;
+    Ok(serde_json::from_slice(&bytes)?)
+}
+
+fn engine(program: &Program) -> Result<Executor> {
+    let mut engine = Executor::new(Graph::new(program.clone())?, false);
+    let mut ledger = Ledger::default();
+    ledger.enable_origins();
+    engine.graph.token_ept = Some(ledger);
+    Ok(engine)
+}
+
+fn complete(base: &Program, initial: Vec<Value>, path: &Path) -> Result<Value> {
+    let mut program = base.clone();
+    program.initial = initial;
+    let mut teacher = engine(&program)?;
+    teacher.start_tokens_with_initial_names(None, None)?;
+    let before = export(&teacher)?;
+    teacher.execute_until(None)?;
+    let steps: Vec<_> = teacher.steps.iter().map(|s| s.changed).collect();
+    if steps.last() != Some(&false) {
+        return Err("no native fixed point".into());
+    }
+    let after = export(&teacher)?;
+    let tape = &teacher.tokens().unwrap().tape;
+    let credit = teacher.graph.token_ept.as_ref().unwrap().report();
+    let mut replay = engine(&program)?;
+    replay.start_tokens_with_initial_names(Some(tape.clone()), None)?;
+    replay.export_token_memory(Some(path))?;
+    replay.execute_until(None)?;
+    let history = replay.tokens().unwrap();
+    if history.unused() != 0
+        || history.counts.accepted as usize != tape.len()
+        || credit != replay.graph.token_ept.as_ref().unwrap().report()
+        || steps != replay.steps.iter().map(|s| s.changed).collect::<Vec<_>>()
+        || after != export(&replay)?
+    {
+        return Err("named replay differs from native teacher".into());
+    }
+    drop(replay);
+    let frames = fs::read_to_string(path)?
+        .lines()
+        .map(serde_json::from_str)
+        .collect::<serde_json::Result<Vec<Value>>>()?;
+    Ok(
+        json!({"initial": before["rows"], "final": after["rows"], "changed": steps,
+              "requests": tape, "credit": credit, "frames": frames}),
+    )
+}
+
+fn main() -> Result<()> {
+    let args: Vec<_> = env::args().collect();
+    let base = Program::parse(serde_json::from_slice(&fs::read(&args[1])?)?)?;
+    let mut out = io::BufWriter::new(io::stdout().lock());
+    for line in io::stdin().lock().lines() {
+        let rows = serde_json::from_str(&line?)?;
+        let result = complete(&base, rows, Path::new(&args[2]))?;
+        serde_json::to_writer(&mut out, &result)?;
+        out.write_all(b"\n")?;
+        out.flush()?;
+    }
+    Ok(())
+}

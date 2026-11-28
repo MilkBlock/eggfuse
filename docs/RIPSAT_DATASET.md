@@ -2,6 +2,8 @@
 
 **一个样本 = 一个初始局部 E-graph，在固定 Ruleset 和固定边界下，经原生执行核验达到不动点的一次 completion。** 初图含 1–20 个可见 e-node，终图可以超过 20 个。合法中间状态及其下一枚完整 Cell Token 是派生训练样本，单列数量。超时和预算截断单列，不进入饱和样本分母。
 
+[首批百万枚完整训练 Token 的实测数据卡](../benchmarks/ripsat-cell-completion/purified-1m.md)给出训练、验证、测试三个划分的结构指标、依赖深度核验范围和规则分布。
+
 ### 样本程序的调度契约
 
 主集 **RipSat-Math-20-purified-v1** 使用 [11 条规则的可运行版本](../benchmarks/ripsat-cell-completion/math-20-purified-v1.egg)。生成样本时复制 `;; Local input` 前的规则前缀，再写入入口和唯一的饱和调度。前缀（以一个换行结束）的 SHA-256 为 `e3126ddcdca766738810fde52c220b799a492f3498692620126e040759eae14e`。保留交换律、消去规则及能直接将结果合入已匹配类的单构造子改写。分部积分、分配与结合等需要构造中间项的规则留在挑战集；单条规则被排除不代表它单独就会发散。
