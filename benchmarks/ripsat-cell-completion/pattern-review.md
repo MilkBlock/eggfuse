@@ -69,3 +69,5 @@ python review_native.py "$WORKER" "$REVIEW" "$CORPUS" "$TRAIN"
 ```
 
 数据分布与 660 条干预结果保存在两个子目录的 `summary.json`、`interventions.jsonl` 和 `ablation.json`；逐次原生拒绝和终图由训练目录下的 `replay-*.jsonl` 保存。[汇总原始数字](pattern-review-results.json)
+
+[后续实验：原生重复签发、具名不放回和共享 Attention 循环深度](shared-depth.md)

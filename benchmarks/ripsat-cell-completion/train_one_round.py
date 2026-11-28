@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import random
 from pathlib import Path
 import subprocess
 import time
@@ -70,12 +71,13 @@ class Pointer(nn.Module):
         self.next = nn.Linear(64, 32)
         self.key = nn.Linear(32, 32)
 
-    def memory(self, x):
+    def memory(self, x, depth=1):
         valid = x[:, :, 0] != 0
         h = self.embed(
             torch.cat((self.table(x[:, :, 0]), self.field(x[:, :, 1:]).flatten(2)), 2)
         )
-        h = self.encoder(h, src_key_padding_mask=~valid)
+        for _ in range(depth):
+            h = self.encoder(h, src_key_padding_mask=~valid)
         pool = (h * valid[:, :, None]).sum(1) / valid.sum(1, keepdim=True)
         return h, self.key(h), valid, pool, self.choose(pool)
 
@@ -87,10 +89,10 @@ class Pointer(nn.Module):
             .masked_fill(~valid, -torch.inf)
         )
 
-    def loss(self, batch):
+    def loss(self, batch, depth=1):
         rows, labels = zip(*batch)
         x = tensor_rows(rows)
-        h, k, m, p, logits = self.memory(x)
+        h, k, m, p, logits = self.memory(x, depth)
         labels = torch.tensor([(i, *l) for i, ls in enumerate(labels) for l in ls])
         i, r, a, b = labels.T
         q = self.first(p[i] + self.role(r)).tanh()
@@ -173,7 +175,13 @@ def main():
         type=Path,
         default=Path.home() / ".local/share/cell-tracking/venv/bin/python",
     )
+    parser.add_argument(
+        "--depths", nargs="+", type=int, choices=(1, 2, 4, 8), default=[1]
+    )
     a = parser.parse_args()
+    cycle_rng = random.Random(a.seed)
+    cycle = list(a.depths)
+    depth_tokens = Counter()
     a.out.mkdir(parents=True, exist_ok=False)
     torch.manual_seed(a.seed)
     torch.set_num_threads(2)
@@ -222,6 +230,7 @@ def main():
             lr=0.001,
             width=32,
             layers=1,
+            training_depths=a.depths,
             objective="sum of full token field NLL",
             source_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         )
@@ -246,7 +255,11 @@ def main():
             continue
         s = time.perf_counter()
         opt.zero_grad(set_to_none=True)
-        loss, count = model.loss(batch)
+        if steps % len(cycle) == 0:
+            cycle_rng.shuffle(cycle)
+        depth = cycle[steps % len(cycle)]
+        loss, count = model.loss(batch, depth)
+        depth_tokens[depth] += count
         fwd = time.perf_counter() - s
         s = time.perf_counter()
         loss.backward()
@@ -269,8 +282,16 @@ def main():
         batch.clear()
         if prev // 10000 < n // 10000 or n >= a.exposure or steps == 1:
             with torch.no_grad():
-                vs = [model.loss(valid[i : i + 32]) for i in range(0, len(valid), 32)]
-                val = sum(float(v) * k for v, k in vs) / sum(k for v, k in vs)
+                validation = {}
+                for d in a.depths:
+                    vs = [
+                        model.loss(valid[i : i + 32], d)
+                        for i in range(0, len(valid), 32)
+                    ]
+                    validation[d] = sum(float(v) * k for v, k in vs) / sum(
+                        k for v, k in vs
+                    )
+                val = sum(validation.values()) / len(validation)
             elapsed = time.perf_counter() - started
             metrics = dict(
                 train_ce=sums["ce"] / sums["tokens"],
@@ -290,6 +311,7 @@ def main():
                 backward_seconds=sums["backward"],
                 optimizer_seconds=sums["optimizer"],
             )
+            metrics.update({f"validation_ce_d{d}": v for d, v in validation.items()})
             log(dict(kind="metrics", step=n, metrics=metrics))
             sums.clear()
             if prev // 100000 < n // 100000 or n >= a.exposure:
@@ -310,6 +332,7 @@ def main():
         json.dumps(
             dict(
                 parameters=total,
+                depth_exposures=depth_tokens,
                 states=seen,
                 exposure=n,
                 steps=steps,

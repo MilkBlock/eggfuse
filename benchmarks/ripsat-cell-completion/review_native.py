@@ -2,10 +2,8 @@
 
 import argparse
 from collections import Counter
-from contextlib import contextmanager
 import gzip
 import json
-import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -13,33 +11,8 @@ import time
 
 from corpus_graphs import Donor, canonical, native_rows, runtime_rows
 from corpus_reader import worlds
+from native_receiver import receiver
 from pattern_preview import initial_rows, purified_entries, calculus_entries, term
-
-
-@contextmanager
-def receiver(worker, program):
-    with tempfile.TemporaryDirectory() as tmp:
-        frames = Path(tmp) / "frames"
-        proc = subprocess.Popen(
-            [worker, program, frames, "--propose"],
-            stdin=-1,
-            stdout=-1,
-            text=True,
-            env={**os.environ, "EGGFUSE_REPLAY_FIELD_VALUES": "1"},
-        )
-
-        def run(ir, requests):
-            proc.stdin.write(json.dumps(dict(initial=ir, requests=requests)) + "\n")
-            proc.stdin.flush()
-            result = json.loads(proc.stdout.readline())
-            return result
-
-        try:
-            yield run, frames
-        finally:
-            proc.stdin.close()
-            if proc.wait():
-                raise RuntimeError("receiver failed")
 
 
 def check_edges(root, kind, worker):
