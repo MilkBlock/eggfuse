@@ -1,8 +1,9 @@
 #!/bin/bash
 set -eu
 here=$(dirname "$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$0")")
+. "$here/experiment_storage.sh"
 venv=${CELL_SWAN_VENV:-"$HOME/.local/share/cell-tracking/venv"}
-logdir=${CELL_SWANLOG:-"$HOME/Library/Application Support/CellFoundation/SwanLab"}
+logdir=$CELL_SWANLOG
 port=${CELL_SWAN_PORT:-5092}
 if [ ! -x "$venv/bin/swanlab" ]; then
   uv venv --python 3.12 "$venv"

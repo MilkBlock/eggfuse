@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+. "$(dirname "$0")/experiment_storage.sh"
 : "${ARTIFACT_ROOT:?}" "${CELL_DATA:?}" "${CELL_COMPILER:?}" "${CELL_REPLAY:?}"
 out=${PARTNER_INDEX_OUT:-"$ARTIFACT_ROOT/partner-index"}
 mkdir -p "$out"

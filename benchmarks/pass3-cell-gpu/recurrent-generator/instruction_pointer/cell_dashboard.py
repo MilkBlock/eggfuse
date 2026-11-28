@@ -18,7 +18,7 @@ import swanlab
 
 HERE = Path(__file__).resolve().parent
 REPORT = HERE / "run-recall"
-DEFAULT_LOG = Path.home() / "Library/Application Support/CellFoundation/SwanLab"
+DEFAULT_LOG = Path("/Volumes/EggFuseWorkspace/CellFoundation/SwanLab")
 DEFAULT_ART = Path("/Volumes/Extreme SSD/eggfuse-experiments/conditional-value")
 PROJECT = "CellFoundationModel"
 
@@ -733,6 +733,8 @@ def main():
     parser.add_argument("--path", type=Path)
     parser.add_argument("--offset", type=int, default=0)
     a = parser.parse_args()
+    if a.logdir.resolve().is_relative_to(Path("/Volumes/EggFuseWorkspace")) and not Path("/Volumes/EggFuseWorkspace").is_mount():
+        parser.error("External dashboard volume is not mounted")
     if a.command == "journal":
         journal_worker(a.path, a.logdir, a.offset)
         return
