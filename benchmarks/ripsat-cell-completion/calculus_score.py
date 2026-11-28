@@ -57,7 +57,7 @@ def stats(c):
     )
 
 
-def score(root):
+def score(root, ledger=None):
     truth = {}
     with gzip.open(root / "test.jsonl.gz", "rt") as f:
         for line in f:
@@ -128,6 +128,21 @@ def score(root):
                     c["post_sat_paid"] += sat * w["paid"]
                     c["raw"] += len(w["raw"])
                     c["repeats"] += len(w["raw"]) - len(set(map(tuple, w["raw"])))
+                if ledger is not None:
+                    entry = {
+                        k: q[k]
+                        for k in (
+                            "uid",
+                            "model",
+                            "policy",
+                            "budget",
+                            "seed",
+                            "trial",
+                            "reason",
+                        )
+                    }
+                    entry.update(depth=level, **c)
+                    print(json.dumps(entry, separators=(",", ":")), file=ledger)
                 key = (q["model"], q["policy"], q["budget"])
                 rep = (*key, q["seed"], q["trial"])
                 if q["policy"] in ("autonomous", "fixed"):
@@ -175,4 +190,10 @@ def score(root):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("root", type=Path)
-    score(p.parse_args().root)
+    p.add_argument("--trajectory-ledger", action="store_true")
+    a = p.parse_args()
+    if a.trajectory_ledger:
+        with gzip.open(a.root / "trajectories.jsonl.gz", "wt") as ledger:
+            score(a.root, ledger)
+    else:
+        score(a.root)

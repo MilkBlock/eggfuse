@@ -15,27 +15,7 @@ from torch import nn
 from torch.nn import functional as F
 
 from corpus_reader import worlds
-
-
-def encode(frame):
-    fields = {(p["token"], p["op"], v): vals for p, v, vals in frame["observed_fields"]}
-    rows, refs = [], []
-    for addr, port in frame["updates"]:
-        ref = (addr["token"], addr["op"], port["version"])
-        vals = fields[ref]
-        # Independent identity encoding per public field. No cross-Cell comparisons.
-        ids = [
-            int.from_bytes(
-                hashlib.blake2s(json.dumps(x).encode(), digest_size=4).digest(),
-                "little",
-            )
-            % 510
-            + 1
-            for x in vals
-        ]
-        rows.append([port["table"] + 1, *ids, *([0] * (3 - len(ids)))])
-        refs.append(ref)
-    return rows, refs
+from public_encoding import encode as encode
 
 
 def targets(world, refs, sizes):
@@ -57,19 +37,30 @@ def targets(world, refs, sizes):
 
 
 class Pointer(nn.Module):
-    def __init__(self, tables, rules):
+    def __init__(self, tables, rules, *, width=32, layers=1, heads=4):
         super().__init__()
-        self.table = nn.Embedding(tables + 1, 32, padding_idx=0)
-        self.field = nn.Embedding(512, 8, padding_idx=0)
-        self.embed = nn.Linear(56, 32)
-        self.encoder = nn.TransformerEncoderLayer(
-            32, 4, 64, dropout=0, batch_first=True
-        )
-        self.choose = nn.Linear(32, rules)
-        self.role = nn.Embedding(rules, 32)
-        self.first = nn.Linear(32, 32)
-        self.next = nn.Linear(64, 32)
-        self.key = nn.Linear(32, 32)
+        field_width = width // 4
+        self.table = nn.Embedding(tables + 1, width, padding_idx=0)
+        self.field = nn.Embedding(512, field_width, padding_idx=0)
+        self.embed = nn.Linear(width + 3 * field_width, width)
+
+        def block():
+            return nn.TransformerEncoderLayer(
+                width, heads, 2 * width, dropout=0, batch_first=True
+            )
+
+        self.encoder = block()
+        if layers > 1:
+            self.encoder = nn.TransformerEncoder(
+                self.encoder, layers, enable_nested_tensor=False
+            )
+            for i in range(1, layers):
+                self.encoder.layers[i] = block()
+        self.choose = nn.Linear(width, rules)
+        self.role = nn.Embedding(rules, width)
+        self.first = nn.Linear(width, width)
+        self.next = nn.Linear(2 * width, width)
+        self.key = nn.Linear(width, width)
 
     def memory(self, x, depth=1):
         valid = x[:, :, 0] != 0
@@ -85,7 +76,7 @@ class Pointer(nn.Module):
         return (
             (keys * context[:, None])
             .sum(-1)
-            .div(32**0.5)
+            .div(context.size(-1) ** 0.5)
             .masked_fill(~valid, -torch.inf)
         )
 

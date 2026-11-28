@@ -11,8 +11,8 @@ from train_one_round import encode, tensor_rows
 
 
 class CalculusPointer(SubsetPointer):
-    def __init__(self, tables, rules, use_end):
-        super().__init__(tables, rules)
+    def __init__(self, tables, rules, use_end, **dimensions):
+        super().__init__(tables, rules, **dimensions)
         self.use_end = use_end
         if use_end:
             self.choose = nn.Linear(self.choose.in_features, rules + 1)

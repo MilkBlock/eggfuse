@@ -20,10 +20,14 @@ def receiver(worker, program):
             env={**os.environ, "EGGFUSE_REPLAY_FIELD_VALUES": "1"},
         )
 
-        def run(ir, requests, *, through=None):
+        def run(ir, requests, *, through=None, audit_next=False):
             packet = {"initial": ir, "requests": requests}
             if through is not None:
                 packet["through"] = through
+            if audit_next:
+                if through is None:
+                    raise ValueError("audit requires explicit Run boundary")
+                packet["audit_next"] = True
             proc.stdin.write(json.dumps(packet) + "\n")
             proc.stdin.flush()
             result = json.loads(proc.stdout.readline())

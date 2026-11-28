@@ -74,7 +74,9 @@ fn main() -> Result<()> {
             let tape = serde_json::from_value(proposal["requests"].take())?;
             let mut receiver = engine(&program)?;
             receiver.start_tokens_with_initial_names(Some(tape), None)?;
-            receiver.export_token_memory(Some(Path::new(&args[2])))?;
+            if proposal.get("audit_next").and_then(Value::as_bool) != Some(true) {
+                receiver.export_token_memory(Some(Path::new(&args[2])))?;
+            }
             let through = proposal
                 .get("through")
                 .map(|n| {
@@ -95,8 +97,16 @@ fn main() -> Result<()> {
                     return Err("requests beyond boundary".into());
                 }
                 result["committed_runs"] = json!(n);
+                result["last_run_changed"] = json!(receiver.steps.last().map(|step| step.changed));
                 // Capture the next pre-request publication on this disposable replay fork.
                 // Its empty Run has no influence on the already captured result.
+                if proposal.get("audit_next").and_then(Value::as_bool) == Some(true) {
+                    result["offline_next"] = json!(receiver.audit_next_named_run()?);
+                    serde_json::to_writer(&mut out, &result)?;
+                    out.write_all(b"\n")?;
+                    out.flush()?;
+                    continue;
+                }
                 receiver.execute_until(Some(n.checked_add(1).ok_or("invalid Run boundary")?))?;
             }
             drop(receiver);
