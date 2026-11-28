@@ -14,11 +14,13 @@ def redirect_metal_tmp():
     buf = ctypes.create_string_buffer(4096)
     if not libc.confstr(65537, buf, len(buf)):
         raise OSError("unavailable Darwin user temp directory")
-    directory = tempfile.TemporaryDirectory(
-        prefix="ripsat-metal-", dir=os.environ["TMPDIR"]
-    )
+    system_tmp = Path(os.fsdecode(buf.value))
+    requested_tmp = Path(os.environ["TMPDIR"])
+    if system_tmp.stat().st_dev == requested_tmp.stat().st_dev:
+        return
+    directory = tempfile.TemporaryDirectory(prefix="ripsat-metal-", dir=requested_tmp)
     path = Path(directory.name)
-    link = Path(os.fsdecode(buf.value)) / path.name
+    link = system_tmp / path.name
     link.symlink_to(path.resolve(), target_is_directory=True)
 
     def close():

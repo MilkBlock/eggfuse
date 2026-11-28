@@ -13,18 +13,26 @@ from pathlib import Path
 from check_purified import SCHEDULE
 from corpus_graphs import canonical, native_rows, runtime_rows
 from pattern_preview import CALCULUS
-from reasoning_corpus import candidates
+from reasoning_corpus import candidates, composition_candidates
 
 
 def verify(root, old, worker):
     inputs, outputs = {}, {}
     stats = {}
-    for split in ("previous", "test", "validation", "train"):
-        paths = (
-            [old / f"{k}.jsonl.gz" for k in ("train", "test", "validation")]
-            if split == "previous"
-            else sorted((root / "data").glob(f"{split}-*.jsonl.gz"))
-        )
+    groups = {
+        "previous": [
+            old / f"{part}.jsonl.gz" for part in ("train", "test", "validation")
+        ]
+    }
+    for split in ("test", "validation", "train"):
+        groups[split] = sorted((root / "data").glob(f"{split}-*.jsonl.gz"))
+    for split in ("deep", "composition"):
+        path = root / f"{split}-data" / "test.jsonl.gz"
+        if path.is_file():
+            groups[split] = [path]
+    for split, paths in groups.items():
+        if not paths:
+            raise ValueError(f"missing corpus split {split}")
         rules = Counter()
         n = 0
         for path in paths:
@@ -54,6 +62,10 @@ def verify(root, old, worker):
                         ):
                             raise ValueError("evaluation identity mismatch")
                         for xs, ys, end in w["states"]:
+                            if len(ys) != len(set(map(tuple, ys))):
+                                raise ValueError(
+                                    "duplicate target within a publication"
+                                )
                             if bool(ys) == end or any(
                                 not (
                                     0 <= r < 8 and 0 <= a < len(xs) and 0 <= b < len(xs)
@@ -72,7 +84,7 @@ def verify(root, old, worker):
             for r in json.loads(path.read_text())
         }
         rng = random.Random(f"reasoning-v1/{split}/{int(block)}")
-        gen = candidates(rng)
+        gen = composition_candidates(rng) if split == "composition" else candidates(rng)
         for _ in range(32):
             ir, entry = next(gen)
             if entry not in entries:

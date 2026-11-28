@@ -25,10 +25,21 @@ def policy_list(use_end, old_suite):
 
 
 def evaluate(
-    root, old, worker, tags, old_suite, budgets, trials, timing_worlds=None, deep=False
+    root,
+    old,
+    worker,
+    tags,
+    old_suite,
+    budgets,
+    trials,
+    timing_worlds=None,
+    deep=False,
+    composition=False,
 ):
     out = root / (
-        "deep-native"
+        "composition-native"
+        if composition
+        else "deep-native"
         if deep
         else "paired-time"
         if timing_worlds
@@ -42,7 +53,9 @@ def evaluate(
         if old_suite
         else next((root / "data").glob("test-*.jsonl.gz"))
     )
-    if deep:
+    if composition:
+        data = root / "composition-data/test.jsonl.gz"
+    elif deep:
         data = root / "deep-data/test.jsonl.gz"
     if timing_worlds:
         with gzip.open(data, "rt") as f:
@@ -146,6 +159,7 @@ if __name__ == "__main__":
     p.add_argument("--trials", type=int, default=1)
     p.add_argument("--timing-worlds", type=int)
     p.add_argument("--deep", action="store_true")
+    p.add_argument("--composition", action="store_true")
     a = p.parse_args()
     evaluate(
         a.root,
@@ -157,4 +171,5 @@ if __name__ == "__main__":
         a.trials,
         a.timing_worlds,
         a.deep,
+        a.composition,
     )

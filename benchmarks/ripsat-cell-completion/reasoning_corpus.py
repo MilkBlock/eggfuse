@@ -48,6 +48,32 @@ def candidates(rng):
             yield ir, term(root)
 
 
+def composition_candidates(rng):
+    """Co-locate integration and differentiation; some derivatives consume an integral."""
+    while True:
+        x = ("RipenInput", rng.randrange(100000))
+        y = ("RipenInput", rng.randrange(100000, 200000))
+        choices = [x, y, ("Sin", x), ("Cos", x), ("Sin", y), ("Cos", y)]
+
+        def body(ops, choices=choices):
+            expr = rng.choice(choices)
+            for _ in range(rng.randint(1, 5)):
+                op = rng.choice(ops)
+                operand = rng.choice(choices)
+                expr = (op, expr, operand) if rng.randrange(2) else (op, operand, expr)
+            return expr
+
+        integral = ("Integral", body(["Add", "Sub"]), x)
+        derivand = body(["Add", "Mul"])
+        if rng.randrange(2):
+            root = ("Diff", x, (rng.choice(["Add", "Mul"]), derivand, integral))
+        else:
+            root = (rng.choice(["Add", "Sub", "Mul"]), ("Diff", x, derivand), integral)
+        ir = initial_rows([root])
+        if len(ir) <= 32:
+            yield ir, term(root)
+
+
 def produce(args):
     split, block, program, worker = args
     rng = random.Random(f"reasoning-v1/{split}/{block}")
@@ -65,7 +91,8 @@ def produce(args):
         paths = [tmp / "base.egg"]
         paths[0].write_text(pre + "(push)\n")
         try:
-            for ir, entry in candidates(rng):
+            source = composition_candidates if split == "composition" else candidates
+            for ir, entry in source(rng):
                 capture.stdin.write(json.dumps(ir) + "\n")
                 capture.stdin.flush()
                 w = json.loads(capture.stdout.readline())

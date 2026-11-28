@@ -98,6 +98,9 @@ def score(root, ledger=None):
                     model_end=0,
                     source_schedule=0,
                     paid_cap=0,
+                    productive=0,
+                    productive_later=0,
+                    productive_new_ref=0,
                 )
                 c[q["reason"]] += 1
                 gains = dict(q["credit"]["origins"])

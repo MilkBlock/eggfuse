@@ -19,7 +19,13 @@ def publish(root, dashboard, logdir):
 
     with module.projection_lock(logdir):
         sink = module.Sink(logdir)
-        for run_dir in ("old-window", "native", "paired-time", "deep-native"):
+        for run_dir in (
+            "old-window",
+            "native",
+            "paired-time",
+            "deep-native",
+            "composition-native",
+        ):
             path = root / run_dir / "results.csv"
             if not path.is_file():
                 continue
