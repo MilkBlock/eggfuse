@@ -143,7 +143,9 @@ def build(program, worker, root):
                                 ys.append(t)
                             if terminal and ys:
                                 raise ValueError("positive terminal")
-                            states.append({"frame": frame, "targets": ys, "end": terminal})
+                            states.append(
+                                {"frame": frame, "targets": ys, "end": terminal}
+                            )
                             count["cell_targets"] += len(ys)
                             count["later_targets"] += len(ys) * (run > 1)
                             count["unknown_windows"] += int(not terminal and not ys)
