@@ -66,8 +66,24 @@ fn main() -> Result<()> {
     let base = Program::parse(serde_json::from_slice(&fs::read(&args[1])?)?)?;
     let mut out = io::BufWriter::new(io::stdout().lock());
     for line in io::stdin().lock().lines() {
-        let rows = serde_json::from_str(&line?)?;
-        let result = complete(&base, rows, Path::new(&args[2]))?;
+        let input = line?;
+        let result = if args.get(3).map(String::as_str) == Some("--propose") {
+            let mut proposal: Value = serde_json::from_str(&input)?;
+            let mut program = base.clone();
+            program.initial = serde_json::from_value(proposal["initial"].take())?;
+            let tape = serde_json::from_value(proposal["requests"].take())?;
+            let mut receiver = engine(&program)?;
+            receiver.start_tokens_with_initial_names(Some(tape), None)?;
+            receiver.export_token_memory(Some(Path::new(&args[2])))?;
+            receiver.execute_until(None)?;
+            let history = receiver.tokens().unwrap();
+            let result = json!({"counts": history.counts, "unused": history.unused(),
+                "final": export(&receiver)?["rows"], "credit":receiver.graph.token_ept.as_ref().unwrap().report()});
+            drop(receiver);
+            result
+        } else {
+            complete(&base, serde_json::from_str(&input)?, Path::new(&args[2]))?
+        };
         serde_json::to_writer(&mut out, &result)?;
         out.write_all(b"\n")?;
         out.flush()?;

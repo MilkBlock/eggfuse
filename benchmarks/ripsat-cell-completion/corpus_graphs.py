@@ -100,6 +100,10 @@ class Donor:
                 touched.extend(classes(j))
             if len(picked) >= n:
                 break
+        return self.materialize(picked)
+
+    def materialize(self, picked):
+        """Reconstruct the exact saved entry and its original native row order."""
         part = [self.rows[i] for i in sorted(picked)]
         inputs = {c for op, args, r in part if op not in ("Const", "Var") for c in args}
         cuts = sorted(inputs - {r for _, _, r in part})

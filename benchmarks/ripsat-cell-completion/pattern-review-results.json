@@ -1,0 +1,273 @@
+{
+  "purified": {
+    "summary": {
+      "Uin": 64,
+      "Uout": 62,
+      "ER": 1.3449341957867984,
+      "DEPTH": 4.032258064516129,
+      "DR": 0.96875,
+      "depth_histogram": {
+        "2": 11,
+        "3": 14,
+        "4": 13,
+        "5": 13,
+        "6": 9,
+        "7": 1,
+        "8": 1,
+        "Unknown": 2
+      },
+      "depth_known": 62,
+      "depth_unknown": 2,
+      "ER_max": 1.5,
+      "ER_min": 1.25,
+      "positive_by_rule": {
+        "1": 188,
+        "3": 188,
+        "5": 62,
+        "8": 2,
+        "10": 2
+      },
+      "positive_by_parent_count": {
+        "2": 192,
+        "1": 250
+      },
+      "positive_tokens": 442,
+      "observed_rule_edges": {
+        "8->10": 1,
+        "10->8": 1,
+        "5->3": 62,
+        "3->3": 126,
+        "1->3": 126
+      },
+      "counts": {
+        "multi_productive_rounds": 64,
+        "oversize": 16,
+        "duplicate_input": 3
+      },
+      "prelude_sha256": "e3126ddcdca766738810fde52c220b799a492f3498692620126e040759eae14e"
+    },
+    "interventions": {
+      "branches": 316,
+      "lost_dependent_requests": 316,
+      "closure_changed": 316
+    },
+    "sha256_manifest": "da8672244413b0a02edccb090d2f1095bca302e9825176a1544aa0b79100215f"
+  },
+  "calculus": {
+    "summary": {
+      "Uin": 96,
+      "Uout": 96,
+      "ER": 2.4706861425611426,
+      "DEPTH": 4.041095890410959,
+      "DR": 1.0,
+      "depth_histogram": {
+        "2": 14,
+        "3": 17,
+        "4": 14,
+        "5": 14,
+        "6": 8,
+        "7": 6,
+        "Unknown": 23
+      },
+      "depth_known": 73,
+      "depth_unknown": 23,
+      "ER_max": 3.1,
+      "ER_min": 1.6666666666666667,
+      "positive_by_rule": {
+        "0": 76,
+        "1": 95,
+        "2": 34,
+        "3": 27,
+        "4": 27,
+        "5": 31,
+        "6": 83,
+        "7": 86
+      },
+      "positive_by_parent_count": {
+        "2": 459
+      },
+      "positive_tokens": 459,
+      "observed_rule_edges": {
+        "0->2": 14,
+        "6->5": 15,
+        "1->1": 36,
+        "1->2": 20,
+        "1->3": 13,
+        "6->7": 34,
+        "1->0": 35,
+        "0->1": 35,
+        "7->6": 32,
+        "6->6": 24,
+        "6->4": 16,
+        "0->0": 17,
+        "7->7": 31,
+        "7->5": 16,
+        "7->4": 11,
+        "2->3": 8,
+        "0->3": 14,
+        "5->4": 7
+      },
+      "counts": {
+        "multi_productive_rounds": 96,
+        "duplicate_input": 5
+      },
+      "prelude_sha256": "6bfa7485f956243507c2c2a0b39a7c4e9e502f75131fa7b485ddeec89c37a17b"
+    },
+    "interventions": {
+      "branches": 344,
+      "lost_dependent_requests": 378,
+      "closure_changed": 344
+    },
+    "sha256_manifest": "a83c035a2cf3695efc15d6b5dea10464c7e62844a40bce8a34433ca906bae605"
+  },
+  "rule_removal": {
+    "purified": {
+      "example": "008",
+      "observed_table": "Const",
+      "original": 1,
+      "without_producer_rule": 0
+    },
+    "calculus": {
+      "example": "000",
+      "observed_table": "Cos",
+      "original": 1,
+      "without_producer_rule": 0
+    }
+  },
+  "training": {
+    "parameters": 19851,
+    "states": 90176,
+    "exposure": 500123,
+    "steps": 1409,
+    "seconds": 34.72230754100019,
+    "metrics": {
+      "train_ce": 1.918304579867474,
+      "validation_ce": 1.9980890318587585,
+      "lr": 0.001,
+      "gradient_norm": 0.5535012483596802,
+      "parameters_connected": 19851,
+      "training_states": 90176,
+      "unique_full_targets": 500123,
+      "optimizer_steps": 1409,
+      "exposures": 500123,
+      "training_seconds": 34.72230754100019,
+      "tokens_per_second": 14403.507007979048,
+      "forward_seconds": 0.0806853340473026,
+      "backward_seconds": 0.07009450095938519,
+      "optimizer_seconds": 0.013325960957445204
+    }
+  },
+  "native": {
+    "neural-193": {
+      "elapsed": 0.23062215757090598,
+      "worlds": 128,
+      "exact_graph": 119,
+      "nontrivial": 114,
+      "nontrivial_solved": 105,
+      "productive": 291,
+      "recovered": 282,
+      "paid": 4096,
+      "effective": 282,
+      "unused": 0,
+      "accepted": 787,
+      "duplicates": 3280,
+      "type": 29,
+      "reference_computation_recall": 0.9690721649484536,
+      "EPT": 0.06884765625,
+      "measured_EPS": 1222.7792982697147
+    },
+    "neural-307": {
+      "elapsed": 0.19927416241262108,
+      "worlds": 128,
+      "exact_graph": 122,
+      "nontrivial": 114,
+      "nontrivial_solved": 108,
+      "productive": 291,
+      "recovered": 285,
+      "paid": 4096,
+      "effective": 285,
+      "unused": 0,
+      "accepted": 793,
+      "duplicates": 3255,
+      "type": 47,
+      "binding": 1,
+      "reference_computation_recall": 0.979381443298969,
+      "EPT": 0.069580078125,
+      "measured_EPS": 1430.1904298554937
+    },
+    "typed-193": {
+      "elapsed": 0.14714620576705784,
+      "worlds": 128,
+      "exact_graph": 101,
+      "nontrivial": 114,
+      "nontrivial_solved": 87,
+      "productive": 291,
+      "recovered": 259,
+      "paid": 4096,
+      "effective": 259,
+      "unused": 0,
+      "accepted": 750,
+      "duplicates": 1930,
+      "binding": 1416,
+      "reference_computation_recall": 0.8900343642611683,
+      "EPT": 0.063232421875,
+      "measured_EPS": 1760.154117803174
+    },
+    "typed-307": {
+      "elapsed": 0.1445238731103018,
+      "worlds": 128,
+      "exact_graph": 99,
+      "nontrivial": 114,
+      "nontrivial_solved": 85,
+      "productive": 291,
+      "recovered": 257,
+      "paid": 4096,
+      "effective": 257,
+      "unused": 0,
+      "accepted": 753,
+      "duplicates": 1918,
+      "binding": 1425,
+      "reference_computation_recall": 0.8831615120274914,
+      "EPT": 0.062744140625,
+      "measured_EPS": 1778.252924372263
+    },
+    "uniform-193": {
+      "elapsed": 0.15403700043680146,
+      "worlds": 128,
+      "exact_graph": 20,
+      "nontrivial": 114,
+      "nontrivial_solved": 6,
+      "productive": 291,
+      "recovered": 57,
+      "paid": 4096,
+      "effective": 57,
+      "unused": 0,
+      "accepted": 159,
+      "duplicates": 12,
+      "type": 3830,
+      "binding": 95,
+      "reference_computation_recall": 0.1958762886597938,
+      "EPT": 0.013916015625,
+      "measured_EPS": 370.0409631346077
+    },
+    "uniform-307": {
+      "elapsed": 0.16085654054768384,
+      "worlds": 128,
+      "exact_graph": 19,
+      "nontrivial": 114,
+      "nontrivial_solved": 5,
+      "productive": 291,
+      "recovered": 49,
+      "paid": 4096,
+      "effective": 49,
+      "unused": 0,
+      "accepted": 146,
+      "duplicates": 27,
+      "type": 3829,
+      "binding": 94,
+      "reference_computation_recall": 0.16838487972508592,
+      "EPT": 0.011962890625,
+      "measured_EPS": 304.61925783785324
+    }
+  }
+}
