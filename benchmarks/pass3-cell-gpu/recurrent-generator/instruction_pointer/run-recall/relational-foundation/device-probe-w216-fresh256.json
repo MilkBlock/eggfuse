@@ -1,0 +1,81 @@
+{
+  "width": 216,
+  "states": 256,
+  "microbatch": 32,
+  "torch": "2.15.0",
+  "parameters": 1594297,
+  "rows": [
+    {
+      "cpu": {
+        "seconds": 36.24936670798343,
+        "ce": 4.194023370742798,
+        "device": "cpu",
+        "batch": 0,
+        "targets": 4242,
+        "host_pack_seconds": 0.5925159999751486,
+        "static_transfer_seconds": 0,
+        "all_seconds": 36.841882707958575
+      },
+      "mps": {
+        "seconds": 51.11901670898078,
+        "ce": 4.194023221731186,
+        "device": "mps",
+        "batch": 0,
+        "targets": 4242,
+        "host_pack_seconds": 0.5925159999751486,
+        "static_transfer_seconds": 0.6378040830022655,
+        "all_seconds": 52.349336791958194
+      },
+      "relative_gradient_error": 5.882760888198391e-06,
+      "ce_gap": 1.4901161193847656e-07
+    },
+    {
+      "cpu": {
+        "seconds": 33.89279358298518,
+        "ce": 4.189905226230621,
+        "device": "cpu",
+        "batch": 1,
+        "targets": 3873,
+        "host_pack_seconds": 0.4910452080075629,
+        "static_transfer_seconds": 0,
+        "all_seconds": 34.38383879099274
+      },
+      "mps": {
+        "seconds": 41.289627749996725,
+        "ce": 4.189905226230621,
+        "device": "mps",
+        "batch": 1,
+        "targets": 3873,
+        "host_pack_seconds": 0.4910452080075629,
+        "static_transfer_seconds": 0.26633458404103294,
+        "all_seconds": 42.04700754204532
+      },
+      "relative_gradient_error": 5.951083494437626e-06,
+      "ce_gap": 0.0
+    },
+    {
+      "cpu": {
+        "seconds": 40.756651458039414,
+        "ce": 4.154874086380005,
+        "device": "cpu",
+        "batch": 2,
+        "targets": 3649,
+        "host_pack_seconds": 0.26305500004673377,
+        "static_transfer_seconds": 0,
+        "all_seconds": 41.01970645808615
+      },
+      "mps": {
+        "seconds": 42.75269200000912,
+        "ce": 4.154874086380005,
+        "device": "mps",
+        "batch": 2,
+        "targets": 3649,
+        "host_pack_seconds": 0.26305500004673377,
+        "static_transfer_seconds": 0.2508998749544844,
+        "all_seconds": 43.26664687501034
+      },
+      "relative_gradient_error": 5.44771910426789e-06,
+      "ce_gap": 0.0
+    }
+  ]
+}
