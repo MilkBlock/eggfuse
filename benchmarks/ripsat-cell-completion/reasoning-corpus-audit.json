@@ -1,0 +1,80 @@
+{
+  "splits": {
+    "previous": {
+      "worlds": 928,
+      "targets_by_rule": {}
+    },
+    "test": {
+      "worlds": 160,
+      "targets_by_rule": {
+        "6": 246,
+        "7": 242,
+        "4": 64,
+        "5": 61,
+        "1": 193,
+        "2": 48,
+        "3": 53,
+        "0": 193
+      }
+    },
+    "validation": {
+      "worlds": 64,
+      "targets_by_rule": {
+        "6": 113,
+        "7": 121,
+        "5": 29,
+        "4": 29,
+        "0": 82,
+        "1": 78,
+        "2": 15,
+        "3": 15
+      }
+    },
+    "train": {
+      "worlds": 100000,
+      "targets_by_rule": {
+        "1": 159219,
+        "2": 37924,
+        "6": 161090,
+        "7": 161337,
+        "4": 34067,
+        "0": 158917,
+        "3": 33868,
+        "5": 38256
+      }
+    }
+  },
+  "disjoint_input_and_final": true,
+  "quarantine": [
+    {
+      "uid": "b7e85e12ef8f8a7e8646fbb945730246c888895fc1f88fbe71c987e49bc3cb6e",
+      "default_export_equal": false,
+      "large_export_equal": true
+    },
+    {
+      "uid": "10ad314abe559813dd51e15d0258d3478d89b055dbcc15a8e48e28db4ff9b277",
+      "default_export_equal": false,
+      "large_export_equal": true
+    },
+    {
+      "uid": "5a4b2356dbc4258dedfaa3a7323bb56ed5e3cbb8e96515324110001caf2df846",
+      "default_export_equal": false,
+      "large_export_equal": true
+    },
+    {
+      "uid": "455993c28e283c577cd6ec88dc49c2e2861c8e6aa98a28910483b03e06ac7240",
+      "default_export_equal": false,
+      "large_export_equal": true
+    },
+    {
+      "uid": "8d61fe582871d0f75d780ad9bdbe4b7a9a89c3527f861352efe19d0f1ee919fa",
+      "default_export_equal": false,
+      "large_export_equal": true
+    },
+    {
+      "uid": "d222362a8c5c5f853690628d07856de3ae1be73689a383aa062a5b32bcb80b28",
+      "default_export_equal": false,
+      "large_export_equal": true
+    }
+  ]
+}
