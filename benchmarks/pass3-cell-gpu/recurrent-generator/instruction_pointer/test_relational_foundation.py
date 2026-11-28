@@ -1,10 +1,13 @@
 """Regression tests for public state conditioning and cross-state complete Token likelihood."""
 import unittest
-from types import SimpleNamespace
+import gzip
+import pickle
+import sqlite3
 
 import torch
 
 from relational_cell import RelationalCell
+from relational_prefix_data import ReplayRows
 
 
 def example():
@@ -81,6 +84,21 @@ class RelationalCompletionTest(unittest.TestCase):
         (-lp.mean()).backward()
         self.assertGreater(self.net.status.weight.grad.norm().item(), 0)
         self.assertGreater(self.net.relation_gain.grad.abs().item(), 0)
+
+    def test_replay_rows_expose_only_pre_submit_receipts(self):
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        db.execute("CREATE TABLE tape(path TEXT, payload BLOB)")
+        receipts = [(2,3,0,(),(101,0,0,0)), (2,3,1,(),(102,0,0,0))]
+        data = gzip.compress(pickle.dumps(([self.state], receipts)))
+        db.execute("INSERT INTO tape VALUES(?,?)", ("native", data))
+        rows = ReplayRows([], db, [
+            ("a","native","prog","catalog",0,0,self.targets),
+            ("b","native","prog","catalog",0,1,self.targets),
+        ])
+        self.assertEqual(rows[0][2]["request_receipts"], ())
+        self.assertEqual(rows[1][2]["request_receipts"], tuple(receipts[:1]))
+        self.assertNotIn("request_receipts", self.state)
 
 
 if __name__ == "__main__":

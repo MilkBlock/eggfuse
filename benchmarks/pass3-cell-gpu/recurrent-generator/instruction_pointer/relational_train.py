@@ -111,12 +111,18 @@ def run(a):
     objective=os.environ.get("RC_OBJECTIVE","ce")
     if objective not in ("ce","set"):raise ValueError(objective)
     data=Data(a,limit)
+    extra = setting("EXTRA_STATES", 0)
+    if extra:
+        from relational_prefix_data import attach
+        attach(a, data, extra)
     cfg=dict(width=width,depth=depth,seed=seed,batch_states=batch,limit=limit,
              lr=.001,clip=1,optimizer="AdamW",weight_decay=.01,objective=objective,
              budget=steps_budget,data=digest(data.split),population=digest(data.ids),
              source_sha256={n:hashlib.sha256(Path(n).read_bytes()).hexdigest() for n in
                             ("relational_train.py","relational_cell.py","relational_corpus.py","relational_native.py")})
     name=f"relcell-d{width}-l{depth}-{objective}-b{batch}-s{seed}-n{limit or 'all'}-t{steps_budget}"
+    if extra:
+        name += f"-prefix{extra}"
     out=a.out/"continuation-exposure"/name
     out.mkdir(parents=True,exist_ok=True)
     if (out/"summary.json").exists():raise FileExistsError(out/"summary.json")
@@ -156,6 +162,7 @@ def run(a):
         ex=int(file.stem.split("-")[-1])
         if ex<=exposure and not (out/f"native-{ex}.json").exists():schedule(ex,file)
     start=time.perf_counter()
+    weight=out/f"weights-{exposure}.pt"
     while exposure<steps_budget:
         remaining=steps_budget-exposure
         ids=data.batch(rng,batch)
