@@ -6,6 +6,11 @@ for cell_volume in "$cell_external_volume" "$cell_apfs_volume"; do
     echo "External experiment volume is not mounted: $cell_volume" >&2
     return 1
   fi
+  cell_available_kib=$(df -Pk "$cell_volume" | awk 'END { print $4 }')
+  if ! [ "$cell_available_kib" -gt 0 ] 2>/dev/null; then
+    echo "No verified free space on external experiment volume: $cell_volume" >&2
+    return 1
+  fi
 done
 export ARTIFACT_ROOT="${ARTIFACT_ROOT:-$cell_external_volume/eggfuse-experiments}"
 export CELL_SWANLOG="${CELL_SWANLOG:-$cell_apfs_volume/CellFoundation/SwanLab}"

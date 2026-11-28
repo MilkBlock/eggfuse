@@ -36,8 +36,8 @@ cd benchmarks/pass3-cell-gpu/recurrent-generator/instruction_pointer
 ## 存储与复现
 
 - 原生 SQLite、训练检查点、配置和权重仍由原实验生成。看板只读这些记录。每个投影保留来源和指纹，重复同步复用已导入的同版结果。
-- 默认看板数据在 `~/Library/Application Support/CellFoundation/SwanLab`，SDK 隔离环境在 `~/.local/share/cell-tracking/venv`。可分别设置 `CELL_SWANLOG`、`CELL_SWAN_VENV` 和 `CELL_SWAN_PORT`。本地网页只监听回环地址。
-- `PARTNER_INDEX_OUT` 指向包含 `full-ce-scaling` 和 `continuation-exposure` 的原始实验目录。移动盘断开时仍可查看已经导入的数据。`CELL_DATA` 指向原生程序目录，用于按程序指纹核验 Primitive/Higher 的静态分界。
+- 默认看板数据在 `/Volumes/EggFuseWorkspace/CellFoundation/SwanLab`，SDK 隔离环境在 `~/.local/share/cell-tracking/venv`。可分别设置 `CELL_SWANLOG`、`CELL_SWAN_VENV` 和 `CELL_SWAN_PORT`。本地网页只监听回环地址。
+- `PARTNER_INDEX_OUT` 指向包含 `full-ce-scaling` 和 `continuation-exposure` 的原始实验目录。查看本地看板或继续记录前，需挂载移动 SSD 及其 EggFuseWorkspace 卷。`CELL_DATA` 指向原生程序目录，用于按程序指纹核验 Primitive/Higher 的静态分界。
 - 默认每跨过 1,000 次完整 Token 曝光或到达检查点采集一次更新。可用 `CELL_LOG_INTERVAL` 设置间隔，或用 `CELL_TRAIN_LOG=0` 进行关闭日志的成本对照。CPU 裁剪复用本来就会产生的范数，设备张量不会因写日志而被逐项同步回 CPU。
 - 已启动训练在保存下一份原始检查点时可被导入。带采样日志的训练可以在检查点之间刷新。模型权重与数据不上传。
 - 新训练记录 Git 提交和关键源码摘要。旧投影区分原始训练提交与报告入库提交；缺乏证据的训练提交留空。
