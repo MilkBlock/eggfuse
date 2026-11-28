@@ -75,10 +75,30 @@ fn main() -> Result<()> {
             let mut receiver = engine(&program)?;
             receiver.start_tokens_with_initial_names(Some(tape), None)?;
             receiver.export_token_memory(Some(Path::new(&args[2])))?;
-            receiver.execute_until(None)?;
+            let through = proposal
+                .get("through")
+                .map(|n| {
+                    n.as_u64()
+                        .and_then(|v| usize::try_from(v).ok())
+                        .ok_or("invalid Run boundary")
+                })
+                .transpose()?;
+            receiver.execute_until(through)?;
+            if through.is_some_and(|n| receiver.steps.len() != n) {
+                return Err("schedule closed before requested boundary".into());
+            }
             let history = receiver.tokens().unwrap();
-            let result = json!({"counts": history.counts, "unused": history.unused(),
+            let mut result = json!({"counts": history.counts, "unused": history.unused(),
                 "final": export(&receiver)?["rows"], "credit":receiver.graph.token_ept.as_ref().unwrap().report()});
+            if let Some(n) = through {
+                if history.unused() != 0 {
+                    return Err("requests beyond boundary".into());
+                }
+                result["committed_runs"] = json!(n);
+                // Capture the next pre-request publication on this disposable replay fork.
+                // Its empty Run has no influence on the already captured result.
+                receiver.execute_until(Some(n.checked_add(1).ok_or("invalid Run boundary")?))?;
+            }
             drop(receiver);
             result
         } else {

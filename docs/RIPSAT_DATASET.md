@@ -6,6 +6,8 @@
 
 [多步审阅集与 Depth-1 首轮训练](../benchmarks/ripsat-cell-completion/pattern-review.md)列出同一 11 规则的模式组合入口，以及独立的 8 规则微积分候选集。
 
+[八规则微积分多步补全与 END](../benchmarks/ripsat-cell-completion/calculus-end.md)记录独立训练、验证、测试划分，逐发布窗口的监督，以及自主停止与固定预算的原生结果。
+
 ### 样本程序的调度契约
 
 主集 **RipSat-Math-20-purified-v1** 使用 [11 条规则的可运行版本](../benchmarks/ripsat-cell-completion/math-20-purified-v1.egg)。生成样本时复制 `;; Local input` 前的规则前缀，再写入入口和唯一的饱和调度。前缀（以一个换行结束）的 SHA-256 为 `e3126ddcdca766738810fde52c220b799a492f3498692620126e040759eae14e`。保留交换律、消去规则及能直接将结果合入已匹配类的单构造子改写。分部积分、分配与结合等需要构造中间项的规则留在挑战集；单条规则被排除不代表它单独就会发散。

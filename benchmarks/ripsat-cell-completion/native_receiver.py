@@ -1,11 +1,11 @@
 """Persistent offline native receiver with a fresh graph per supplied entry."""
 
-from contextlib import contextmanager
 import json
 import os
-from pathlib import Path
 import subprocess
 import tempfile
+from contextlib import contextmanager
+from pathlib import Path
 
 
 @contextmanager
@@ -20,10 +20,15 @@ def receiver(worker, program):
             env={**os.environ, "EGGFUSE_REPLAY_FIELD_VALUES": "1"},
         )
 
-        def run(ir, requests):
-            proc.stdin.write(json.dumps(dict(initial=ir, requests=requests)) + "\n")
+        def run(ir, requests, *, through=None):
+            packet = {"initial": ir, "requests": requests}
+            if through is not None:
+                packet["through"] = through
+            proc.stdin.write(json.dumps(packet) + "\n")
             proc.stdin.flush()
             result = json.loads(proc.stdout.readline())
+            if through is not None and result.get("committed_runs") != through:
+                raise ValueError("receiver did not certify requested Run boundary")
             return result
 
         try:
