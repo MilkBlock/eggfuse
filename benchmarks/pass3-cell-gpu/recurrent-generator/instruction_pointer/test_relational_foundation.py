@@ -9,6 +9,7 @@ import torch
 
 from relational_cell import RelationalCell
 from relational_prefix_data import ReplayRows
+from relational_train import backward_batch
 
 
 def example():
@@ -123,6 +124,46 @@ class RelationalCompletionTest(unittest.TestCase):
         self.assertEqual(rows[0][2]["request_receipts"], ())
         self.assertEqual(rows[1][2]["request_receipts"], tuple(receipts[:1]))
         self.assertNotIn("request_receipts", self.state)
+
+    def test_microbatch_preserves_state_weighted_ce_and_clipped_update(self):
+        from copy import deepcopy
+
+        items = [(self.graph, dict(self.state, epoch=e)) for e in (3, 4, 5)]
+        targets = [self.targets, self.targets[:1], self.targets]
+        chunked = deepcopy(self.net)
+        losses = []
+        gradients = []
+        for model, size in ((self.net, 3), (chunked, 2)):
+            optimizer = torch.optim.AdamW(model.parameters(), lr=0.001)
+            ce, _, _, _ = backward_batch(model, items, targets, "ce", size)
+            gradients.append(
+                {
+                    k: p.grad.clone()
+                    for k, p in model.named_parameters()
+                    if p.grad is not None
+                }
+            )
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1)
+            optimizer.step()
+            losses.append(ce)
+        self.assertAlmostEqual(*losses, places=5)
+        for name, grad in gradients[0].items():
+            torch.testing.assert_close(grad, gradients[1][name], atol=2e-6, rtol=1e-4)
+        for (name, p), q in zip(
+            self.net.named_parameters(), chunked.parameters(), strict=True
+        ):
+            # Adding the same key bias to every address shifts all logits equally.
+            # Adam can amplify round-off in this unidentifiable direction.
+            if name == "key.bias":
+                continue
+            if name.endswith("attention.in_proj_bias"):
+                pq, _, pv = p.chunk(3)
+                qq, _, qv = q.chunk(3)
+                p, q = torch.cat((pq, pv)), torch.cat((qq, qv))
+            torch.testing.assert_close(p, q, atol=2e-5, rtol=1e-4)
+        expected = torch.cat(self.net.complete(items, targets))
+        observed = torch.cat(chunked.complete(items, targets))
+        torch.testing.assert_close(expected, observed, atol=2e-6, rtol=1e-5)
 
 
 if __name__ == "__main__":

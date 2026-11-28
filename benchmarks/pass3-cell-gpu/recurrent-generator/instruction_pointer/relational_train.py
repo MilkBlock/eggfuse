@@ -132,6 +132,35 @@ def validate(net, data, split):
     }
 
 
+def backward_batch(net, items, targets, objective, microbatch):
+    """Accumulate the state-mean objective at fixed weights, including a partial last chunk."""
+    n = len(items)
+    total_ce = total_loss = forward_seconds = backward_seconds = 0.0
+    for i in range(0, n, microbatch):
+        start = time.perf_counter()
+        lp = net.complete(items[i : i + microbatch], targets[i : i + microbatch])
+        ce_sum = torch.stack([-v.mean() for v in lp]).sum()
+        if objective == "ce":
+            loss_sum = ce_sum
+        else:
+            loss_sum = torch.stack(
+                [
+                    torch.expm1(
+                        16 * torch.log1p(-v.double().exp().clamp(max=1 - 1e-12))
+                    ).mean()
+                    for v in lp
+                ]
+            ).sum()
+        loss = loss_sum / n
+        forward_seconds += time.perf_counter() - start
+        start = time.perf_counter()
+        loss.backward()
+        backward_seconds += time.perf_counter() - start
+        total_ce += float(ce_sum.detach()) / n
+        total_loss += float(loss.detach())
+    return total_ce, total_loss, forward_seconds, backward_seconds
+
+
 def run(a):
     torch.set_num_threads(setting("THREADS", 1))
     width, depth, seed = setting("WIDTH", 64), setting("DEPTH", 2), setting("SEED", 71)
@@ -141,6 +170,9 @@ def run(a):
         setting("STATES", 0),
     )
     objective = os.environ.get("RC_OBJECTIVE", "ce")
+    microbatch = setting("MICROBATCH", batch)
+    if not 1 <= microbatch <= batch:
+        raise ValueError("microbatch must be between one and the optimizer batch size")
     if objective not in ("ce", "set"):
         raise ValueError(objective)
     data = Data(a, limit)
@@ -154,6 +186,7 @@ def run(a):
         depth=depth,
         seed=seed,
         batch_states=batch,
+        microbatch_states=microbatch,
         limit=limit,
         lr=0.001,
         clip=1,
@@ -268,24 +301,11 @@ def run(a):
             targets.append(labels)
             ent.append(math.log(len(ts)))
             remaining -= len(labels)
-        t0 = time.perf_counter()
-        lp = net.complete(items, targets)
-        ce = torch.stack([-v.mean() for v in lp]).mean()
-        loss = (
-            ce
-            if objective == "ce"
-            else torch.stack(
-                [
-                    torch.expm1(
-                        16 * torch.log1p(-v.double().exp().clamp(max=1 - 1e-12))
-                    ).mean()
-                    for v in lp
-                ]
-            ).mean()
-        )
-        t1 = time.perf_counter()
         opt.zero_grad(set_to_none=True)
-        loss.backward()
+        ce, loss, forward_seconds, backward_seconds = backward_batch(
+            net, items, targets, objective, microbatch
+        )
+        clip_start = time.perf_counter()
         gn = float(
             torch.nn.utils.clip_grad_norm_(
                 net.parameters(), cfg["clip"], error_if_nonfinite=True
@@ -304,13 +324,15 @@ def run(a):
             h = float(np.mean(ent))
             journal.log(
                 {
-                    "train/ce": float(ce.detach()),
+                    "train/ce": ce,
                     "train/h": h,
-                    "train/ce_minus_h": float(ce.detach()) - h,
-                    "train/objective": float(loss.detach()),
+                    "train/ce_minus_h": ce - h,
+                    "train/objective": loss,
                     "train/states": len(seen),
                     "train/targets": len(names),
                     "train/batch_states": len(items),
+                    "train/microbatch_states": min(len(items), microbatch),
+                    "train/microbatches": math.ceil(len(items) / microbatch),
                     "train/batch_tokens": exposure - old,
                     "train/lr": cfg["lr"],
                     "train/grad_norm_preclip": gn,
@@ -326,8 +348,8 @@ def run(a):
                     "parameters/forward_lower_bound": sum(
                         p.numel() for k, p in net.named_parameters() if k in connected
                     ),
-                    "sample/forward_host_s": t1 - t0,
-                    "sample/backward_host_s": t2 - t1,
+                    "sample/forward_host_s": forward_seconds,
+                    "sample/backward_host_s": backward_seconds + t2 - clip_start,
                     "sample/optimizer_host_s": t3 - t2,
                 },
                 exposure,

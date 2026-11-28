@@ -71,6 +71,7 @@ def report(a):
             dict(
                 model=d.name,
                 complete=summary.exists(),
+                stopped_by_user=(d / "stopped.json").is_file(),
                 **{
                     k: x[k]
                     for k in (

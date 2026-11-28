@@ -37,6 +37,8 @@ RC_STATES=768 sh partner_index_reproduce.sh relational_train.py train
 RC_EXTRA_STATES=100000 sh partner_index_reproduce.sh relational_train.py train
 RC_OBJECTIVE=set sh partner_index_reproduce.sh relational_train.py train
 RC_BATCH=64 RC_THREADS=2 sh partner_index_reproduce.sh relational_train.py train
+RC_BATCH=256 RC_THREADS=4 sh partner_index_reproduce.sh relational_train.py train
+RC_WIDTH=216 RC_DEPTH=2 RC_BATCH=256 RC_MICROBATCH=32 RC_THREADS=4 sh partner_index_reproduce.sh relational_train.py train
 RC_WIDTH=128 RC_DEPTH=3 sh partner_index_reproduce.sh relational_train.py train
 RC_WIDTH=256 RC_DEPTH=4 RC_THREADS=2 sh partner_index_reproduce.sh relational_train.py train
 RC_WIDTH=512 RC_DEPTH=4 RC_THREADS=3 sh partner_index_reproduce.sh relational_train.py train
@@ -44,6 +46,8 @@ RC_WIDTH=512 RC_DEPTH=4 RC_THREADS=3 sh partner_index_reproduce.sh relational_tr
 RC_PROBE_CHECKPOINT="$PARTNER_INDEX_OUT/continuation-exposure/relcell-d64-l2-ce-b16-s71-nall-t500000/weights-300064.pt" \
   sh partner_index_reproduce.sh relational_batch_probe.py evaluate
 sh partner_index_reproduce.sh relational_report.py evaluate
+sh partner_index_reproduce.sh relational_batch_compare.py evaluate
+RC_COMPARE=width sh partner_index_reproduce.sh relational_batch_compare.py evaluate
 PYTHONDONTWRITEBYTECODE=1 "$PYTHON" -m unittest -v test_relational_foundation
 ```
 
