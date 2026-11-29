@@ -1,0 +1,74 @@
+name: Python package
+
+on:
+  pull_request:
+    paths: ['benchmarks/ripsat-cell-completion/**', '.github/workflows/python-package.yml']
+  push:
+    branches: [main]
+    paths: ['benchmarks/ripsat-cell-completion/**', '.github/workflows/python-package.yml']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Publish this exact pyproject version to PyPI (choose main)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check requested release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          python - <<'PY'
+          import os, tomllib
+          from pathlib import Path
+          project = tomllib.loads(Path('benchmarks/ripsat-cell-completion/pyproject.toml').read_text())['project']
+          if os.environ['GITHUB_REF'] != 'refs/heads/main' or project['version'] != os.environ['REQUESTED']:
+              raise SystemExit('Select main and enter the exact package version')
+          PY
+      - name: Build sdist and wheel, then check metadata
+        run: |
+          python -m pip install build twine
+          python -m build --outdir dist/python benchmarks/ripsat-cell-completion
+          python -m twine check --strict dist/python/*
+      - name: Test the installed wheel outside the source tree
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install dist/python/*.whl
+          cd "$RUNNER_TEMP"
+          cp "$GITHUB_WORKSPACE"/benchmarks/ripsat-cell-completion/test_{ripsat_package,torch_api}.py .
+          python -m unittest -v test_ripsat_package test_torch_api
+          ripsat --help
+          python -c "from eggfuse.ripsat.data import ASSETS; assert all((ASSETS / name).is_file() for name in ['calculus.egg','calculus.json','corpus_worker.rs','comparison.html'])"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: dist/python/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/eggfuse/
+    permissions:
+      id-token: write
+    concurrency: eggfuse-pypi-publish
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0
