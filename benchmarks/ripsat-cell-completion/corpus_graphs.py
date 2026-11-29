@@ -1,6 +1,6 @@
 """Offline native donor slicing and exact canonical forms for boundary-labelled e-graphs."""
 
-from ripsat.graphs import (
+from eggfuse.ripsat.graphs import (
     canonical as canonical,
     native_rows,
     runtime_rows as runtime_rows,

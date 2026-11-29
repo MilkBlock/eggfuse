@@ -1,6 +1,6 @@
 """Offline comparison of actual source-Run boundaries with independently saturated closures."""
 
-from ripsat.graphs import matched_rows, stats, trajectory_counts
+from eggfuse.ripsat.graphs import matched_rows, stats, trajectory_counts
 
 import argparse
 import csv

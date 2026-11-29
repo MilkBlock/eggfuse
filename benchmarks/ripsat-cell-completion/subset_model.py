@@ -1,6 +1,6 @@
 """Full-token set completion in one published view. Only draft incidences cross draws."""
 
-from ripsat.model import SubsetPointer as SubsetPointer
+from eggfuse.ripsat.model import SubsetPointer as SubsetPointer
 
 import gzip
 import json

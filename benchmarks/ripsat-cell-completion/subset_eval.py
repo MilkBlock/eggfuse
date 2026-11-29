@@ -1,6 +1,6 @@
 """Generate from public frames only. All reference comparisons live in offline scorers."""
 
-from ripsat.sampling import draw
+from eggfuse.ripsat.sampling import draw
 
 import argparse
 import gzip

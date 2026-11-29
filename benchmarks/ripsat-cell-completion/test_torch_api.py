@@ -10,10 +10,10 @@ from unittest.mock import patch
 import torch
 from torch.utils.data import DataLoader
 
-from ripsat.batching import collate_cells
-from ripsat.evaluation import _execute
-from ripsat.model import CalculusPointer
-from ripsat.rollout import sign_requests
+from eggfuse.ripsat.batching import collate_cells
+from eggfuse.ripsat.evaluation import _execute
+from eggfuse.ripsat.model import CalculusPointer
+from eggfuse.ripsat.rollout import sign_requests
 
 
 class TorchAPI(unittest.TestCase):
@@ -23,7 +23,7 @@ class TorchAPI(unittest.TestCase):
         xs = [[[1, 1, 2, 3], [2, 1, 3, 4]], [[1, 1, 0, 0]], [[2, 2, 0, 0]]]
         ys = [[(0, 0, 1), (1, 1, 0), (2, 0, 1)], [(1, 0, 0)], []]
         states = list(zip(xs, ys, [False, False, True]))
-        with patch("ripsat.batching.random", random.Random(5)):
+        with patch("eggfuse.ripsat.batching.random", random.Random(5)):
             batch = next(
                 iter(DataLoader(states, batch_size=3, collate_fn=collate_cells))
             )

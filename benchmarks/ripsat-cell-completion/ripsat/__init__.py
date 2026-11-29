@@ -1,1 +1,1 @@
-"""Native-verified RipSat Completion on the eight-rule calculus recipe."""
+"""Compatibility namespace for code written before the eggfuse distribution rename."""

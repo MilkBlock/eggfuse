@@ -17,7 +17,7 @@ if (
 
     redirect_metal_tmp()
 
-from ripsat.training import (
+from eggfuse.ripsat.training import (
     SHAPES,
     load as load,
     prepare as prepare,

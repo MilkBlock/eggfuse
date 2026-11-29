@@ -1,6 +1,6 @@
 """Ordinary joint Cell CE with an optional terminal category in the existing readout."""
 
-from ripsat.model import CalculusPointer as CalculusPointer
+from eggfuse.ripsat.model import CalculusPointer as CalculusPointer
 
 import gzip
 import json

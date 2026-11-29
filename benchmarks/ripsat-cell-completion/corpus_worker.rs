@@ -1,1 +1,1 @@
-ripsat/assets/corpus_worker.rs
+eggfuse/ripsat/assets/corpus_worker.rs

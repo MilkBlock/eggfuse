@@ -1,6 +1,6 @@
-# EggFuse RipSat
+# EggFuse Python 包
 
-`eggfuse-ripsat` 提供八规则微积分的单 Ruleset Completion。给定初始 e-graph，PyTorch Transformer + Dynamic Pointer 提案完整具名 Cell；EggFuse 执行并发布下一轮公开状态。训练使用 Random Subset Completion、普通完整 Cell CE 和经原生确认的 END。
+发行包名为 `eggfuse`。八规则微积分的单 Ruleset Completion 位于 `eggfuse.ripsat` 子包，命令行入口为 `ripsat`。给定初始 e-graph，PyTorch Transformer + Dynamic Pointer 提案完整具名 Cell；EggFuse 执行并发布下一轮公开状态。训练使用 Random Subset Completion、普通完整 Cell CE 和经原生确认的 END。
 
 ## 安装及工具链
 
@@ -10,6 +10,8 @@
 python -m pip install ./benchmarks/ripsat-cell-completion
 ripsat --help
 ```
+
+从旧发行包迁移时，先运行 `python -m pip uninstall eggfuse-ripsat`，再执行上面的安装命令。两个发行包共用旧导入路径和命令行文件。新版保留 `from ripsat...` 的兼容导入，新的代码示例统一使用 `eggfuse.ripsat`。
 
 Python 包需要 Python 3.11 或更高版本。采集使用 POSIX 文件锁，本次端到端验证平台是 macOS arm64。Wheel 含模型、完整推理及训练代码、固定 Recipe 的编译 IR、对应的 .egg 与 Rust worker 源码。独立图校验依赖 egglog CLI。权重、采集的数据、Rust 二进制分别存放。
 
@@ -31,8 +33,8 @@ import json
 from pathlib import Path
 import torch
 from torch.utils.data import DataLoader
-from ripsat.batching import load_states, collate_cells
-from ripsat.model import CalculusPointer
+from eggfuse.ripsat.batching import load_states, collate_cells
+from eggfuse.ripsat.model import CalculusPointer
 
 root = Path("dataset")
 core = json.loads((root / "data/program.json").read_bytes())["source_core"]
@@ -75,10 +77,10 @@ ripsat compare "$RUN/test" "$RUN/comparison.html" --index 0
 
 ```python
 from pathlib import Path
-from ripsat.data import collect, verify, worlds, check_program
-from ripsat.model import CalculusPointer
-from ripsat.evaluation import load_model, complete, evaluate
-from ripsat.viz import read_comparison, visualize
+from eggfuse.ripsat.data import collect, verify, worlds, check_program
+from eggfuse.ripsat.model import CalculusPointer
+from eggfuse.ripsat.evaluation import load_model, complete, evaluate
+from eggfuse.ripsat.viz import read_comparison, visualize
 
 # root 是 collect 的输出目录；checkpoint 包含 config.json 和 weights.pt。
 world = next(worlds(root, "test"))

@@ -1,1 +1,1 @@
-from ripsat.device_tmp import redirect_metal_tmp as redirect_metal_tmp
+from eggfuse.ripsat.device_tmp import redirect_metal_tmp as redirect_metal_tmp

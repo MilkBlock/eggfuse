@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from ripsat.data import initial_rows
-from ripsat.viz import read_comparison, visualize
+from eggfuse.ripsat.data import initial_rows
+from eggfuse.ripsat.viz import read_comparison, visualize
 
 
 class PackageComparison(unittest.TestCase):
@@ -35,7 +35,7 @@ class PackageComparison(unittest.TestCase):
         }
         with (
             tempfile.TemporaryDirectory() as tmp,
-            patch("ripsat.viz.shutil.which", return_value=None),
+            patch("eggfuse.ripsat.viz.shutil.which", return_value=None),
         ):
             path = visualize(world, result, Path(tmp) / "comparison.html")
             html = path.read_text()

@@ -1,6 +1,6 @@
 """Named-only native replay bridge. Neural decisions receive only the current public view."""
 
-from ripsat.rollout import page as page, rollout
+from eggfuse.ripsat.rollout import page as page, rollout
 
 import argparse
 import gzip

@@ -1,6 +1,6 @@
 """Frozen-state sampling. Work counts are neural matrix multiply-accumulates (MACs)."""
 
-from ripsat.sampling import (
+from eggfuse.ripsat.sampling import (
     pointer_macs,
     Remaining as Remaining,
     conditional_node as conditional_node,

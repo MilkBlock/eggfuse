@@ -1,6 +1,6 @@
 """Single-ruleset Next Cell CE on the public initial frame of the Depth-1 release."""
 
-from ripsat.model import Pointer, tensor_rows
+from eggfuse.ripsat.model import Pointer, tensor_rows
 
 import argparse
 import hashlib

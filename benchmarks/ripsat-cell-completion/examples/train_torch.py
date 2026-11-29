@@ -8,8 +8,8 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader
 
-from ripsat.batching import collate_cells, load_states
-from ripsat.model import CalculusPointer
+from eggfuse.ripsat.batching import collate_cells, load_states
+from eggfuse.ripsat.model import CalculusPointer
 
 
 def main():

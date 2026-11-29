@@ -1,6 +1,6 @@
 """Build small offline pattern-composition corpora with native named evidence."""
 
-from ripsat.data import term, initial_rows
+from eggfuse.ripsat.data import term, initial_rows
 
 import argparse
 from collections import Counter

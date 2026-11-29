@@ -1,6 +1,6 @@
 """Independently saturated calculus structures, deterministic nested prefixes and split isolation."""
 
-from ripsat.data import (
+from eggfuse.ripsat.data import (
     candidates as candidates,
     composition_candidates as composition_candidates,
     produce as produce,
