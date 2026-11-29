@@ -1,0 +1,12 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RipSat · 原生计算对照</title>
+<style>
+:root{font:16px/1.5 system-ui;color:#152434;background:#fafbfc}body{max-width:1100px;margin:auto;padding:2rem}h1,h2,h3{line-height:1.2}code{overflow-wrap:anywhere}pre{overflow:auto;max-height:25rem}details{margin:0.8rem 0}summary,button{cursor:pointer}button{font:inherit;padding:.3rem .85rem}nav{display:flex;gap:1rem;align-items:center}.cols{display:grid;grid-template-columns:1fr 1fr;gap:1rem}article{background:white;border:1px solid #ccd4dc;padding:1rem;min-width:0}.diagram{max-height:30rem;overflow:auto;background:white}ul{list-style:none;padding:0}li{font:14px/1.7 ui-monospace,monospace;overflow-wrap:anywhere}.missing::before{content:"− ";color:#ac3931}.new::before{content:"+ ";color:#147351}.base::before{content:"· ";color:#777}@media(max-width:650px){.cols{grid-template-columns:1fr}body{padding:1rem}}
+</style><h1>RipSat Completion 对照</h1><p><strong>$status</strong> · <code>$uid</code></p>$original $reference
+<nav><button id="prev" aria-label="上一个状态">←</button><output id="position"></output><button id="next" aria-label="下一个状态">→</button></nav>
+<p>· 初图已有　+ 新增　− 此步仍缺。左右两栏按参考终图的 e-class 对齐，原生快照保留各自的等价关系。</p>
+$panels<script>
+const steps=[...document.querySelectorAll('.step')];let i=steps.length-1;
+const prev=document.querySelector('#prev'),next=document.querySelector('#next');
+function show(n){i=Math.max(0,Math.min(steps.length-1,n));steps.forEach((x,j)=>x.hidden=i!==j);document.querySelector('#position').textContent=(i+1)+' / '+steps.length;prev.disabled=i===0;next.disabled=i===steps.length-1;}
+prev.onclick=()=>show(i-1);next.onclick=()=>show(i+1);document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(i+(e.key==='ArrowLeft'?-1:1));}});show(i);
+</script></html>

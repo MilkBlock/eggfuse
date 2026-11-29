@@ -1,5 +1,7 @@
 """Generate from public frames only. All reference comparisons live in offline scorers."""
 
+from ripsat.sampling import draw
+
 import argparse
 import gzip
 import hashlib
@@ -16,23 +18,6 @@ from native_receiver import receiver
 from repeat_sampling import finish_without_replacement
 from subset_model import SubsetPointer, load_examples
 from train_one_round import encode, tensor_rows
-
-
-def draw(model, mem, arities, count, gen):
-    h, k, v, p, rlog = mem
-    r = torch.multinomial(rlog[0].softmax(0), count, True, generator=gen)
-    q = model.first(p + model.role(r)).tanh()
-    a = torch.multinomial(
-        model.pointer(q, k, v).softmax(-1), 1, generator=gen
-    ).flatten()
-    b = torch.full_like(a, -1)
-    two = arities[r] == 2
-    if two.any():
-        q2 = model.next(torch.cat((q[two], h[0, a[two]]), -1)).tanh()
-        b[two] = torch.multinomial(
-            model.pointer(q2, k, v).softmax(-1), 1, generator=gen
-        ).flatten()
-    return list(zip(r.tolist(), a.tolist(), b.tolist()))
 
 
 def propose(model, frame, sizes, mode, sampler, budget, seed, chunk=4):

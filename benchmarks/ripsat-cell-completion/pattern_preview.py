@@ -1,5 +1,7 @@
 """Build small offline pattern-composition corpora with native named evidence."""
 
+from ripsat.data import term, initial_rows
+
 import argparse
 from collections import Counter
 import gzip
@@ -16,35 +18,6 @@ from check_purified import FILE, SCHEDULE, SHA
 from corpus_graphs import canonical, depth, native_rows, runtime_rows
 
 CALCULUS = FILE.with_name("math-20-calculus-review-v1.egg")
-
-
-def term(node):
-    return (
-        "("
-        + " ".join(
-            [node[0], *(term(a) if isinstance(a, tuple) else str(a) for a in node[1:])]
-        )
-        + ")"
-    )
-
-
-def initial_rows(roots):
-    nodes = {}
-    rows = []
-
-    def visit(n):
-        if n not in nodes:
-            fields = [
-                visit(a) if isinstance(a, tuple) else {"sort": "i64", "value": a}
-                for a in n[1:]
-            ]
-            nodes[n] = {"eq": f"Value({len(rows)})", "sort": "Math"}
-            rows.append(dict(table=n[0], values=[*fields, nodes[n]], subsumed=False))
-        return nodes[n]
-
-    for root in roots:
-        visit(root)
-    return rows
 
 
 def calculus_entries():

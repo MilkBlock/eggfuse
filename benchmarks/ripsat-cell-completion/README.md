@@ -52,3 +52,7 @@ for a subsequent speed campaign. See [the plan](../../docs/RIPSAT_CELL_COMPLETIO
 for remaining scope and acceptance requirements.
 
 [Purified Math Teacher corpus: generation, canonicalization, native verification and loader](CORPUS.md).
+
+## Python 包
+
+安装、采集、PyTorch 训练、原生检验和交互式 Completion 对照见 [EggFuse RipSat 使用说明](PACKAGE.md)。

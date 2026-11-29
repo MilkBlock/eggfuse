@@ -1,47 +1,12 @@
 """Ordinary joint Cell CE with an optional terminal category in the existing readout."""
 
+from ripsat.model import CalculusPointer as CalculusPointer
+
 import gzip
 import json
 
-import torch
-from torch import nn
 
-from subset_model import SubsetPointer
-from train_one_round import encode, tensor_rows
-
-
-class CalculusPointer(SubsetPointer):
-    def __init__(self, tables, rules, use_end, **dimensions):
-        super().__init__(tables, rules, **dimensions)
-        self.use_end = use_end
-        if use_end:
-            self.choose = nn.Linear(self.choose.in_features, rules + 1)
-
-    def completion_loss(self, xs, histories, labels, terminal):
-        mem = self.read_draft(self.memory(tensor_rows(xs)), histories)
-        logits = mem[-1]
-        if self.use_end:
-            # A pending draft must be submitted and published before a global END.
-            busy = torch.tensor([bool(h) for h in histories])
-            logits = torch.cat(
-                [logits[:, :-1], logits[:, -1:].masked_fill(busy[:, None], -torch.inf)],
-                1,
-            )
-            mem = (*mem[:-1], logits)
-        entries = [(i, *v) for i, y in enumerate(labels) for v in y]
-        counts = torch.tensor([len(y) for y in labels])
-        stops = torch.tensor(terminal, dtype=torch.bool)
-        if any(flag and h for flag, h in zip(terminal, histories, strict=True)):
-            raise ValueError("cannot end a view with pending requests")
-        if not torch.equal(stops, counts == 0) or (stops.any() and not self.use_end):
-            raise ValueError("unknown or unsupported label")
-        loss = logits.new_zeros(())
-        if entries:
-            ix = torch.tensor(entries)
-            loss = -(self.log_joint(mem, ix) / counts[ix[:, 0]]).sum()
-        if stops.any():
-            loss = loss - logits[stops].log_softmax(-1)[:, -1].sum()
-        return loss / len(xs)
+from train_one_round import encode
 
 
 def samples(root, split, use_end):

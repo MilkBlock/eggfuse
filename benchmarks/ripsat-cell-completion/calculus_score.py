@@ -1,5 +1,7 @@
 """Offline comparison of actual source-Run boundaries with independently saturated closures."""
 
+from ripsat.graphs import matched_rows, stats, trajectory_counts
+
 import argparse
 import csv
 import gzip
@@ -8,53 +10,6 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from corpus_graphs import canonical, runtime_rows
-
-
-def matched_rows(rows, reference):
-    """Map the generated ground e-classes into the reference quotient via constructors."""
-    index = {(op, args): cls for op, args, cls in reference}
-    mapping = {}
-    ready = set()
-    pending = list(rows)
-    while pending:
-        later = []
-        for op, args, cls in pending:
-            if op in ("RipenInput", "Const", "Var"):
-                key = (op, args)
-            elif all(c in mapping for c in args):
-                key = (op, tuple(mapping[c] for c in args))
-            else:
-                later.append((op, args, cls))
-                continue
-            if key not in index:
-                raise ValueError("native proposal outside reference closure")
-            dest = index[key]
-            if mapping.setdefault(cls, dest) != dest:
-                raise ValueError("inconsistent generated equality")
-            ready.add((key, dest))
-        if len(later) == len(pending):
-            raise ValueError("unsupported ungrounded class")
-        pending = later
-    return ready
-
-
-def stats(c):
-    def div(k, n):
-        return c[k] / c[n] if c[n] else None
-
-    return dict(
-        saturation=div("exact", "worlds"),
-        coverage=div("new_rows", "ref_new"),
-        early_stop=div("early", "worlds"),
-        early_among_end=div("early", "model_end"),
-        explicit_true_end=div("right_end", "worlds"),
-        post_sat_per_world=div("post_sat_paid", "worlds"),
-        repeat_rate=div("repeats", "raw"),
-        EPT=div("ops", "paid"),
-        EPS=div("ops", "seconds"),
-        avg_paid=div("paid", "worlds"),
-        **c,
-    )
 
 
 def score(root, ledger=None):
@@ -90,47 +45,13 @@ def score(root, ledger=None):
                 if (uid, fin) not in recalled:
                     recalled[uid, fin] = len(matched_rows(graphs[fin], ref) - base)
                 success = exact[fin] == refkey
-                c = Counter(
-                    worlds=1,
-                    exact=success,
-                    new_rows=recalled[uid, fin],
-                    ref_new=len(ref) - len(base),
-                    model_end=0,
-                    source_schedule=0,
-                    paid_cap=0,
-                    productive=0,
-                    productive_later=0,
-                    productive_new_ref=0,
+                c = trajectory_counts(
+                    q,
+                    success,
+                    recalled[uid, fin],
+                    len(ref) - len(base),
+                    lambda graph: exact[graph] == refkey,
                 )
-                c[q["reason"]] += 1
-                gains = dict(q["credit"]["origins"])
-                c.update(
-                    paid=len(q["tape"]),
-                    ops=sum(gains.values()),
-                    seconds=q["seconds"],
-                    early=q["reason"] == "model_end" and not success,
-                    right_end=q["reason"] == "model_end" and success,
-                    source_incomplete=q["reason"] == "source_schedule" and not success,
-                    cap_incomplete=q["reason"] == "paid_cap" and not success,
-                    met_budget=len(q["tape"]) == q["budget"],
-                )
-                for t in q["tape"]:
-                    c["productive"] += gains.get(t["token"], 0) > 0
-                    c["productive_later"] += (
-                        t["run"] > 1 and gains.get(t["token"], 0) > 0
-                    )
-                    newref = any(
-                        p["address"]["token"] > 0 or p["version"] > 0
-                        for p in t["parents"]
-                    )
-                    c["productive_new_ref"] += newref and gains.get(t["token"], 0) > 0
-                for w in q["windows"]:
-                    sat = exact[w["before"]] == refkey
-                    c["pre_sat_windows"] += not sat
-                    c["sat_windows"] += sat
-                    c["post_sat_paid"] += sat * w["paid"]
-                    c["raw"] += len(w["raw"])
-                    c["repeats"] += len(w["raw"]) - len(set(map(tuple, w["raw"])))
                 if ledger is not None:
                     entry = {
                         k: q[k]

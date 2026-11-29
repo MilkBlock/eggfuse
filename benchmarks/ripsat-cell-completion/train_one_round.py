@@ -1,5 +1,7 @@
 """Single-ruleset Next Cell CE on the public initial frame of the Depth-1 release."""
 
+from ripsat.model import Pointer, tensor_rows
+
 import argparse
 import hashlib
 import json
@@ -12,7 +14,6 @@ from collections import Counter
 
 import torch
 from torch import nn
-from torch.nn import functional as F
 
 from corpus_reader import worlds
 from public_encoding import encode as encode
@@ -34,72 +35,6 @@ def targets(world, refs, sizes):
     if len(labels) != len(set(labels)):
         raise ValueError("repeated productive target in a single initial window")
     return labels
-
-
-class Pointer(nn.Module):
-    def __init__(self, tables, rules, *, width=32, layers=1, heads=4):
-        super().__init__()
-        field_width = width // 4
-        self.table = nn.Embedding(tables + 1, width, padding_idx=0)
-        self.field = nn.Embedding(512, field_width, padding_idx=0)
-        self.embed = nn.Linear(width + 3 * field_width, width)
-
-        def block():
-            return nn.TransformerEncoderLayer(
-                width, heads, 2 * width, dropout=0, batch_first=True
-            )
-
-        self.encoder = block()
-        if layers > 1:
-            self.encoder = nn.TransformerEncoder(
-                self.encoder, layers, enable_nested_tensor=False
-            )
-            for i in range(1, layers):
-                self.encoder.layers[i] = block()
-        self.choose = nn.Linear(width, rules)
-        self.role = nn.Embedding(rules, width)
-        self.first = nn.Linear(width, width)
-        self.next = nn.Linear(2 * width, width)
-        self.key = nn.Linear(width, width)
-
-    def memory(self, x, depth=1):
-        valid = x[:, :, 0] != 0
-        h = self.embed(
-            torch.cat((self.table(x[:, :, 0]), self.field(x[:, :, 1:]).flatten(2)), 2)
-        )
-        for _ in range(depth):
-            h = self.encoder(h, src_key_padding_mask=~valid)
-        pool = (h * valid[:, :, None]).sum(1) / valid.sum(1, keepdim=True)
-        return h, self.key(h), valid, pool, self.choose(pool)
-
-    def pointer(self, context, keys, valid):
-        return (
-            (keys * context[:, None])
-            .sum(-1)
-            .div(context.size(-1) ** 0.5)
-            .masked_fill(~valid, -torch.inf)
-        )
-
-    def loss(self, batch, depth=1):
-        rows, labels = zip(*batch)
-        x = tensor_rows(rows)
-        h, k, m, p, logits = self.memory(x, depth)
-        labels = torch.tensor([(i, *l) for i, ls in enumerate(labels) for l in ls])
-        i, r, a, b = labels.T
-        q = self.first(p[i] + self.role(r)).tanh()
-        value = F.cross_entropy(logits[i], r, reduction="sum")
-        value = value + F.cross_entropy(self.pointer(q, k[i], m[i]), a, reduction="sum")
-        active = b >= 0
-        q2 = self.next(torch.cat((q[active], h[i[active], a[active]]), 1)).tanh()
-        value = value + F.cross_entropy(
-            self.pointer(q2, k[i[active]], m[i[active]]), b[active], reduction="sum"
-        )
-        return value / len(i), len(i)
-
-
-def tensor_rows(rows):
-    n = max(map(len, rows))
-    return torch.tensor([r + [[0] * 4] * (n - len(r)) for r in rows])
 
 
 @torch.no_grad()
