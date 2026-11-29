@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eggfuse"
+version = "0.2.1"
+description = "Native-verified e-graph saturation with PyTorch Cell Completion"
+requires-python = ">=3.11"
+readme = "PACKAGE.md"
+dependencies = ["numpy", "torch>=2.2", "igraph==1.0.0"]
+
+[project.optional-dependencies]
+tracking = ["swanlab[dashboard]>=0.10.6"]
+
+[project.scripts]
+ripsat = "eggfuse.ripsat.cli:main"
+
+[tool.setuptools]
+packages = ["eggfuse", "eggfuse.ripsat", "ripsat"]
+
+[tool.setuptools.package-data]
+"eggfuse.ripsat" = ["assets/*.egg", "assets/*.json", "assets/*.rs", "assets/*.html"]
+
+[project.urls]
+Repository = "https://github.com/MilkBlock/eggfuse"
+Documentation = "https://github.com/MilkBlock/eggfuse/blob/main/benchmarks/ripsat-cell-completion/PACKAGE.md"
