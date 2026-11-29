@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "eggfuse-ripsat"
-version = "0.1.0"
+version = "0.2.0"
 description = "Native-verified e-graph saturation with PyTorch Cell Completion"
 requires-python = ">=3.11"
 readme = "PACKAGE.md"

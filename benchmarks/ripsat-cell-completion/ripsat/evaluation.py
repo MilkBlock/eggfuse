@@ -18,9 +18,11 @@ from .rollout import rollout
 def load_model(checkpoint, program):
     checkpoint = Path(checkpoint)
     conf = json.loads((checkpoint / "config.json").read_bytes())
-    tables = len(json.loads(Path(program).read_bytes())["source_core"]["tables"])
+    core = json.loads(Path(program).read_bytes())["source_core"]
+    tables = len(core["tables"])
+    rules = len(core["rulesets"][0]["rules"])
     dims = {k: conf[k] for k in ("width", "layers", "heads")}
-    model = CalculusPointer(tables, 8, conf.get("use_end", True), **dims)
+    model = CalculusPointer(tables, rules, conf.get("use_end", True), **dims)
     model.load_state_dict(
         torch.load(checkpoint / "weights.pt", map_location="cpu", weights_only=True)
     )
@@ -30,15 +32,22 @@ def load_model(checkpoint, program):
 def _execute(model, initial, run, frames, budget, seed, policy, capacity):
     if budget < 1 or capacity < 1:
         raise ValueError("Budget and window capacity must be positive")
-    supported = {"fixed", "factorized-random"}
-    supported.update(
-        {"autonomous"} if model.use_end else {"historical-first", "historical-wor"}
-    )
-    if policy not in supported:
-        raise ValueError(f"Unsupported policy for this checkpoint: {policy}")
+    if not callable(policy):
+        supported = {"fixed", "factorized-random"}
+        supported.update(
+            {"autonomous"} if model.use_end else {"historical-first", "historical-wor"}
+        )
+        if policy not in supported:
+            raise ValueError(f"Unsupported policy for this checkpoint: {policy}")
     with torch.inference_mode():
         result = rollout(model, initial, run, frames, policy, budget, seed, capacity)
-    result.update(budget=budget, policy=policy, generation_seed=seed)
+    result.update(
+        budget=budget,
+        policy=getattr(policy, "__name__", type(policy).__name__)
+        if callable(policy)
+        else policy,
+        generation_seed=seed,
+    )
     return result
 
 
@@ -94,7 +103,11 @@ def evaluate(
     if limit is not None and limit < 1:
         raise ValueError("limit must be positive")
     program = check_program(root)
-    model = load_model(checkpoint, program)
+    model = (
+        checkpoint
+        if isinstance(checkpoint, torch.nn.Module)
+        else load_model(checkpoint, program)
+    )
     worker = resolve_worker(worker)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
@@ -146,10 +159,13 @@ def evaluate(
     if not totals["worlds"]:
         raise ValueError("No evaluation worlds found")
     summary = {
-        "checkpoint": str(checkpoint),
+        "checkpoint": None
+        if isinstance(checkpoint, torch.nn.Module)
+        else str(checkpoint),
+        "model": type(model).__name__,
         "seed": seed,
         "budget": budget,
-        "policy": policy,
+        "policy": result["policy"],
         "parameters": sum(p.numel() for p in model.parameters()),
         "metrics": stats(totals),
         "by_depth": {k: stats(c) for k, c in levels.items()},

@@ -81,8 +81,13 @@ class SubsetPointer(Pointer):
         entries = [(i, *t) for i, history in enumerate(histories) for t in history]
         if not entries:
             return memory
+        return self._read_entries(
+            memory, torch.tensor(entries, device=memory[0].device)
+        )
+
+    def _read_entries(self, memory, entries):
         h, _, valid, _, _ = memory
-        i, rule, a, b = torch.tensor(entries, device=h.device).T
+        i, rule, a, b = entries.T
         second = b >= 0
         first_repr = self.first(self.role(rule) + h[i, a]).tanh()
         other = h[i, b.clamp_min(0)] * second[:, None]
@@ -148,10 +153,46 @@ class CalculusPointer(SubsetPointer):
         if use_end:
             self.choose = nn.Linear(self.choose.in_features, rules + 1)
 
-    def forward(self, rows, histories=None):
-        """Encode padded public rows and optionally attend to pending full Cell tokens."""
-        mem = self.memory(rows)
-        return self.read_draft(mem, histories) if histories is not None else mem
+    def forward(
+        self, rows, histories=None, *, draft=None, targets=None, end_states=None
+    ):
+        """Return encoded memory, or one teacher-forced joint log P per Cell then END."""
+        memory = self.memory(rows)
+        if histories is not None:
+            if draft is not None or targets is not None:
+                raise ValueError(
+                    "Use histories for a memory read or draft for teacher forcing"
+                )
+            return self.read_draft(memory, histories)
+        if targets is None and draft is None and end_states is None:
+            return memory
+        if targets is None or draft is None or end_states is None:
+            raise ValueError("Teacher forcing requires draft, targets and end_states")
+        if any(t.numel() and t.shape[1] != 4 for t in (draft, targets)):
+            raise ValueError(
+                "The calculus preset expects rule and two parent references"
+            )
+        h, k, valid, p, logits = memory
+        if len(draft):
+            # Re-encode only states with pending requests, once per state.
+            active, local = draft[:, 0].unique(sorted=True, return_inverse=True)
+            entries = torch.cat((local[:, None], draft[:, 1:]), dim=1)
+            sub = tuple(v[active] for v in memory)
+            rh, rk, _, rp, rl = self._read_entries(sub, entries)
+            if self.use_end:
+                rl = torch.cat((rl[:, :-1], torch.full_like(rl[:, -1:], -torch.inf)), 1)
+            h, k, p, logits = (
+                v.index_copy(0, active, z)
+                for v, z in zip((h, k, p, logits), (rh, rk, rp, rl))
+            )
+        parts = []
+        if len(targets):
+            parts.append(self.log_joint((h, k, valid, p, logits), targets))
+        if len(end_states):
+            if not self.use_end:
+                raise ValueError("END targets require the END output")
+            parts.append(logits[end_states].log_softmax(-1)[:, -1])
+        return torch.cat(parts)
 
     def completion_loss(self, xs, histories, labels, terminal):
         device = self.table.weight.device

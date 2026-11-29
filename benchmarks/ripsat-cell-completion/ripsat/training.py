@@ -1,4 +1,3 @@
-import gzip
 import json
 import os
 import random
@@ -11,99 +10,18 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 
+from .batching import batch_tensors, prepare
+from .batching import load_states as load
 from .model import CalculusPointer
 
 SHAPES = {"20k": (32, 1, 4), "100k": (64, 2, 4), "1m": (192, 3, 6), "10m": (512, 4, 8)}
 
 
-def load(root, split, limit, shallow=False):
-    data = []
-    worlds = 0
-    for path in sorted((root / "data").glob(f"{split}-*.jsonl.gz")):
-        with gzip.open(path, "rt") as f:
-            for line in f:
-                w = json.loads(line)
-                if shallow and (w["depth"] is None or w["depth"] > 3):
-                    continue
-                worlds += 1
-                for x, y, end in w["states"]:
-                    data.append(
-                        (np.array(x, dtype=np.int16), tuple(map(tuple, y)), end)
-                    )
-                if worlds == limit:
-                    return data
-    if not data or (limit is not None and worlds < limit):
-        raise ValueError(f"insufficient worlds: {worlds}/{limit}")
-    return data
-
-
-def prepare(data, indices, rng, history_enabled=True):
-    n = max(len(data[i][0]) for i in indices)
-    x = np.zeros((len(indices), n, 4), dtype=np.int32)
-    history = []
-    labels = []
-    ends = []
-    keys = []
-    for i, idx in enumerate(indices):
-        rows, ys, end = data[idx]
-        x[i, : len(rows)] = rows
-        if end:
-            ends.append(i)
-            continue
-        ordered = list(enumerate(ys))
-        rng.shuffle(ordered)
-        k = rng.randrange(len(ys)) if history_enabled else 0
-        history.extend((i, *v) for _, v in ordered[:k])
-        for ordinal, v in ordered[k:]:
-            labels.append((i, *v, len(ys) - k))
-            keys.append((idx, ordinal))
-    return x, history, labels, ends, keys
-
-
 def loss_for(model, packed, device):
-    x, hist, labels, ends, _ = packed
-
-    def ix(a):
-        return torch.as_tensor(a, dtype=torch.long, device=device)
-
-    h, k, m, p, logits = model.memory(ix(x))
-    if hist:
-        # Run the shared draft read only on states with pending named requests.
-        idx = sorted({v[0] for v in hist})
-        local = {v: i for i, v in enumerate(idx)}
-        hh = [[] for _ in idx]
-        for i, r, a, b in hist:
-            hh[local[i]].append((r, a, b))
-        sub = ix(idx)
-        revised = model.read_draft(tuple(v[sub] for v in (h, k, m, p, logits)), hh)
-        rh, rk, _, rp, rl = revised
-        rl = torch.cat([rl[:, :-1], torch.full_like(rl[:, -1:], -torch.inf)], -1)
-        h, k, p, logits = (
-            v.index_copy(0, sub, z) for v, z in zip((h, k, p, logits), (rh, rk, rp, rl))
-        )
-    total = logits.new_zeros(())
-    if labels:
-        i, r, a, b, den = ix(labels).T
-        q = model.first(p[i] + model.role(r)).tanh()
-        second = model.next(torch.cat([q, h[i, a]], -1)).tanh()
-        lp = (
-            logits.log_softmax(-1)[i, r]
-            + model.pointer(q, k[i], m[i])
-            .log_softmax(-1)
-            .gather(1, a[:, None])
-            .flatten()
-        )
-        lp = (
-            lp
-            + model.pointer(second, k[i], m[i])
-            .log_softmax(-1)
-            .gather(1, b[:, None])
-            .flatten()
-        )
-        total = -(lp / den).sum()
-    if ends:
-        total = total - logits[ix(ends)].log_softmax(-1)[:, -1].sum()
-    return total / len(x)
+    batch = {k: v.to(device) for k, v in batch_tensors(packed).items()}
+    weights = batch.pop("weights")
+    log_p = model(**batch)
+    return -(log_p * weights).sum() / len(batch["rows"])
 
 
 def fit(a):
@@ -116,7 +34,12 @@ def fit(a):
     rng = random.Random(a.seed)
     program = json.loads((a.root / "data/program.json").read_bytes())["source_core"]
     m = CalculusPointer(
-        len(program["tables"]), 8, not a.historical, width=w, layers=layers, heads=heads
+        len(program["tables"]),
+        len(program["rulesets"][0]["rules"]),
+        not a.historical,
+        width=w,
+        layers=layers,
+        heads=heads,
     ).to(a.device)
     opt = torch.optim.AdamW(m.parameters(), lr=0.0005)
     total = sum(p.numel() for p in m.parameters())

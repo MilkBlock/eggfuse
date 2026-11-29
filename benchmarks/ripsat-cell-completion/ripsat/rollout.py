@@ -1,6 +1,7 @@
 """Neural proposal from public state and its own draft history."""
 
 import json
+import operator
 import time
 
 import numpy as np
@@ -46,16 +47,21 @@ def page(model, frame, policy, capacity, generator, stop_rng, rng, offset):
                 model, mem, sizes, list(history), capacity, rng
             )
             history.update(dict.fromkeys(extra))
+    return sign_requests(history, refs, frame["run"], offset), proposals, False, end_p
+
+
+def sign_requests(history, refs, run, offset):
+    """Resolve public port indices into named addresses; preserve variable parent arity."""
     signed = []
-    for i, (rule, a, b) in enumerate(history, 1):
-        parents = [
-            {"address": {"token": o, "op": p}, "version": v}
-            for o, p, v in (refs[a], refs[b])
-        ]
-        signed.append(
-            {"token": offset + i, "rule": rule, "parents": parents, "run": frame["run"]}
-        )
-    return signed, proposals, False, end_p
+    for i, (rule, *parents) in enumerate(history, 1):
+        if any(p < 0 or p >= len(refs) for p in parents):
+            raise ValueError("Parent index outside the supplied public view")
+        named = []
+        for parent in parents:
+            owner, op, version = refs[parent]
+            named.append({"address": {"token": owner, "op": op}, "version": version})
+        signed.append({"token": offset + i, "rule": rule, "parents": named, "run": run})
+    return signed
 
 
 def rollout(model, init, run, frames, policy, budget, seed, window_capacity=8):
@@ -75,16 +81,23 @@ def rollout(model, init, run, frames, policy, budget, seed, window_capacity=8):
         current = list(public_frames(deltas[:run_id]))[-1]
         if current["run"] != run_id:
             raise ValueError("noncontiguous publication")
-        req, raw, end, prob = page(
-            model,
-            current,
-            policy,
-            min(window_capacity, budget - len(tape)),
-            generator,
-            stop_rng,
-            rng,
-            len(tape),
-        )
+        capacity = min(window_capacity, budget - len(tape))
+        if callable(policy):
+            # The custom decoder sees only published observations and its own RNG.
+            proposals = policy(model, current, capacity, generator)
+            end = proposals is None
+            prob = None
+            if isinstance(proposals, torch.Tensor):
+                proposals = proposals.tolist()
+            raw = [] if end else [tuple(map(operator.index, t)) for t in proposals]
+            if len(raw) > capacity:
+                raise ValueError("Policy exceeded its proposal budget")
+            refs = [(a["token"], a["op"], v["version"]) for a, v in current["updates"]]
+            req = sign_requests(dict.fromkeys(raw), refs, run_id, len(tape))
+        else:
+            req, raw, end, prob = page(
+                model, current, policy, capacity, generator, stop_rng, rng, len(tape)
+            )
         record.append(
             {
                 "run": run_id,

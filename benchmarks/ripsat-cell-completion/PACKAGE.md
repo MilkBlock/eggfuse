@@ -22,6 +22,39 @@ ripsat build-worker "$EGGFUSE_CHECKOUT" "$BUILD"
 export RIPSAT_WORKER="$BUILD/target/release/ripsat-window-worker"
 ```
 
+## 直接使用 PyTorch
+
+数据、模型和原生执行可以分别使用。已有分片可直接读成 map-style 样本列表，传给自己的 DataLoader。下面是参考模型的完整训练步骤；优化器、设备、批大小、采样器和保存时机由调用方控制。
+
+```python
+import json
+from pathlib import Path
+import torch
+from torch.utils.data import DataLoader
+from ripsat.batching import load_states, collate_cells
+from ripsat.model import CalculusPointer
+
+root = Path("dataset")
+core = json.loads((root / "data/program.json").read_bytes())["source_core"]
+model = CalculusPointer(len(core["tables"]), len(core["rulesets"][0]["rules"]), use_end=True)
+loader = DataLoader(load_states(root), batch_size=64, shuffle=True, collate_fn=collate_cells)
+optimizer = torch.optim.AdamW(model.parameters(), lr=5e-4)
+
+for batch in loader:
+    weights = batch.pop("weights")
+    optimizer.zero_grad(set_to_none=True)
+    log_p = model(**batch)
+    loss = -(log_p * weights).sum() / len(batch["rows"])
+    loss.backward()
+    optimizer.step()
+```
+
+`collate_cells` 只做领域相关的整理：随机抽取本窗口的草稿子集，将公开端口补齐为 `rows[B,N,F]`，将 `draft` 与剩余 `targets` 写成整型张量，每行是 `(batch_index, rule, *parent_indices)`；短接口在右端用 −1 补齐。`end_states` 给出经核验的终态索引。参考模型用 Teacher Forcing 返回每个剩余完整 Cell 的联合 log 概率，再接各个 END 的 log 概率。`weights` 给同一状态的剩余目标均分权重，终态权重为 1，因此上面一行负对数似然保持原实验的逐状态 CE。仅调用 `model(rows)` 仍可读到该模型的 Memory 表示。
+
+自定义模型可以直接消费这些张量，也可以给 DataLoader 传自己的 `collate_fn`。八规则参考模型采用二父解码；数据整理保留实际父数。仓库中 [可执行的训练示例](examples/train_torch.py) 展示了设备放置和标准 `state_dict` 的保存。
+
+要让自己的模型走原生执行，可传入 `complete(model.eval(), initial, policy=sample)`，或 `evaluate(root, model.eval(), output, policy=sample)`。普通函数 `sample(model, public_frame, capacity, generator)` 返回不超过容量的非空提案列表（等长时也可直接返回整型 Tensor），每项是 `(rule, *parent_indices)`，或返回 `None` 表示 END。父索引按当前 `public_frame["updates"]` 的顺序编号。包负责同窗完全相同请求的合并、解析具名地址、签发与计量。回调只读取公开帧；参考终图只参与离线比较。内置采集、整图评分与 checkpoint 预设当前在八规则微积分上验收。
+
 ## 从采集到图对照
 
 将 DATA 和 RUN 设为可写路径。以下为快速贯通示例；研究配置使用至少 500,000 次完整 Cell 曝光。训练和评估各使用新的输出目录。复用相同采集配置时，采集会读取已完成的分片并续写。
@@ -44,7 +77,6 @@ ripsat compare "$RUN/test" "$RUN/comparison.html" --index 0
 from pathlib import Path
 from ripsat.data import collect, verify, worlds, check_program
 from ripsat.model import CalculusPointer
-from ripsat.training import train
 from ripsat.evaluation import load_model, complete, evaluate
 from ripsat.viz import read_comparison, visualize
 
