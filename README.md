@@ -2,6 +2,8 @@
 
 This branch builds the Rust Cell compiler, offline Bake and standalone CPU executor in one Cargo workspace. The compiler uses the vendored egglog frontend for native analysis. The executor runs checked recipe IR, publishes at the original Run boundaries and exports a logical graph.
 
+[EggFuse 工具链与实跑示例](docs/TOOLCHAIN.md)汇总编译、原生回放、数据采集、训练、语义验收与可视化入口。
+
 [EggFuse RipSat Python 包](benchmarks/ripsat-cell-completion/PACKAGE.md)提供八规则微积分的数据采集、PyTorch 训练、原生执行和可视化对照。
 
 [论文：EggFuse: Exploiting Locality in E-Graphs](paper/README.md) · [普通 primitive 与上游兼容性](benchmarks/upstream-suite/README.md) · [96 × 3 eggcc 重测](benchmarks/eggcc-suite/README.md) · [egglog 2.0／3.0 对照](benchmarks/egglog3-suite/README.md)。Cell 模板、实例、Shared Entry、完成与发布构成执行架构；Iterative Bake 是其中的离线反馈环节。
