@@ -98,6 +98,8 @@ def suite_html(catalogs, program=None, *, stream=None, start_stream=False, egrap
             packed = f.read(2) == bytes([31, 139])
         with (gzip.open(path, "rt", encoding="utf-8") if packed else path.open(encoding="utf-8")) as f:
             trace = json.load(f)
+        if isinstance(trace, dict) and "requests" in trace and "events" not in trace:
+            raise ValueError("received a native request tape; ts_viz needs a Token Stream shard with events to display publication history")
         if not isinstance(trace, dict) or not isinstance(trace.get("events"), list) or not trace["events"]:
             raise ValueError("expected a credit-scaling buffer shard with events")
     if program and (stream or start_stream):

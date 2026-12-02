@@ -77,7 +77,7 @@ def main():
     viz = subs.add_parser(
         "compare", help="render initial, reference and model graphs as standalone HTML"
     )
-    viz.add_argument("evaluation", type=Path)
+    viz.add_argument("evaluation", type=Path, help="ripsat evaluate output directory containing comparisons.jsonl.gz")
     viz.add_argument("output", type=Path)
     viz.add_argument("--index", type=int, default=0)
     args = vars(cli.parse_args())
@@ -116,5 +116,8 @@ def main():
     else:
         from .viz import read_comparison, visualize
 
-        row = read_comparison(args["evaluation"], args["index"])
+        try:
+            row = read_comparison(args["evaluation"], args["index"])
+        except (FileNotFoundError, NotADirectoryError) as exc:
+            cli.error(f"expected comparisons.jsonl.gz in the output directory of 'ripsat evaluate': {exc.filename}")
         print(visualize(row["world"], row["completion"], args["output"]))

@@ -2,9 +2,71 @@
 
 This branch builds the Rust Cell compiler, offline Bake and standalone CPU executor in one Cargo workspace. The compiler uses the vendored egglog frontend for native analysis. The executor runs checked recipe IR, publishes at the original Run boundaries and exports a logical graph.
 
-[EggFuse 工具链与实跑示例](docs/TOOLCHAIN.md)汇总编译、原生回放、数据采集、训练、语义验收与可视化入口。
+## 从这里开始
 
-[EggFuse RipSat Python 包](benchmarks/ripsat-cell-completion/PACKAGE.md)提供八规则微积分的数据采集、PyTorch 训练、原生执行和可视化对照。
+| 想做什么 | 首选入口 | 输入与结果 |
+|---|---|---|
+| 编译、执行或测速自己的规则 | 下方 Cargo 示例 | flat `.egg` → `program.json` → `state.json` 和 `report.json` |
+| 采集数据、训练模型、检查求解结果 | Python 3.11+ 的 `eggfuse` 发行包，命令为 `ripsat` | 八规则 calculus 图 → 核验分片 → PyTorch 权重 → 原生评估目录 |
+| 自己修改 PyTorch 模型并比较训练配置 | [Harmonic 的 math_mini 示例](https://github.com/MilkBlock/eggfuse_harmonic) | 在示例仓库中配置模型、运行训练、打开 SwanLab |
+
+### Rust CPU
+
+```sh
+cargo cell-compile --case sum-bits --output out/sum-bits
+cargo cell-run --program out/sum-bits/program.json --output out/run
+cargo cell-bench --program out/sum-bits/program.json --repeat 5
+```
+
+Use fresh output directories. Substitute `raytrace` for the larger Pass 3. Both named cases load a small frozen optimization catalog after compiling the source. The compiler checks the suite checksum, the recipe digest and the executable plans before publishing the artifact. A clean checkout therefore reproduces the 64-block configuration with these three commands.
+
+### Python RipSat
+
+在本仓库根目录激活 Python 虚拟环境后运行：
+
+```sh
+python -m pip install ./benchmarks/ripsat-cell-completion
+ripsat --help
+```
+
+已有评估目录时，运行 `ripsat compare EVALUATION_DIR result.html` 查看初图、参考闭包和模型输出。输入目录须包含 `comparisons.jsonl.gz`。采集、自主执行所需的原生 worker 和完整命令见[安装与训练指南](benchmarks/ripsat-cell-completion/PACKAGE.md)。
+
+### Custom programs and training
+
+```sh
+cargo cell-compile --source app.egg --output out/app
+cargo cell-compile --source app.egg --bake-source training.egg --catalog catalog.json --output out/trained
+cargo cell-bench --program out/trained/program.json --reference-program out/app/program.json --repeat 3
+```
+
+A reference-program comparison checks the initial graph and every Run's graph, bindings and schedule before timing. It is intended for small regression fixtures. Offline iterative Bake remains available for a seed program containing validated Spine blocks.
+
+```sh
+cargo cell-iterate --program out/sum-bits/program.json --output out/learned --rounds 4 --objective rhs-lookups
+cargo test --release --locked --workspace --all-features
+```
+
+[Compiler and audit commands](tools/cell-compiler/README.md) · [Workload and catalog provenance](workloads/pass3/README.md)
+
+## 研究工具
+
+| 需要检查的证据 | 入口 | 需要保留的输入 |
+|---|---|---|
+| 具名请求、版本与逐请求收益 | EPT receiver 的 `capture`、`reference`、`replay`、`online` | 原 `program.json` 和与其摘要匹配的请求带；公开状态另存逐 Run 更新及退役 |
+| 输入端口和 Higher 的内部接线 | `ripsat-view` | Bake catalog 及配套程序 |
+| 逐 Run Token 生成和发布历史 | `ts_viz` | 含 `events` 的 Token Stream shard 及配套程序 |
+| Stage 性能和运行趋势 | EggFuse Stage Viewer | 该工具支持的 report 或 checkpoint |
+
+[工具链与原生回放样例](docs/TOOLCHAIN.md) · [离线查看器与输入格式](tools/ripsat-view/README.md)
+
+## 历史复现
+
+- 旧的两 Run projection 编译和验证工具有独立发行名 `eggfuse-projection`、独立导入名 `eggfuse_projection`。从当前仓库安装可与 RipSat 共存。原 0.2.0 wheel 的复现环境和迁移步骤见 [Projection README](tools/eggfuse-projection/README.md)。
+- A1/v2 权重使用对应的历史加载器。v4 仍使用 v3 的部分模型和 Page 类型。复现时保留代码版本、输入编码与词表快照。见[本机源码与工件定位](docs/TOOLCHAIN.md#本机源码与工件定位)。
+
+## 实验与测量
+
+GPU Compiled Apply、Partial Binding、Speculative DAG、BAKE Thinking 与 Static Recipe Mask 的适用范围见[工具分类与兼容性](docs/TOOLCHAIN.md#兼容性裁决与优先级)。以下保留既有论文、对照、负面结果和实现记录。
 
 [论文：EggFuse: Exploiting Locality in E-Graphs](paper/README.md) · [普通 primitive 与上游兼容性](benchmarks/upstream-suite/README.md) · [96 × 3 eggcc 重测](benchmarks/eggcc-suite/README.md) · [egglog 2.0／3.0 对照](benchmarks/egglog3-suite/README.md)。Cell 模板、实例、Shared Entry、完成与发布构成执行架构；Iterative Bake 是其中的离线反馈环节。
 
@@ -26,14 +88,6 @@ This branch builds the Rust Cell compiler, offline Bake and standalone CPU execu
 
 单 Ruleset 神经补全使用 [RipSat-Math-20-purified-v1 数据卡与指标定义](docs/RIPSAT_DATASET.md)，统一报告 Uin、Uout、ER、DEPTH 和派生比例 DR。
 
-```sh
-cargo cell-compile --case sum-bits --output out/sum-bits
-cargo cell-run --program out/sum-bits/program.json --output out/run
-cargo cell-bench --program out/sum-bits/program.json --repeat 5
-```
-
-Use fresh output directories. Substitute `raytrace` for the larger Pass 3. Both named cases load a small frozen optimization catalog after compiling the source. The compiler checks the suite checksum, the recipe digest and the executable plans before publishing the artifact. A clean checkout therefore reproduces the 64-block configuration with these three commands.
-
 ### Implementation priorities
 
 1. **Preserve source semantics and throughput.** Keep structural-key rewriting, bounded native Bake, marker selection and checked Recipe lowering. Keep ordinary Cell storage, canonical repair, compiled register joins, shared parameter slots, single-write RHS and static constructor aliases. These changes together previously took Raytrace inference from 33.81 to 15.50 s. [Throughput ablation](https://github.com/MilkBlock/eggfuse/blob/508e1c8/tools/cell-compiler/benchmarks/runtime-modules/INFERENCE_THROUGHPUT.md)
@@ -41,23 +95,6 @@ Use fresh output directories. Substitute `raytrace` for the larger Pass 3. Both 
 3. **Remove the remaining experiment machinery from the product path.** The branch drops retained-prefix and refutation matchers, presearch surveys, local saturation, union graft, union impact, local congruence, reference-view absorption, composition takeover and experimental slot transfer. It also removes the older CPU driver, Python/UI experiment suite, historical benchmark patches and duplicated plan exports. Those experiments and their measurements are available on the parent research branch. [Research snapshot](https://github.com/MilkBlock/eggfuse/tree/f985eb7)
 
 The normal commands select a single CPU execution strategy. For checkpoint/resume of research snapshots, historical ablation lanes and debugger sessions, use the parent branch. The registered output includes `program.json`, selected markers, the Bake Cell e-graph, source snapshots and a manifest. The branch keeps the whole vendored egglog dependency and native training code needed by Bake. [Minimal CPU measurements](MINIMAL_CPU.md) · [Run-boundary publication study](docs/CHANGE_BATCH.md) · [Incremental Free Join survey and ablations](docs/SEMIJOIN.md) · [Compiled view consumer blocks](docs/VIEW_CONSUMER_BLOCKS.md) · [Pass 3 family opportunity rankings](docs/family-survey/README.md)
-
-### Custom programs and training
-
-```sh
-cargo cell-compile --source app.egg --output out/app
-cargo cell-compile --source app.egg --bake-source training.egg --catalog catalog.json --output out/trained
-cargo cell-bench --program out/trained/program.json --reference-program out/app/program.json --repeat 3
-```
-
-A reference-program comparison checks the initial graph and every Run's graph, bindings and schedule before timing. It is intended for small regression fixtures. Offline iterative Bake remains available for a seed program containing validated Spine blocks.
-
-```sh
-cargo cell-iterate --program out/sum-bits/program.json --output out/learned --rounds 4 --objective rhs-lookups
-cargo test --release --locked --workspace --all-features
-```
-
-[Compiler and audit commands](tools/cell-compiler/README.md) · [Workload and catalog provenance](workloads/pass3/README.md)
 
 [Experimental union-digest matching](benchmarks/union-digest/UNIT.md)
 is opt-in and supports scalar constructors and Unit-presence markers through

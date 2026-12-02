@@ -76,7 +76,7 @@
 | 训练权重、语料版本、原生预算回执、成本账本 | `/Volumes/EggFuseCapacity/scaling` |
 | Stage / Cell Viewer | `/Users/mineralsteins/Repos/egg_related/eggfuse-viz` |
 
-本次核对的版本为 CPU 研究树 `fc01df69`、Harmonic 示例 `ba37aad`、Addressing 研究树 `0e6255b`、Data 批 001 `0776858`、批 002 `410dcd8`、Python 发行工作树 `52019ab0`。已安装的 `eggfuse` 为 0.2.1，SwanLab 为 0.10.6。外盘另有名为 `eggfuse` 的早期 Python 投影编译原型 0.2.0；复现 calculus CLI 请使用 Harmonic 的锁文件或上表中的发行工作树。二进制的精确指纹可在数据工厂的来源清单中核对。
+本次核对的版本为 CPU 研究树 `fc01df69`、Harmonic 示例 `ba37aad`、Addressing 研究树 `0e6255b`、Data 批 001 `0776858`、批 002 `410dcd8`、Python 发行工作树 `52019ab0`。已安装的 `eggfuse` 为 0.2.1，SwanLab 为 0.10.6。当前仓库的两 Run 投影工具以 `eggfuse-projection` 单独安装，入口为 `python -m eggfuse_projection`。历史快照中的同名 `eggfuse` 0.2.0 仍按原依赖在独立环境复现。二进制的精确指纹可在数据工厂的来源清单中核对。
 
 ## 删减分类计划（提议）
 
@@ -94,12 +94,19 @@
 
 | 边界 | 已有证据 | 首轮决定 |
 |---|---|---|
-| Python 名字 `eggfuse` | 0.2.0 原型公开 projection compile/verify；Harmonic 锁定 0.2.1，使用 `eggfuse.ripsat`。二者使用同一发行名。 | 最高优先级。主安装文档指向 RipSat 发行路径；旧 projection 固定在独立工作树和环境。在确认外部调用者之前，保留旧 wheel 与兼容导入路径。 |
+| Python 名字 `eggfuse` | 0.2.0 原型公开 projection compile/verify；Harmonic 锁定 0.2.1，使用 `eggfuse.ripsat`。二者使用同一发行名。 | 本仓库将 projection 的发行名与模块名同时分开。现有脚本可以改为 `import eggfuse_projection as eggfuse`；要原样重跑旧 wheel，保留其独立环境。[安装、历史版本与迁移](../tools/eggfuse-projection/README.md) |
 | 完整编译器与 direct lowering | 相同输入语言、都能生成 `program.json`；后者明确跳过 Bake 发现。已实测局部程序可交给 CPU 执行器和 EPT receiver。 | 保留两个语义入口。在目录中写明编译方式与特性；这一次互通只覆盖实测夹具。 |
 | `program.json` 与请求带 | 实测更改带的程序摘要后，receiver 以 exit 1 拒绝回放。替换调度还可能改变整个本地 Recipe 编号。 | 保留摘要检查。对于换目录或换程序的旧带，先找原程序。跨目录转换须有可证明的 Recipe、公开端口、版本和执行语义映射。 |
 | 三类图查看入口 | 实测原生 `tape.json` 交给 `ts_viz` 的 stream 路径时，缺少含 events 的 shard；CPU 输出目录交给 `ripsat compare` 时，缺少 `comparisons.jsonl.gz`。后者读真正的评估账本可生成 HTML。独立 Stage Viewer 另有 report/checkpoint import。 | 保留三个读者，按“终图对比 / Token 与发布历史 / Stage 运行指标”导航。仅在源工件确实含有选定视图所需证据时增加导入器。 |
 | v2 / v3 / v4 与 GPU 环境 | A1 有自己的权重加载入口；v4 实际导入 v3 模型、常量和 Page 类型。Compiled Apply 有专门的原生一致性对照。 | 冻结历史实验入口；按符号检查 v3 的活依赖。权重迁移要检验配置、输入编码、概率回放和自主执行。GPU 环境按已核验 Recipe、Union/Repair、发布与 Credit 覆盖单独登记。 |
 | 数据生产脚本 | 同调度正例、延长调度和四路反事实共享部分 I/O，却有不同的去重单位、原生回执与留出规则。 | 首选收敛的是外盘临时文件、压缩、来源哈希等机械步骤。保留各自产生正例、核验证据和切分的逻辑。 |
+
+### 已执行的兼容性验收
+
+- 在仓库外构建并安装 `eggfuse 0.2.1`、`eggfuse-projection 0.2.0` 和 `ripsat-view 0.3.0` 的 wheel。前两个 wheel 的已安装文件交集为空；分别卸载任意一个，另一个的 CLI 和导入仍可使用。projection 用原 Rust 编译器逐字节重建两 Run 计划，NumPy 核验器接受正确父槽，并拒绝字段相同但父槽错误的预测。
+- 用实测的两枚 Primitive 请求重放，最终摘要与原生 reference 相同。修改程序摘要后 receiver 拒绝请求带；单独将第一枚请求的父 REF 版本加一，得到原生 `version` 拒绝。版本与程序摘要各自独立验证。
+- 用原生执行过的两步 successor Higher 验证结构查看器，输出 HTML 的布局保留第二步读取第一步输出 3 的接线。Token Stream 查看器遇到只有 requests 的请求带时指明缺少 events；完成图查看器遇到 CPU 导出目录时给出所需的评估文件和生产命令。
+- v4 的 `ripsat_small_v4/model.py` 直接使用 v3 的 `RipSatSmallV3`、`View`、`gather` 和生成符号；`vocabulary.py` 也使用 v3 的 `APPLY`。保留这些运行依赖及各版本的权重加载路径。
 
 ### 执行顺序与删除门槛
 

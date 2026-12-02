@@ -50,6 +50,12 @@ class TokenStreamTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             suite_html([], self.program, stream=file)
 
+    def test_request_tape_lacks_publication_history(self):
+        tape = self.root / "tape.json"
+        tape.write_text(json.dumps({"requests": [], "program_sha256": self.trace["program"]}))
+        with self.assertRaisesRegex(ValueError, "native request tape.*shard with events"):
+            suite_html([], self.program, stream=tape)
+
     def test_old_catalog_and_old_program(self):
         catalog = self.root / "catalog.json"
         catalog.write_text("[[[0,0,[]]]]")

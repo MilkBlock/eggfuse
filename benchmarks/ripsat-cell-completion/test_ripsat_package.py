@@ -1,6 +1,8 @@
 """Regression tests for native comparison and installable package boundaries."""
 
 import gzip
+from contextlib import redirect_stderr
+from io import StringIO
 import json
 import tempfile
 import unittest
@@ -12,6 +14,22 @@ from eggfuse.ripsat.viz import read_comparison, visualize
 
 
 class PackageComparison(unittest.TestCase):
+    def test_compare_explains_cpu_export(self):
+        from eggfuse.ripsat.cli import main
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "state.json").write_text("{}")
+            output = root / "graph.html"
+            errors = StringIO()
+            with patch("sys.argv", ["ripsat", "compare", tmp, str(output)]), redirect_stderr(errors):
+                with self.assertRaises(SystemExit) as stop:
+                    main()
+            self.assertEqual(stop.exception.code, 2)
+            self.assertIn("comparisons.jsonl.gz", errors.getvalue())
+            self.assertIn("ripsat evaluate", errors.getvalue())
+            self.assertFalse(output.exists())
+
     def test_same_constructor_rows_still_require_equality(self):
         world_graph = initial_rows(
             [("Sin", ("RipenInput", 7)), ("Cos", ("RipenInput", 7))]

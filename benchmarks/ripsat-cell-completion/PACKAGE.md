@@ -11,6 +11,8 @@ python -m pip install ./benchmarks/ripsat-cell-completion
 ripsat --help
 ```
 
+两 Run projection 实验现在使用独立发行包 `eggfuse-projection` 和导入名 `eggfuse_projection`。两个工具可以安装在同一新环境中。旧研究 checkout 的 `./python` 曾使用 `eggfuse` 这个发行名；复现该快照时请使用独立虚拟环境。[Projection 迁移与验证](../../tools/eggfuse-projection/README.md)
+
 从旧发行包迁移时，先运行 `python -m pip uninstall eggfuse-ripsat`，再执行上面的安装命令。两个发行包共用旧导入路径和命令行文件。新版保留 `from ripsat...` 的兼容导入，新的代码示例统一使用 `eggfuse.ripsat`。
 
 Python 包需要 Python 3.11 或更高版本。采集使用 POSIX 文件锁，本次端到端验证平台是 macOS arm64。Wheel 含模型、完整推理及训练代码、固定 Recipe 的编译 IR、对应的 .egg 与 Rust worker 源码。独立图校验依赖 egglog CLI。权重、采集的数据、Rust 二进制分别存放。
