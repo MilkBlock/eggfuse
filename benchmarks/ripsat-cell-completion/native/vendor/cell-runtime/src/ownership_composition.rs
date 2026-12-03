@@ -1,0 +1,882 @@
+//! Checked Entry substitutions compose immutable port programs. Runtime frame
+//! locations are instance parameters, never part of a shared shape's identity.
+use super::*;
+#[path = "ownership_conditions.rs"]
+pub mod conditions;
+#[path = "ownership_effects.rs"]
+pub mod effects;
+#[path = "ownership_queries.rs"]
+pub mod queries;
+
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct Source {
+    pub symbol: usize,
+    pub entry: usize,
+    pub column: usize,
+}
+#[derive(Clone, Debug, Default, Serialize, PartialEq, Eq, Hash)]
+pub struct Shape {
+    pub programs: Vec<usize>,
+    pub ports: Vec<Arc<Vec<usize>>>,
+    pub signals: Vec<Arc<Vec<Instruction>>>,
+    /// First introduction of each shared symbol. Appending preserves origins.
+    #[serde(skip)]
+    pub origins: Vec<(usize, usize)>,
+    pub last_substitutions: usize,
+}
+#[derive(Clone, Debug, Serialize, PartialEq, Eq, Hash)]
+pub struct Instruction {
+    pub frame: usize,
+    pub op: u32,
+    pub columns: Arc<Vec<usize>>,
+}
+impl Shape {
+    fn initial(id: usize, p: &PortProgram) -> Self {
+        Self::default().append(id, p, &[]).0
+    }
+    fn append(
+        &self,
+        id: usize,
+        p: &PortProgram,
+        substitutions: &[(usize, usize)],
+    ) -> (Self, usize) {
+        let mut shape = self.clone();
+        shape.last_substitutions = substitutions.len();
+        let mut copied_steps = 0;
+        let mut touched = smallvec::SmallVec::<[usize; 8]>::new();
+        let frame = shape.programs.len();
+        shape.programs.push(id);
+        let mut ports = Vec::with_capacity(p.signals.len());
+        for (local, steps) in p.signals.iter().enumerate() {
+            let symbol =
+                if let Some(&(_, shared)) = substitutions.iter().find(|&&(s, _)| s == local) {
+                    assert!(shared < self.signals.len());
+                    shared
+                } else {
+                    let new = shape.signals.len();
+                    shape.signals.push(Arc::new(Vec::new()));
+                    shape.origins.push((frame, local));
+                    new
+                };
+            ports.push(symbol);
+            if !touched.contains(&symbol) {
+                touched.push(symbol);
+                copied_steps += shape.signals[symbol].len();
+            }
+            copied_steps += steps.len();
+            Arc::make_mut(&mut shape.signals[symbol]).extend(steps.iter().map(|s| Instruction {
+                frame,
+                op: s.op,
+                columns: Arc::new(s.columns.clone()),
+            }));
+        }
+        // Several checked query inputs may substitute to the same symbol.
+        // Coalesce their columns once in the shape, not on every equality.
+        // The old prefix is already ordered and its column arrays are shared.
+        // Only modified slices copy instruction handles; untouched slices and
+        // all previous frame port maps retain their existing allocations.
+        for symbol in touched {
+            let steps = Arc::make_mut(&mut shape.signals[symbol]);
+            let prefix = steps.partition_point(|s| s.frame < frame);
+            steps[prefix..].sort_unstable_by_key(|s| s.op);
+            steps.dedup_by(|next, prev| {
+                if (next.frame, next.op) != (prev.frame, prev.op) {
+                    return false;
+                }
+                let columns = Arc::make_mut(&mut prev.columns);
+                columns.extend_from_slice(&next.columns);
+                columns.sort_unstable();
+                columns.dedup();
+                true
+            });
+        }
+        shape.ports.push(Arc::new(ports));
+        (shape, copied_steps)
+    }
+}
+
+/// A marker route inside a bounded fragment. Its identity contains no eclass,
+/// instance address, or history preceding the fragment root.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Hop {
+    pub source_frame: usize,
+    pub rule: usize,
+    pub entry: usize,
+    pub op: u32,
+}
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Fragment {
+    pub root: usize,
+    pub hops: Vec<Hop>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Key {
+    pub shape: usize,
+    pub hop: Hop,
+}
+#[derive(Clone, Debug, Default, Serialize, PartialEq, Eq)]
+pub struct Plan {
+    pub sources: Vec<Vec<Source>>,
+    pub active_rules: Vec<bool>,
+    #[serde(skip)]
+    pub shapes: Vec<Arc<Shape>>,
+    /// Re-derived from checked wiring, never trusted from a profile.
+    #[serde(skip)]
+    pub conditions: Vec<Arc<conditions::Plan>>,
+    #[serde(skip)]
+    pub effects: Vec<Arc<effects::Plan>>,
+    #[serde(skip)]
+    pub queries: Vec<Arc<queries::Plan>>,
+    pub fragments: Vec<Fragment>,
+    pub transitions: Vec<(Key, usize)>,
+    pub max_frames: usize,
+}
+/// Profiles select code; they never authorize equality. Rebinding a profile to
+/// different source requires generating new checked observations.
+pub fn source_digest(raw: &J) -> String {
+    crate::checksum::artifact_digest_excluding_root(
+        raw,
+        &["sha256", "ownership_markers", "ownership_fragments"],
+    )
+}
+/// Rank repeated, actually used local continuations within a static code budget.
+/// The score is a proposal heuristic. Whole-execution timing admits speedups.
+pub fn select_profile(profile: &J) -> Result<J> {
+    let format = wire::Format::profile(profile)?;
+    let records = profile["records"]
+        .as_array()
+        .ok_or("missing fragment observations")?;
+    let mut ranked = Vec::new();
+    let mut code_costs = BTreeMap::new();
+    for row in records {
+        let obs = &row["observed"];
+        let uses = obs["activations"]
+            .as_u64()
+            .ok_or("missing actual fragment activations")?;
+        let saved = obs["binding_records_saved"]
+            .as_u64()
+            .ok_or("missing binding savings")?;
+        let probes = obs["transition_probes"]
+            .as_u64()
+            .ok_or("missing transition costs")?;
+        let cost = row["static_instruction_handles"]
+            .as_u64()
+            .ok_or("missing code cost")?;
+        let net = 2 * i128::from(saved) - i128::from(probes);
+        let fragment: Fragment =
+            serde_json::from_value(row["fragment"].clone()).map_err(|e| e.to_string())?;
+        code_costs.insert(fragment.clone(), cost);
+        if uses >= 2 && net > 0 {
+            ranked.push((net as f64 / (1.0 + cost as f64), fragment, cost, net));
+        }
+    }
+    ranked.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    let mut selected = Vec::new();
+    let mut handles = 0;
+    let mut net = 0;
+    let mut prepared = BTreeSet::new();
+    for (_, fragment, cost, credit) in ranked {
+        let prefixes = (1..=fragment.hops.len())
+            .map(|n| Fragment {
+                root: fragment.root,
+                hops: fragment.hops[..n].to_vec(),
+            })
+            .filter(|prefix| !prepared.contains(prefix))
+            .collect::<Vec<_>>();
+        let added = prefixes
+            .iter()
+            .map(|p| code_costs.get(p).copied().unwrap_or(cost))
+            .sum::<u64>();
+        if selected.len() < 256 && handles + added <= 16_384 {
+            prepared.extend(prefixes);
+            selected.push(fragment);
+            handles += added;
+            net += credit;
+        }
+    }
+    Ok(
+        json!({"schema":format.fragment_schema(),"source":profile["source"],"fragments":selected,
+        "ranking":{"minimum_activations":2,"max_fragments":256,"instruction_handle_budget":16384,
+            "charged_static_handles":handles,"sum_of_candidate_scores_not_global_savings":net,"alternatives_overlap":true,
+            "rule":"rank actual avoided binding/boundary record operations minus transition probes per static instruction handle; include required prefixes",
+            "performance_admission":"unvalidated ranking; requires whole-execution baseline comparison"}}),
+    )
+}
+impl Plan {
+    pub(super) fn derive(
+        p: &Program,
+        markers: &[Marker],
+        programs: &[Arc<PortProgram>],
+        entries: &[Vec<usize>],
+        format: wire::Format,
+    ) -> Result<Self> {
+        let sources = p
+            .rules
+            .iter()
+            .enumerate()
+            .map(|(rid, r)| {
+                let program = &markers[r.template].program;
+                let mut sources = Vec::new();
+                for (entry, &atom) in entries[rid].iter().enumerate() {
+                    for (column, arg) in r.query[atom].args.iter().enumerate() {
+                        if let Arg::Slot(slot) = arg
+                            && p.templates[r.template].sorts[*slot]["kind"] == "eq"
+                            && let Some(symbol) = program.slots[*slot]
+                        {
+                            sources.push(Source {
+                                symbol,
+                                entry,
+                                column,
+                            });
+                        }
+                    }
+                }
+                sources
+            })
+            .collect();
+        let mut plan = Self {
+            sources,
+            conditions: vec![],
+            effects: vec![],
+            queries: vec![],
+            active_rules: vec![false; p.rules.len()],
+            shapes: programs
+                .iter()
+                .enumerate()
+                .map(|(id, p)| Arc::new(Shape::initial(id, p)))
+                .collect(),
+            fragments: (0..programs.len())
+                .map(|root| Fragment { root, hops: vec![] })
+                .collect(),
+            transitions: vec![],
+            max_frames: 4,
+        };
+        let mut transitions = BTreeMap::new();
+        // Guard history selects a transition; code identity is just the local
+        // programs and symbolic wiring. Equivalent prefixes share one state.
+        let mut intern: HashMap<Shape, usize> = plan
+            .shapes
+            .iter()
+            .enumerate()
+            .map(|(id, s)| ((**s).clone(), id))
+            .collect();
+        if let Some(raw) = p.artifact.get("ownership_fragments") {
+            if raw["schema"] != format.fragment_schema()
+                || raw["source"] != source_digest(&p.artifact)
+            {
+                return Err("ownership fragments have a different source or schema".into());
+            }
+            let selected: Vec<Fragment> = serde_json::from_value(raw["fragments"].clone())
+                .map_err(|e| format!("invalid ownership fragments: {e}"))?;
+            if selected.len() > 256 {
+                return Err("ownership fragment budget exceeded".into());
+            }
+            for fragment in selected {
+                if fragment.root >= programs.len() || fragment.hops.len() >= plan.max_frames {
+                    return Err("invalid ownership fragment root or extent".into());
+                }
+                let mut parent = fragment.root;
+                for hop in fragment.hops {
+                    let key = Key {
+                        shape: parent,
+                        hop: hop.clone(),
+                    };
+                    parent = if let Some(&id) = transitions.get(&key) {
+                        id
+                    } else {
+                        let program = p
+                            .rules
+                            .get(hop.rule)
+                            .map(|r| markers[r.template].program_id)
+                            .ok_or("ownership fragment rule out of bounds")?;
+                        let subst = plan
+                            .substitutions(programs, parent, &hop)
+                            .ok_or("ownership fragment has no checked input substitution")?;
+                        let code = plan.shapes[parent]
+                            .append(program, &programs[program], &subst)
+                            .0;
+                        let mut prefix = plan.fragments[parent].clone();
+                        prefix.hops.push(hop);
+                        let id = if let Some(&id) = intern.get(&code) {
+                            id
+                        } else {
+                            let id = plan.shapes.len();
+                            intern.insert(code.clone(), id);
+                            plan.shapes.push(Arc::new(code));
+                            plan.fragments.push(prefix);
+                            id
+                        };
+                        transitions.insert(key, id);
+                        id
+                    };
+                }
+            }
+        }
+        plan.transitions = transitions.into_iter().collect();
+        for (key, _) in &plan.transitions {
+            plan.active_rules[key.hop.rule] = true;
+        }
+        Ok(plan)
+    }
+    pub fn prepare_effects(&mut self, programs: &[Arc<PortProgram>]) {
+        if self.effects.is_empty() {
+            self.effects = self
+                .shapes
+                .iter()
+                .map(|shape| Arc::new(effects::Plan::derive(shape, programs)))
+                .collect();
+        }
+    }
+    pub fn prepare_queries(&mut self, programs: &[Arc<PortProgram>]) {
+        if self.queries.is_empty() {
+            self.queries = self.shapes.iter()
+                .map(|shape| Arc::new(queries::Plan::derive(shape, programs))).collect();
+        }
+    }
+    pub fn prepare_conditions(&mut self, programs: &[Arc<PortProgram>], templates: &[Template], markers: &[Marker]) {
+        if self.conditions.is_empty() {
+            let operators = conditions::operators(templates, markers, programs);
+            self.conditions = self
+                .shapes
+                .iter()
+                .map(|shape| Arc::new(conditions::Plan::derive(shape, programs, &operators)))
+                .collect();
+        }
+    }
+    fn substitutions(
+        &self,
+        programs: &[Arc<PortProgram>],
+        shape: usize,
+        hop: &Hop,
+    ) -> Option<Vec<(usize, usize)>> {
+        substitutions(&self.sources, programs, self.shapes.get(shape)?, hop)
+    }
+}
+fn substitutions(
+    sources: &[Vec<Source>],
+    programs: &[Arc<PortProgram>],
+    shape: &Shape,
+    hop: &Hop,
+) -> Option<Vec<(usize, usize)>> {
+    let producer = *shape.programs.get(hop.source_frame)?;
+    let fields = programs[producer].fields.get(hop.op as usize)?;
+    let mut subst = BTreeMap::new();
+    for source in sources
+        .get(hop.rule)?
+        .iter()
+        .filter(|s| s.entry == hop.entry)
+    {
+        let symbol = fields.get(source.column).copied().flatten()?;
+        subst
+            .entry(source.symbol)
+            .or_insert(shape.ports[hop.source_frame][symbol]);
+    }
+    (!subst.is_empty()).then(|| subst.into_iter().collect())
+}
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct Observation {
+    pub activations: u64,
+    pub binding_records_saved: u64,
+    pub transition_probes: u64,
+}
+#[derive(Default)]
+pub(super) struct Training {
+    fragments: Vec<Fragment>,
+    observations: BTreeMap<usize, Observation>,
+    joined: HashMap<u32, usize>,
+    seen: BTreeSet<(u32, usize)>,
+}
+pub(super) struct Component {
+    pub shape: usize,
+    pub frames: smallvec::SmallVec<[u32; 4]>,
+    // Instance values only. Static use lists remain in Shape; live facts are
+    // already recorded by Graph. A bound slot never changes; equality is read
+    // through Parents. Slots survive until the component retires.
+    pub signals: Vec<Option<u64>>,
+}
+#[derive(Clone, Copy)]
+pub(super) struct Frame {
+    pub component: u32,
+    pub ordinal: usize,
+    /// Checked marker selecting shared native-port and operator code arrays.
+    /// This occupies the former port-program ID slot, without growing a frame.
+    pub code: usize,
+}
+/// Stable frame addresses are normally dense. Retain outlier support for
+/// imported IDs without paying a hash lookup on every local port access.
+#[derive(Default)]
+pub(super) struct Frames {
+    dense: Vec<Option<Frame>>,
+    outliers: HashMap<u32, Frame>,
+    live: usize,
+}
+impl Frames {
+    pub fn get(&self, id: &u32) -> Option<&Frame> {
+        self.dense
+            .get(*id as usize)
+            .and_then(Option::as_ref)
+            .or_else(|| self.outliers.get(id))
+    }
+    pub fn contains_key(&self, id: &u32) -> bool {
+        self.get(id).is_some()
+    }
+    pub fn insert(&mut self, id: u32, frame: Frame) {
+        if let Some(old) = self.outliers.get_mut(&id) {
+            *old = frame;
+            return;
+        }
+        let n = id as usize;
+        if n <= self.dense.len().saturating_add(65536) {
+            if n >= self.dense.len() {
+                self.dense.resize(n + 1, None);
+            }
+            self.live += usize::from(self.dense[n].replace(frame).is_none());
+        } else {
+            self.live += usize::from(self.outliers.insert(id, frame).is_none());
+        }
+    }
+    pub fn remove(&mut self, id: &u32) {
+        let old = self
+            .dense
+            .get_mut(*id as usize)
+            .and_then(Option::take)
+            .or_else(|| self.outliers.remove(id));
+        self.live -= usize::from(old.is_some());
+    }
+    pub fn len(&self) -> usize {
+        self.live
+    }
+}
+impl std::ops::Index<&u32> for Frames {
+    type Output = Frame;
+    fn index(&self, id: &u32) -> &Frame {
+        self.get(id).expect("missing composition frame")
+    }
+}
+#[derive(Clone, Copy)]
+pub(super) struct Cursor {
+    pub signal: Signal,
+    pub position: usize,
+    pub fact: FactRef,
+}
+pub(super) struct Runtime {
+    pub components: crate::read_epoch::Slots<Option<Component>>,
+    // Coordinator-only lifetime metadata. Guards never consult these counts.
+    pub live_facts: Vec<usize>,
+    pub frames: Frames,
+    pub shapes: Vec<Option<Arc<Shape>>>,
+    pub transitions: HashMap<Key, usize>,
+    pub training: Option<Training>,
+    pub entry_rule: Option<usize>,
+    pub anchors: smallvec::SmallVec<[Option<Dependency>; 4]>,
+    pub entry_template: Option<usize>,
+    pub heap: Vec<Cursor>,
+    pub columns: Vec<usize>,
+}
+impl Runtime {
+    #[inline]
+    pub(super) fn port(&self, frame: Frame, local: usize) -> ports::PortRef {
+        let shape = self.components[frame.component as usize].as_ref().unwrap().shape;
+        ports::PortRef {
+            component: frame.component,
+            symbol: self.shapes[shape].as_ref().unwrap().ports[frame.ordinal][local],
+        }
+    }
+    pub(super) fn signal(&self, plan: &super::Plan, component: u32, symbol: usize) -> Signal {
+        let class = plan.query_classes.as_ref().map_or(0, |classes| {
+            let c = self.components[component as usize].as_ref().unwrap();
+            let (frame, local) = self.shapes[c.shape].as_ref().unwrap().origins[symbol];
+            classes.symbols[self.frames[&c.frames[frame]].code][local]
+        });
+        Signal { class, component, symbol }
+    }
+    pub fn new(p: &Plan) -> Self {
+        Self {
+            components: Default::default(),
+            live_facts: vec![],
+            frames: Frames::default(),
+            shapes: p.shapes.iter().cloned().map(Some).collect(),
+            transitions: p.transitions.iter().cloned().collect(),
+            training: None,
+            entry_rule: None,
+            anchors: smallvec::SmallVec::new(),
+            entry_template: None,
+            heap: vec![],
+            columns: vec![],
+        }
+    }
+    /// Diagnostic only: count actual first cross-frame binding reuse, not
+    /// potential symbolic substitutions or repeated uses of one consumer slot.
+    pub fn observe_shared_binding(&mut self, cell: u32, local: usize, symbol: usize) {
+        let Some(t) = &mut self.training else { return };
+        let Some(&record) = t.joined.get(&cell) else {
+            return;
+        };
+        let frame = self.frames[&cell];
+        let shape = self.shapes[record].as_ref().unwrap();
+        if shape.ports[..frame.ordinal]
+            .iter()
+            .any(|ports| ports.contains(&symbol))
+            && t.seen.insert((cell, local))
+        {
+            t.observations
+                .get_mut(&record)
+                .unwrap()
+                .binding_records_saved += 1;
+        }
+    }
+}
+impl Graph {
+    pub fn train_ownership_fragments(&mut self) -> Result<()> {
+        let m = self
+            .ownership
+            .as_mut()
+            .ok_or("enable ownership before profiling fragments")?;
+        if m.stats.marker_entries != 0 {
+            return Err("start fragment profiling before execution".into());
+        }
+        if !self
+            .program
+            .cell_ownership
+            .composition
+            .transitions
+            .is_empty()
+        {
+            return Err("profile fragments from the unbaked source catalog".into());
+        }
+        m.composition.training = Some(Training {
+            fragments: self.program.cell_ownership.composition.fragments.clone(),
+            ..Training::default()
+        });
+        Ok(())
+    }
+    pub fn ownership_fragment_profile(&self) -> Result<J> {
+        let m = self.ownership.as_ref().ok_or("ownership is disabled")?;
+        let t = m
+            .composition
+            .training
+            .as_ref()
+            .ok_or("fragment profiling is disabled")?;
+        // Project the actually checked last edge to a local producer/receiver
+        // pair as well. This shares the same continuation across unrelated
+        // prefixes; candidate records overlap and their credit must not be added
+        // as whole-execution savings.
+        let mut candidates = BTreeMap::<Fragment, (Observation, usize)>::new();
+        for (&id, obs) in &t.observations {
+            let shape = m.composition.shapes[id].as_ref().unwrap();
+            let full = t.fragments[id].clone();
+            let handles = shape.signals.iter().map(|s| s.len()).sum::<usize>();
+            let entry = candidates
+                .entry(full.clone())
+                .or_insert((Observation::default(), handles));
+            entry.0.activations += obs.activations;
+            entry.0.binding_records_saved += obs.binding_records_saved;
+            entry.0.transition_probes += obs.transition_probes;
+            if full.hops.len() > 1 {
+                let last = full.hops.last().unwrap();
+                let root = shape.programs[last.source_frame];
+                let hop = Hop {
+                    source_frame: 0,
+                    ..last.clone()
+                };
+                let pair = Fragment {
+                    root,
+                    hops: vec![hop.clone()],
+                };
+                let base = &self.program.cell_ownership.composition.shapes[root];
+                let subst = substitutions(
+                    &self.program.cell_ownership.composition.sources,
+                    &self.program.cell_ownership.programs,
+                    base,
+                    &hop,
+                )
+                .unwrap();
+                let program = *shape.programs.last().unwrap();
+                let code = base
+                    .append(
+                        program,
+                        &self.program.cell_ownership.programs[program],
+                        &subst,
+                    )
+                    .0;
+                let handles = code.signals.iter().map(|s| s.len()).sum::<usize>();
+                let entry = candidates
+                    .entry(pair)
+                    .or_insert((Observation::default(), handles));
+                entry.0.activations += obs.activations;
+                entry.0.binding_records_saved += obs.binding_records_saved;
+                entry.0.transition_probes += obs.transition_probes;
+            }
+        }
+        let records=candidates.into_iter().map(|(fragment,(obs,handles))|json!({
+            "fragment":fragment,"observed":obs,"static_instruction_handles":handles,
+            "net_record_operations":2 * obs.binding_records_saved as i128 - obs.transition_probes as i128,
+        })).collect::<Vec<_>>();
+        Ok(
+            json!({"schema":self.program.cell_ownership.format.profile_schema(),"source":source_digest(&self.program.artifact),
+            "scope":"checked Entry applications with actual owned births; diagnostic training, not production latency",
+            "alternatives_overlap":true,
+            "credit":"one avoided binding creation plus one avoided boundary insertion per observed shared input, minus transition probes; uncalibrated ranking only",
+            "records":records}),
+        )
+    }
+    pub(super) fn composition_entry(&mut self, rid: usize, anchors: &[Option<Dependency>]) {
+        let Some(m) = &mut self.ownership else { return };
+        m.composition.entry_rule = Some(rid);
+        m.composition.anchors.clear();
+        m.composition.anchors.extend_from_slice(anchors);
+        m.composition.entry_template = Some(self.program.rules[rid].template);
+    }
+    pub(super) fn ensure_composition_frame(&mut self, cell: u32) {
+        let template = self.cells[&cell].template;
+        let program = self.program.cell_ownership.markers[template].program_id;
+        let m = self.ownership.as_mut().unwrap();
+        if m.composition.frames.contains_key(&cell) {
+            return;
+        }
+        let mut selected = None;
+        if m.composition.entry_template == Some(template) {
+            let rid = m.composition.entry_rule.unwrap();
+            for (entry, anchor) in m.composition.anchors.iter().copied().enumerate() {
+                m.stats.composition_entry_reads += 1;
+                let Some(Dependency::Fact(f)) = anchor else {
+                    continue;
+                };
+                if !self
+                    .cells
+                    .get(&f.cell)
+                    .and_then(|c| c.facts.get(&f.op))
+                    .is_some_and(|s| s.owned)
+                {
+                    m.stats.composition_missing_sources += 1;
+                    continue;
+                }
+                let Some(frame) = m.composition.frames.get(&f.cell).copied() else {
+                    continue;
+                };
+                let c = m.composition.components[frame.component as usize]
+                    .as_ref()
+                    .unwrap();
+                if c.frames.len() >= self.program.cell_ownership.composition.max_frames {
+                    m.stats.composition_capacity_cuts += 1;
+                    continue;
+                }
+                if c.frames.last().is_some_and(|&last| last >= cell) {
+                    continue;
+                }
+                let key = Key {
+                    shape: c.shape,
+                    hop: Hop {
+                        source_frame: frame.ordinal,
+                        rule: rid,
+                        entry,
+                        op: f.op,
+                    },
+                };
+                m.stats.composition_transition_probes += 1;
+                let shape = if let Some(&shape) = m.composition.transitions.get(&key) {
+                    m.stats.composition_cache_hits += 1;
+                    m.stats.composition_baked_hits +=
+                        u64::from(shape < self.program.cell_ownership.composition.shapes.len());
+                    shape
+                } else if m.composition.training.is_some() {
+                    let Some(subst) = substitutions(
+                        &self.program.cell_ownership.composition.sources,
+                        &self.program.cell_ownership.programs,
+                        m.composition.shapes[c.shape].as_ref().unwrap(),
+                        &key.hop,
+                    ) else {
+                        continue;
+                    };
+                    let (code, steps) = m.composition.shapes[c.shape].as_ref().unwrap().append(
+                        program,
+                        &self.program.cell_ownership.programs[program],
+                        &subst,
+                    );
+                    let t = m.composition.training.as_mut().unwrap();
+                    let mut fragment = t.fragments[c.shape].clone();
+                    fragment.hops.push(key.hop.clone());
+                    t.fragments.push(fragment);
+                    let id = m.composition.shapes.len();
+                    m.composition.shapes.push(Some(Arc::new(code)));
+                    m.composition.transitions.insert(key, id);
+                    m.stats.composition_shape_builds += 1;
+                    m.stats.composition_materializations += 1;
+                    m.stats.composition_shape_steps += steps as u64;
+                    id
+                } else {
+                    m.stats.composition_unbaked_fallbacks += 1;
+                    continue;
+                };
+                selected = Some((
+                    frame.component,
+                    shape,
+                    self.cells[&f.cell].started_epoch != self.epoch,
+                ));
+                break;
+            }
+        }
+        let (component, ordinal) = if let Some((component, shape, cross_stage)) = selected {
+            let c = m
+                .composition
+                .components
+                .local_mut(component as usize)
+                .as_mut()
+                .unwrap();
+            let ordinal = c.frames.len();
+            c.frames.push(cell);
+            c.shape = shape;
+            c.signals.resize(
+                m.composition.shapes[shape].as_ref().unwrap().signals.len(),
+                None,
+            );
+            m.stats.composition_requests += 1;
+            m.stats.composition_substituted_ports += m.composition.shapes[shape]
+                .as_ref()
+                .unwrap()
+                .last_substitutions as u64;
+            m.stats.composition_cross_stage_joins += u64::from(cross_stage);
+            // All substitutions are in the precompiled port map. No runtime
+            // substitution vector or instruction materialization is required.
+            if let Some(t) = &mut m.composition.training {
+                t.joined.insert(cell, shape);
+                let obs = t.observations.entry(shape).or_default();
+                obs.activations += 1;
+                obs.transition_probes += 1;
+            }
+            (component, ordinal)
+        } else {
+            let id = u32::try_from(m.composition.components.len()).expect("composition capacity");
+            m.composition.components.push(Some(Component {
+                shape: program,
+                frames: smallvec::smallvec![cell],
+                signals: vec![
+                    None;
+                    m.composition.shapes[program]
+                        .as_ref()
+                        .unwrap()
+                        .signals
+                        .len()
+                ],
+            }));
+            let before = m.composition.live_facts.capacity();
+            m.composition.live_facts.push(0);
+            m.stats.component_lifetime_growths +=
+                u64::from(before != m.composition.live_facts.capacity());
+            m.stats.components_created += 1;
+            m.stats.components_live += 1;
+            (id, 0)
+        };
+        m.stats.composition_frames += 1;
+        m.composition.frames.insert(
+            cell,
+            Frame {
+                component,
+                ordinal,
+                code: self.program.cell_ownership.markers[template].code,
+            },
+        );
+    }
+    pub(super) fn composed_signal(&self, cell: u32, local: usize) -> Signal {
+        let port = self.composed_port(cell, local);
+        self.ownership.as_ref().unwrap().composition.signal(
+            &self.program.cell_ownership, port.component, port.symbol)
+    }
+    pub(super) fn composed_port(&self, cell: u32, local: usize) -> ports::PortRef {
+        let m = &self.ownership.as_ref().unwrap().composition;
+        m.port(m.frames[&cell], local)
+    }
+    pub(super) fn composition_retire_fact(&mut self, cell: u32) {
+        let m = self.ownership.as_mut().unwrap();
+        let f = m.composition.frames[&cell];
+        m.composition.live_facts[f.component as usize] -= 1;
+        m.stats.component_lifetime_updates += 1;
+        if m.composition.live_facts[f.component as usize] == 0 {
+            let c = m.composition.components[f.component as usize]
+                .as_ref()
+                .unwrap();
+            for (symbol, id) in c.signals.iter().enumerate() {
+                m.stats.component_signal_retire_visits += 1;
+                let Some(id) = id else { continue };
+                let id = m.stats.signal_root(&self.parents, *id);
+                let signal = m.composition.signal(&self.program.cell_ownership, f.component, symbol);
+                m.stats.signal_bindings_live -= 1;
+                m.stats.signal_bindings_retired += 1;
+                if let Some(set) = m.boundaries.get_mut(&id) {
+                    if set.remove(&signal) {
+                        m.stats.boundary_live -= 1;
+                        m.stats.boundary_edges_removed += 1;
+                    }
+                    if set.is_empty() {
+                        m.boundaries.remove(&id);
+                    }
+                }
+            }
+            for id in &c.frames {
+                m.composition.frames.remove(id);
+            }
+            m.composition.components.retire(f.component as usize);
+            m.stats.components_live -= 1;
+            m.stats.components_retired += 1;
+        }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn retained_frame_addresses_support_sparse_imports_and_dense_reuse() {
+        let mut frames = Frames::default();
+        let frame = Frame {
+            component: 1,
+            ordinal: 2,
+            code: 3,
+        };
+        frames.insert(u32::MAX, frame);
+        frames.insert(4, frame);
+        frames.insert(
+            4,
+            Frame {
+                code: 5,
+                ..frame
+            },
+        );
+        assert_eq!(frames.len(), 2);
+        assert_eq!(frames[&4].code, 5);
+        frames.remove(&4);
+        frames.remove(&4);
+        assert_eq!(frames.len(), 1);
+        assert_eq!(frames[&u32::MAX].ordinal, 2);
+        assert!(frames.dense.len() < 100);
+    }
+    #[test]
+    fn appending_a_receiver_preserves_unrelated_program_storage() {
+        let producer = PortProgram {
+            signals: (0..200)
+                .map(|op| {
+                    vec![slices::Step {
+                        op,
+                        columns: vec![0],
+                    }]
+                })
+                .collect(),
+            ..PortProgram::default()
+        };
+        let receiver = PortProgram {
+            signals: vec![vec![slices::Step {
+                op: 0,
+                columns: vec![0],
+            }]],
+            ..PortProgram::default()
+        };
+        let parent = Shape::initial(0, &producer);
+        let (child, copied) = parent.append(1, &receiver, &[(0, 0)]);
+        assert_eq!(copied, 2);
+        assert_eq!(parent.signals[0].len(), 1);
+        assert_eq!(child.signals[0].len(), 2);
+        assert!(Arc::ptr_eq(&parent.ports[0], &child.ports[0]));
+        for symbol in 1..200 {
+            assert!(Arc::ptr_eq(&parent.signals[symbol], &child.signals[symbol]));
+        }
+    }
+}

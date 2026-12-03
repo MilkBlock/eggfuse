@@ -1,0 +1,3602 @@
+#[cfg(feature = "family-frontiers")]
+#[path = "family_frontier.rs"]
+mod family_frontier;
+#[cfg(feature = "family-replay")]
+#[path = "family_replay.rs"]
+mod family_replay;
+#[cfg(feature = "family-scan")]
+#[path = "family_scan.rs"]
+mod family_scan;
+use crate::query::QueryIndexes;
+#[path = "free_join.rs"]
+mod free_join;
+#[cfg(feature = "view-consumers")]
+#[path = "view_exec.rs"]
+mod view_exec;
+use free_join::{Domains, FreeJoin, Subtrie};
+#[path = "execute_kernel.rs"]
+mod execute_kernel;
+#[cfg(feature = "sparse-cells")]
+#[path = "query_workers.rs"]
+pub(crate) mod query_workers;
+#[path = "ready_sets.rs"]
+mod ready_sets;
+#[path = "runtime_completion.rs"]
+mod completion;
+#[path = "runtime_pure_epochs.rs"]
+mod pure_epochs;
+#[cfg(feature="sparse-cells")]
+#[path = "point_ports.rs"]
+mod point_ports;
+#[path = "rule_profile.rs"]
+mod rule_profile;
+use crate::cell::QueryFacts;
+use crate::schedule::{self, Task};
+use crate::{
+    cell::{QueryFrame, bind_query as bind, query_operand as operand},
+    graph::*,
+    program::*,
+    value::Value,
+};
+use serde_json::{Value as J, json};
+use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
+use std::time::Instant;
+
+use crate::cell::Instance as Binding;
+
+#[cfg(all(test, feature = "sparse-cells"))]
+mod fragment_tests {
+    use super::*;
+
+    #[test]
+    fn worker_handoff_preserves_sparse_slot_storage_and_actual_receipts() {
+        let values: crate::slots::Slots = [(15, Value::Text("retained".to_owned().into())),
+            (1, Value::Int(7)), (1000, Value::Eq(9))].into_iter().collect();
+        let address = std::ptr::from_ref(values.get(&15).unwrap()) as usize;
+        let mut facts = QueryFacts::Ports(vec![None; 2]);
+        facts.record(1, Some(Dependency::Function(23)));
+        let fragment = crate::cell::Matched::matched(values, facts, 11);
+        // Exercise the actual cross-thread ownership requirement. Query/Cell
+        // cursors stay on the coordinator; only owned values and receipts move.
+        let fragment = std::thread::spawn(move || fragment).join().unwrap();
+        let binding: Binding = fragment;
+        assert_eq!(std::ptr::from_ref(binding.values.get(&15).unwrap()) as usize, address,
+            "sealing must preserve the query's allocation, not just equal values");
+        assert_eq!(binding.values.keys().copied().collect::<Vec<_>>(), [1, 15, 1000]);
+        assert_eq!(binding.known.receipt(1), Some(Dependency::Function(23)));
+        assert_eq!(binding.epoch, 11);
+    }
+}
+#[derive(Default, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+struct ContinuationStats {
+    merge_context_entries: u64,
+    merge_port_reads: u64,
+    merge_candidate_rows: u64,
+    merge_guard_checks: u64,
+    merge_bindings: u64,
+    merge_bindings_by_rule: BTreeMap<usize, u64>,
+    point_reads: u64,
+    inverse_reads: u64,
+    inverse_ambiguous: u64,
+    point_primitives: u64,
+    compiled_bindings: u64,
+    entered: u64,
+    projected_atoms: u64,
+    local_effect_reads: u64,
+    keyed_reads: u64,
+    ambiguous_reads: u64,
+    unavailable_sources: u64,
+    complete_bindings: u64,
+    residual_bindings: u64,
+    published_facts: u64,
+    function_updates: u64,
+    max_depth: u32,
+}
+/// All bindings belong to this exact source Run occurrence. The patch is sealed
+/// before publication, so no sibling rule can observe its future effects.
+struct StagePatch {
+    groups: Vec<(usize, Vec<Binding>)>,
+    len: usize,
+}
+impl StagePatch {
+    fn iter(&self) -> impl Iterator<Item = (&usize, &Binding)> {
+        self.groups.iter().flat_map(|(rid, rows)| rows.iter().map(move |row| (rid, row)))
+    }
+}
+/// Optional read-only observation at the finalized Cell query/RHS boundary.
+/// Slots are borrowed only for this call; this cannot authorize graph effects.
+pub struct CellBindingObserver {
+    pub rules: Vec<bool>,
+    pub observe: Box<dyn FnMut(usize, usize, usize, &crate::slots::Slots, &Graph)>,
+}
+
+/// Diagnostic capture of actual RHS slot reads, before repair/publication.
+/// Missing slots and unsupported optimized paths remain explicit errors.
+/// No captured value supplies execution facts or authorizes a takeover.
+pub struct CellResultObserver {
+    pub slots: Vec<Vec<usize>>,
+    pub observe: Box<dyn FnMut(usize, usize, bool, Vec<(usize, Result<Value>)>, &Graph)>,
+}
+impl CellResultObserver {
+    fn capture(&mut self, run: usize, rid: usize, completed: bool, graph: &Graph,
+        read: impl Fn(usize) -> Result<Value>) {
+        let values = self.slots.get(rid).into_iter().flatten()
+            .map(|&slot| (slot, if completed { read(slot) } else {
+                Err("incomplete RHS: result not certified".into())
+            })).collect();
+        (self.observe)(run, rid, completed, values, graph);
+    }
+}
+
+#[cfg(feature="cell-token-replay")]
+#[path="anchor_census.rs"]
+mod anchor_census;
+
+pub struct Executor {
+    #[cfg(feature="cell-token-replay")]
+    anchor_census: Option<anchor_census::Census>,
+    #[cfg(feature = "cell-token-replay")]
+    token_history: Option<crate::cell_tokens::History>,
+    #[cfg(feature = "gpu-bindings")]
+    pub gpu_bindings: Option<crate::gpu_bindings::Producer>,
+    #[cfg(feature="slot-transfer-audit")]
+    pub allocation_audit: Option<Vec<[u64;4]>>,
+    pub gpu_selector: Option<crate::gpu_selector::Selector>,
+    #[cfg(feature = "sparse-cells")]
+    query_workers: Option<query_workers::Workers>,
+    completion: Option<completion::State>,
+    #[cfg(feature = "sparse-cells")]
+    work_scratch: Vec<(usize, Vec<Binding>)>,
+    #[cfg(feature = "rhs-locals")]
+    local_width: usize,
+    #[cfg(feature = "rhs-locals")]
+    local_selection: Option<Vec<bool>>,
+    #[cfg(feature = "rhs-locals")]
+    local_counts: crate::local_rhs::Counts,
+    #[cfg(feature = "rhs-work-audit")]
+    ledger: crate::rhs_work::Ledger,
+    #[cfg(feature = "family-scan")]
+    raw_scan: family_scan::Scan,
+    #[cfg(feature = "family-frontiers")]
+    fronts: family_frontier::Trace,
+    #[cfg(feature = "family-frontiers")]
+    prior_union: bool,
+    #[cfg(feature = "family-survey")]
+    survey: crate::family_survey::Survey,
+    #[cfg(feature = "family-replay")]
+    replay: family_replay::Replay,
+    #[cfg(feature = "family-overlap")]
+    overlap: crate::family_overlap::Overlap,
+    #[cfg(feature = "view-consumers")]
+    blocks: view_exec::Blocks,
+    publication: crate::change_batch::Publication,
+    range_index: Option<crate::range_index::RangeIndex>,
+
+    dedup_rows: u64,
+    dedup_full_elements: u64,
+    dedup_elements: u64,
+    dedup_duplicates: u64,
+    stage_spine: crate::stage_spine::Programs,
+    entry_schedule: crate::entry_schedule::Scheduler,
+    current_stage: String,
+    neighbor: crate::neighbor::Context,
+    local_context: crate::local_context::Contexts,
+    pub graph: Graph,
+    pub steps: Vec<schedule::RunStep>,
+    last_change:usize,
+    watermarks: Vec<u64>,
+    dirty: Vec<bool>,
+    pending: Vec<BTreeSet<Dependency>>,
+    readers: Vec<Vec<usize>>,
+    required_tables: Vec<Vec<usize>>,
+    ready_sets: Option<ready_sets::ReadySets>,
+    pub audit: bool,
+    pub snapshots: Vec<J>,
+    pub binding_audit: Vec<J>,
+    pub binding_observer: Option<CellBindingObserver>,
+    pub result_observer: Option<CellResultObserver>,
+    pub initial_audit: Option<J>,
+    pub tasks: Vec<Task>,
+
+    #[cfg(feature = "sparse-cells")]
+    sum_domains: rustc_hash::FxHashMap<(usize, usize), execute_kernel::SumDomain>,
+    #[cfg(feature="sparse-cells")]
+    point_ports: point_ports::PointPorts,
+    query_indexes: QueryIndexes,
+    free_join: FreeJoin,
+    sieve: crate::sieve::Sieve,
+    profile_queries: bool,
+    query_profile: Vec<(u64, f64, u64, u64)>,
+    rhs_profile: Vec<rule_profile::Rhs>,
+    progress: bool,
+
+    continuation_stats: ContinuationStats,
+}
+// Keep the ordinary lane's rows owned: optional shared entry caches must not
+// introduce reference-counted heap allocations when the feature is disabled.
+enum SeedRow {
+    Owned(Row),
+    Shared(Rc<Row>),
+}
+impl std::ops::Deref for SeedRow {
+    type Target = Row;
+    fn deref(&self) -> &Row {
+        match self {
+            Self::Owned(r) => r,
+            Self::Shared(r) => r,
+        }
+    }
+}
+/// Run-local binding workspace. Only successful matches become stored bindings;
+/// failed join branches undo slot assignments instead of cloning tree maps.
+struct QueryEnv {
+    known: QueryFacts,
+    values: crate::entry_schedule::Inputs,
+    trail: Vec<usize>,
+    domains: Domains,
+}
+impl QueryEnv {
+    fn new(slots: usize, known: QueryFacts) -> Self {
+        Self {
+            known,
+
+            values: crate::entry_schedule::Inputs::owned(slots),
+            trail: vec![],
+            domains: Domains::new(),
+        }
+    }
+    fn shared(seed: crate::entry_schedule::Seed, known: QueryFacts) -> Self {
+        Self {
+            known,
+            values: crate::entry_schedule::Inputs::shared(seed),
+            trail: vec![],
+            domains: Domains::new(),
+        }
+    }
+    fn domain(&self, atom: usize) -> Option<&Rc<Vec<Dependency>>> {
+        self.domains
+            .iter()
+            .rev()
+            .find(|d| d.atom == atom)
+            .map(|d| &d.rows)
+    }
+    fn record(&mut self, atom: usize, witness: Option<Dependency>) {
+        self.known.record(atom, witness);
+    }
+    fn rollback(&mut self, mark: usize) {
+        while self.trail.len() > mark {
+            self.values.set(self.trail.pop().unwrap(), None);
+        }
+    }
+    fn binding(&self) -> crate::slots::Slots {
+        self.values
+            .refs()
+            .enumerate()
+            .filter_map(|(i, v)| v.cloned().map(|v| (i, v)))
+            .collect()
+    }
+}
+impl QueryFrame for QueryEnv {
+    #[inline]
+    fn slot(&self, slot: usize) -> Option<&Value> { self.values.get(slot) }
+    #[inline]
+    fn bind_slot(&mut self, slot: usize, value: Value) {
+        self.values.set(slot, Some(value));
+        self.trail.push(slot);
+    }
+}
+impl Executor {
+    #[cfg(feature = "iterative-bake")]
+    pub fn collect_iterative_pairs(&mut self) {
+        self.stage_spine.training.collect_pairs = true;
+    }
+    #[cfg(feature = "iterative-bake")]
+    pub fn iterative_training(&self) -> &crate::iterative::Training {
+        &self.stage_spine.training
+    }
+
+    #[cfg(feature = "spine-shapes")]
+    pub fn spine_shape_report(&self) -> J {
+        let mut report = self.stage_spine.shape_report();
+        report["program_sha256"] = self.graph.program.artifact["sha256"].clone();
+        report
+    }
+
+    pub fn new(mut graph: Graph, audit: bool) -> Self {
+        let mut readers = vec![vec![]; graph.program.tables.len()];
+        let mut required_tables = Vec::with_capacity(graph.program.rules.len());
+        for (rid, rule) in graph.program.rules.iter().enumerate() {
+            let mut required = Vec::new();
+            for atom in rule.query.iter() {
+                if let Call::Table(table) = atom.call
+                    && readers[table].last() != Some(&rid)
+                {
+                    readers[table].push(rid);
+                    required.push(table);
+                }
+            }
+            required.sort_by_key(|&table| graph.witness_count(table));
+            required_tables.push(required);
+        }
+        let n = graph.program.rules.len();
+        let tasks = schedule::initial(&graph.program.control);
+        let initial_audit = if audit { graph.export().ok() } else { None };
+        let sieve = crate::sieve::Sieve::new(&graph.program);
+        let mut query_indexes = QueryIndexes::default();
+        query_indexes.track_changes = sieve.enabled;
+        let mut stage_spine = crate::stage_spine::Programs::new(&graph.program);
+        if graph.ownership_enabled() {stage_spine.enable_owner_queries();}
+        stage_spine.audit_receipts = audit;
+        #[cfg(feature = "sparse-cells")]
+        {
+            stage_spine.compiled_commits = true;
+        }
+        #[cfg(feature = "sparse-cells")]
+        {
+            stage_spine.direct_sealed_answers = true;
+        }
+        let free_join = FreeJoin::new(&graph.program);
+        let entry_schedule = crate::entry_schedule::Scheduler::with_epoch_counts(
+            &graph.program,
+            true,
+            free_join.planned,
+        );
+        graph.receipt_tracking =
+            (stage_spine.enabled && stage_spine.receipts) || entry_schedule.enabled;
+        let mut e = Self {
+            #[cfg(feature="slot-transfer-audit")]
+            allocation_audit: None,
+            #[cfg(feature = "sparse-cells")]
+            query_workers: None,
+            completion: None,
+            #[cfg(feature = "sparse-cells")]
+            work_scratch: vec![],
+            #[cfg(feature = "rhs-locals")]
+            local_width: 0,
+            #[cfg(feature = "rhs-locals")]
+            local_selection: None,
+            #[cfg(feature = "rhs-locals")]
+            local_counts: Default::default(),
+            #[cfg(feature = "rhs-work-audit")]
+            ledger: Default::default(),
+            #[cfg(feature = "family-scan")]
+            raw_scan: family_scan::Scan::new(&graph.program),
+            #[cfg(feature = "family-frontiers")]
+            fronts: family_frontier::Trace::new(&graph.program, &sieve),
+            #[cfg(feature = "family-frontiers")]
+            prior_union: false,
+            #[cfg(feature = "family-survey")]
+            survey: crate::family_survey::Survey::new(&graph.program),
+            #[cfg(feature = "family-replay")]
+            replay: family_replay::Replay::new(&graph.program),
+            #[cfg(feature = "family-overlap")]
+            overlap: Default::default(),
+            #[cfg(feature = "view-consumers")]
+            blocks: view_exec::Blocks::new(&graph),
+            publication: Default::default(),
+            range_index: Some(Default::default()),
+
+            dedup_rows: 0,
+            dedup_full_elements: 0,
+            dedup_elements: 0,
+            dedup_duplicates: 0,
+            free_join,
+            stage_spine,
+            entry_schedule,
+            current_stage: String::new(),
+            neighbor: crate::neighbor::Context::new(
+                &graph.program,
+                std::env::var_os("CELL_CPU_PROFILE").is_some(),
+            ),
+            local_context: crate::local_context::Contexts::new(&graph.program),
+            #[cfg(feature="sparse-cells")]
+            point_ports: point_ports::PointPorts::new(&graph.program),
+            ready_sets: (cfg!(feature="sparse-cells") && !cfg!(any(feature="family-survey", feature="family-overlap", feature="structural-depth"))
+                && std::env::var_os("CELL_CPU_PROFILE").is_none()).then(|| ready_sets::ReadySets::new(&graph.program.sets, graph.program.rules.len())),
+            graph,
+            steps: vec![],
+            last_change:0,
+            watermarks: vec![0; n],
+            dirty: vec![true; n],
+            pending: vec![BTreeSet::new(); n],
+            readers,
+            required_tables,
+            audit,
+            snapshots: vec![],
+            binding_audit: vec![],
+            #[cfg(feature = "gpu-bindings")]
+            gpu_bindings: None,
+            gpu_selector: None,
+            binding_observer: None,
+            #[cfg(feature = "cell-token-replay")]
+            token_history: None,
+            #[cfg(feature="cell-token-replay")]
+            anchor_census: None,
+            result_observer: None,
+            initial_audit,
+            tasks,
+
+            #[cfg(feature = "sparse-cells")]
+            sum_domains: Default::default(),
+            query_indexes,
+            sieve,
+            profile_queries: std::env::var_os("CELL_CPU_PROFILE").is_some(),
+            query_profile: vec![(0, 0.0, 0, 0); n],
+            rhs_profile: if std::env::var_os("CELL_CPU_PROFILE").is_some() {
+                vec![rule_profile::Rhs::default(); n]
+            } else { Vec::new() },
+            progress: std::env::var_os("CELL_CPU_PROGRESS").is_some(),
+
+            continuation_stats: ContinuationStats::default(),
+        };
+        #[cfg(feature="sparse-cells")]
+        if e.graph.ownership_enabled() {e.use_entry_publications().expect("entry ownership configured before execution");}
+        e.entry_schedule.publish(&e.graph);
+        e.deliver();
+        e.graph.changes.clear();
+        e
+    }
+    #[cfg(feature = "sparse-cells")]
+    pub fn use_entry_publications(&mut self) -> Result<()> {
+        if !self.steps.is_empty() { return Err("configure entry ownership before execution".into()); }
+        self.stage_spine.configure_entry_owners(&mut self.entry_schedule, |_t| {
+            #[cfg(feature = "view-consumers")]
+            { self.blocks.dedicated(_t) }
+            #[cfg(not(feature = "view-consumers"))]
+            { false }
+        });
+        Ok(())
+    }
+    #[cfg(feature = "cell-absorption")]
+    pub fn use_cell_absorption(&mut self) -> Result<()> {
+        if !self.steps.is_empty() { return Err("configure Cell absorption before execution".into()); }
+        self.neighbor.absorption_enabled = true;
+        Ok(())
+    }
+    #[cfg(feature = "cell-entry-reverse")]
+    pub fn use_cell_entry_reverse(&mut self) -> Result<()> {
+        if !self.steps.is_empty() { return Err("configure Cell Entry selection before execution".into()); }
+        self.sieve.reverse_enabled = true;
+        Ok(())
+    }
+    #[cfg(feature = "gpu-bindings")]
+    pub fn use_gpu_bindings(&mut self, python_service: Option<(&str, &str)>, retire: bool, batch: bool) -> Result<()> {
+        if !self.steps.is_empty() || self.gpu_bindings.is_some() {
+            return Err("configure the GPU binding producer once before execution".into());
+        }
+        if batch && python_service.is_some() {
+            return Err("Run batches require native Metal".into());
+        }
+        let mut gpu = crate::gpu_bindings::Producer::start(&self.graph.program, python_service)?;
+        gpu.batch = batch;
+        if retire {
+            let mut dedicated: Vec<_> = (0..self.graph.program.rules.len()).map(|rid| gpu.accepts(rid)).collect();
+            for &(rid, _, _) in &self.graph.program.multi_stage.stage_entries {
+                dedicated[rid] = false;
+            }
+            gpu.stats.retired_entry_nodes = self.entry_schedule.retire_dedicated(&dedicated);
+        }
+        self.gpu_bindings = Some(gpu);
+        Ok(())
+    }
+    #[cfg(all(feature = "gpu-bindings", target_os = "macos"))]
+    pub fn use_unique_parent(
+        &mut self,
+        mode: &str,
+        weights: Option<&std::path::Path>,
+    ) -> Result<()> {
+        if self.gpu_bindings.is_some() || !self.steps.is_empty() {
+            return Err("choose a single source binding provider".into());
+        }
+        self.gpu_bindings = Some(crate::gpu_bindings::Producer::complete_key(
+            &self.graph.program,
+            mode,
+            weights,
+        )?);
+        Ok(())
+    }
+    fn deliver(&mut self) {
+        use crate::change_batch::Change;
+        let batch = &self.graph.changes;
+        self.graph.stats.delivery_events += batch.events;
+        self.graph.stats.distinct_delivery_events += batch.distinct_events;
+        for (table, changes) in batch.tables() {
+            if !changes.values().any(|c| *c == Change::Wake) {
+                continue;
+            }
+            for &rid in &self.readers[table] {
+                #[cfg(feature = "rhs-work-audit")]
+                self.ledger.wake();
+                if !self.dirty[rid] {
+                    self.dirty[rid] = true;
+                    if let Some(sets)=&mut self.ready_sets { sets.wake(rid); }
+                }
+                if !self.entry_schedule.accepts(rid) {
+                    self.pending[rid].extend(
+                        changes
+                            .iter()
+                            .filter_map(|(w, c)| (*c == Change::Wake).then_some(*w)),
+                    );
+                }
+            }
+        }
+    }
+    fn solve(
+        &mut self,
+        query: &[Atom],
+        rid: usize,
+        remaining: &mut [bool],
+        env: &mut QueryEnv,
+        epoch: u64,
+        out: &mut Vec<Binding>,
+        delta: Option<(usize, u64, Dependency)>,
+    ) -> Result<()> {
+        if !remaining.iter().any(|pending| *pending) {
+            out.push(Binding {
+                #[cfg(feature = "view-consumers")]
+                view_source: None,
+                #[cfg(feature = "iterative-bake")]
+                direct: None,
+                known: env.known.clone(),
+                values: env.binding(),
+                epoch,
+                parent: None,
+                continuation: None,
+                compiled: false,
+            });
+            return Ok(());
+        }
+        // Primitive and complete-key atoms outrank every partial domain.
+        // Decide those two ranks from slot availability before touching any
+        // index or allocating values for a losing partial atom.
+        let mut exact = None;
+        for (i, atom) in query.iter().enumerate().filter(|(i, _)| remaining[*i]) {
+            let bound = atom.args[..atom.args.len() - 1]
+                .iter()
+                .all(|arg| match arg {
+                    Arg::Literal(_) => true,
+                    Arg::Slot(slot) => env.values.get(*slot).is_some(),
+                });
+            if bound {
+                if matches!(atom.call, Call::Primitive(..)) {
+                    exact = Some(i);
+                    break;
+                }
+                if exact.is_none() {
+                    exact = Some(i);
+                }
+            }
+        }
+        let chosen = if let Some(i) = exact {
+            i
+        } else {
+            let mut best = None;
+            for (i, atom) in query.iter().enumerate().filter(|(i, _)| remaining[*i]) {
+                let Call::Table(table) = atom.call else {
+                    continue;
+                };
+                let bound: smallvec::SmallVec<[Option<Value>; 6]> = atom
+                    .args
+                    .iter()
+                    .map(|a| operand(a, env, &self.graph))
+                    .collect();
+                let size = self.query_indexes.count(&self.graph, table, &bound)?;
+                let cost = env.domain(i).map_or(size, |rows| size.min(rows.len()));
+                if best.is_none_or(|previous| (cost, i) < previous) {
+                    best = Some((cost, i));
+                }
+                if cost == 0 {
+                    break;
+                }
+            }
+            best.ok_or("unbound primitive query cycle")?.1
+        };
+        remaining[chosen] = false;
+        let atom = &query[chosen];
+        match &atom.call {
+            Call::Primitive(name, output) => {
+                let vals = atom.args[..atom.args.len() - 1]
+                    .iter()
+                    .map(|a| operand(a, env, &self.graph).ok_or("unbound primitive input"))
+                    .collect::<std::result::Result<Vec<_>, _>>()?;
+                if name.starts_with("cell-key-") {
+                    self.graph.stats.key_operations += 1;
+                }
+                if let Some(v) =
+                    self.graph.primitive(name, &vals, output)?
+                {
+                    let mark = env.trail.len();
+                    if bind(atom.args.last().unwrap(), &v, env, &self.graph) {
+                        self.solve(query, rid, remaining, env, epoch, out, delta)?;
+                    }
+                    env.rollback(mark);
+                }
+            }
+            Call::Table(t) => {
+                let key = atom.args[..atom.args.len() - 1]
+                    .iter()
+                    .map(|a| operand(a, env, &self.graph))
+                    .collect::<Option<Vec<_>>>();
+                let complete_key = key.is_some();
+                let witnesses = if let Some(child) = env.domain(chosen).filter(|d| d.len() <= 1) {
+                    self.free_join.stats.subtrie_uses += 1;
+                    child.clone()
+                } else if let Some(key) = key {
+                    // The keyed lookup already returns the current row. Run the
+                    // ordinary candidate checks against it without a second decode.
+                    if let Some(row) = self.graph.lookup_canonical(*t, &key)?
+                        && self
+                            .sieve
+                            .allow(rid, chosen, *t, row.witness, &self.query_indexes)
+                    {
+                        self.graph.stats.residual_candidates += 1;
+                        self.graph.stats.decoded_rows += 1;
+                        self.scan_row(query, rid, chosen, remaining, env, epoch, out, delta, &row)?;
+                    }
+                    remaining[chosen] = true;
+                    return Ok(());
+                } else {
+                    let bound = atom
+                        .args
+                        .iter()
+                        .map(|a| operand(a, env, &self.graph))
+                        .collect::<Vec<_>>();
+                    {
+                        let num_bound = bound.iter().filter(|v| v.is_some()).count();
+                        if let Some(domain) = env
+                            .domains
+                            .iter()
+                            .rev()
+                            .find(|d| d.atom == chosen)
+                            .filter(|d| {
+                                !self.free_join.entry_mode() || num_bound <= d.projected_columns
+                            })
+                        {
+                            self.free_join.stats.subtrie_uses += 1;
+                            domain.rows.clone()
+                        } else {
+                            self.query_indexes.candidates(&self.graph, *t, &bound)?
+                        }
+                    }
+                };
+                let mut witnesses = witnesses;
+                if !complete_key
+                    && witnesses.len() >= crate::range_index::MIN_DOMAIN
+                    && let Some(index) = &mut self.range_index
+                {
+                    for guard in &self.graph.program.physical.ranges[rid][chosen] {
+                        if !remaining[guard.atom]
+                            || operand(&atom.args[guard.column], env, &self.graph).is_some()
+                        {
+                            continue;
+                        }
+                        let Some(Value::Int(limit)) = operand(&guard.threshold, env, &self.graph)
+                        else {
+                            continue;
+                        };
+                        let prefix = atom.args[..atom.args.len() - 1]
+                            .iter()
+                            .enumerate()
+                            .find_map(|(i, a)| operand(a, env, &self.graph).map(|v| (i, v)));
+                        if let Some(prefix) = prefix {
+                            witnesses = index.select(
+                                &self.graph,
+                                *t,
+                                prefix,
+                                guard.column,
+                                guard.bound,
+                                limit,
+                                &witnesses,
+                            )?;
+                            break;
+                        }
+                    }
+                }
+                let groups = if self.free_join.enabled && !complete_key {
+                    self.free_join.partition(
+                        &self.graph,
+                        &mut self.query_indexes,
+                        rid,
+                        query,
+                        chosen,
+                        remaining,
+                        env,
+                        &witnesses,
+                    )?
+                } else {
+                    None
+                };
+                if let Some(groups) = groups {
+                    for group in groups {
+                        let base = env.domains.len();
+                        env.domains.extend(group.probes);
+                        self.scan_domain(
+                            query,
+                            rid,
+                            chosen,
+                            *t,
+                            &group.cover,
+                            remaining,
+                            env,
+                            epoch,
+                            out,
+                            delta,
+                        )?;
+                        env.domains.truncate(base);
+                    }
+                } else {
+                    self.scan_domain(
+                        query, rid, chosen, *t, &witnesses, remaining, env, epoch, out, delta,
+                    )?;
+                }
+            }
+        }
+        remaining[chosen] = true;
+        Ok(())
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn scan_domain(
+        &mut self,
+        query: &[Atom],
+        rid: usize,
+        chosen: usize,
+        table: usize,
+        witnesses: &[Dependency],
+        remaining: &mut [bool],
+        env: &mut QueryEnv,
+        epoch: u64,
+        out: &mut Vec<Binding>,
+        delta: Option<(usize, u64, Dependency)>,
+    ) -> Result<()> {
+        let filtered;
+        let witnesses = if let Some(selector) = &mut self.gpu_selector {
+            let bound = query[chosen].args.iter().map(|a| operand(a, env, &self.graph)).collect::<Vec<_>>();
+            filtered = selector.select(&self.graph, &query[chosen], &bound, Rc::new(witnesses.to_vec()))?;
+            filtered.as_slice()
+        } else { witnesses };
+        for w in witnesses.iter().copied() {
+            if !self.sieve.allow(rid, chosen, table, w, &self.query_indexes) {
+                continue;
+            }
+            self.graph.stats.residual_candidates += 1;
+            self.graph.stats.decoded_rows += 1;
+            let Some(r) = self.graph.row(w)? else {
+                continue;
+            };
+            self.scan_row(query,rid,chosen,remaining,env,epoch,out,delta,&r)?;
+        }
+        Ok(())
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn scan_row(
+        &mut self,
+        query: &[Atom],
+        rid: usize,
+        chosen: usize,
+        remaining: &mut [bool],
+        env: &mut QueryEnv,
+        epoch: u64,
+        out: &mut Vec<Binding>,
+        delta: Option<(usize, u64, Dependency)>,
+        r: &Row,
+    ) -> Result<()> {
+        let atom = &query[chosen];
+        // Disjoint partition by latest committed witness, then atom.
+        // Within one RHS, later recipe positions (outer constructors)
+        // own the match instead of their earlier constituent leaves.
+        if r.hidden {
+            return Ok(());
+        }
+        if delta.is_some_and(|(pivot, epoch, witness)| {
+            (r.epoch, r.witness) > (epoch, witness)
+                || ((r.epoch, r.witness) == (epoch, witness) && chosen < pivot)
+        }) {
+            return Ok(());
+        }
+        let mark = env.trail.len();
+        if atom
+            .args
+            .iter()
+            .zip(r.values.iter())
+            .all(|(a, v)| bind(a, v, env, &self.graph))
+        {
+            env.record(chosen, Some(r.witness));
+            {
+                self.solve(query, rid, remaining, env, epoch.max(r.epoch), out, delta)?;
+            }
+            env.record(chosen, None);
+        }
+        env.rollback(mark);
+        Ok(())
+    }
+    fn points(
+        &mut self,
+        _rid: usize,
+        query: &[Atom],
+        order: &[usize],
+        env: &mut QueryEnv,
+        remaining: &mut [bool],
+        epoch: &mut u64,
+        delta: Option<(usize, u64, Dependency)>,
+        allow_inverse: bool,
+    ) -> Result<bool> {
+        for &i in order {
+            if !remaining[i] {
+                continue;
+            }
+            // A completed effect is not a negative match proof. Do not publish
+            // this short circuit into the separate refutation/query caches.
+
+            let atom = &query[i];
+            let args = atom.args[..atom.args.len() - 1]
+                .iter()
+                .map(|a| operand(a, env, &self.graph))
+                .collect::<Option<Vec<_>>>();
+            match &atom.call {
+                Call::Primitive(name, output) => {
+                    let Some(args) = args else { continue };
+                    self.continuation_stats.point_primitives += 1;
+                    if name.starts_with("cell-key-") {
+                        self.graph.stats.key_operations += 1;
+                    }
+                    let Some(value) =
+                        self.graph.primitive(name, &args, output)?
+                    else {
+                        return Ok(false);
+                    };
+                    if !bind(atom.args.last().unwrap(), &value, env, &self.graph) {
+                        return Ok(false);
+                    }
+                }
+                Call::Table(t) => {
+                    let row = if let Some(args) = args {
+                        self.continuation_stats.point_reads += 1;
+                        if let Some(domain) = env.domain(i).filter(|d| d.len() == 1) {
+                            self.free_join.stats.entry_point_uses += 1;
+                            self.graph.row(domain[0])?
+                        } else {
+                            self.graph.lookup_canonical(*t, &args)?
+                        }
+                    } else if allow_inverse
+                        && matches!(
+                            operand(atom.args.last().unwrap(), env, &self.graph),
+                            Some(Value::Eq(_))
+                        )
+                    {
+                        let bound = atom
+                            .args
+                            .iter()
+                            .map(|a| operand(a, env, &self.graph))
+                            .collect::<Vec<_>>();
+                        match self.query_indexes.domain(&self.graph, *t, &bound)? {
+                            crate::query::Domain::Empty => return Ok(false),
+                            crate::query::Domain::Many => {
+                                self.continuation_stats.inverse_ambiguous += 1;
+                                continue;
+                            }
+                            crate::query::Domain::One(w) => {
+                                self.continuation_stats.inverse_reads += 1;
+                                self.graph.row(w)?
+                            }
+                        }
+                    } else {
+                        continue;
+                    };
+                    let Some(row) = row else { return Ok(false) };
+                    self.graph.stats.decoded_rows += 1;
+                    if row.hidden
+                        || delta.is_some_and(|(pivot, stamp, w)| {
+                            (row.epoch, row.witness) > (stamp, w)
+                                || ((row.epoch, row.witness) == (stamp, w) && i < pivot)
+                        })
+                    {
+                        return Ok(false);
+                    }
+                    if !atom
+                        .args
+                        .iter()
+                        .zip(row.values.iter())
+                        .all(|(a, v)| bind(a, v, env, &self.graph))
+                    {
+                        return Ok(false);
+                    }
+                    env.record(i, Some(row.witness));
+                    *epoch = (*epoch).max(row.epoch);
+                }
+            }
+            remaining[i] = false;
+        }
+        Ok(true)
+    }
+    fn continue_local(
+        &mut self,
+        rid: usize,
+        pivot: usize,
+        seed: &Row,
+        env: &mut QueryEnv,
+        remaining: &mut [bool],
+        mut epoch: u64,
+    ) -> Result<(bool, u64, Option<u32>)> {
+        let Some(context) = self.graph.continuation_context(seed.witness) else {
+            return Ok((true, epoch, None));
+        };
+        let Some(route) = self
+            .graph
+            .program
+            .multi_stage
+            .routes
+            .get(&(context.template, context.op, rid, pivot))
+            .cloned()
+        else {
+            return Ok((true, epoch, None));
+        };
+        let depth = context
+            .depth
+            .checked_add(1)
+            .ok_or("recipe depth exhausted")?;
+        self.continuation_stats.entered += 1;
+        if !self.graph.cells.contains_key(&context.cell) {}
+        let query = self.graph.program.rules[rid].query.clone();
+        for read in &route.reads {
+            if !remaining[read.atom] {
+                continue;
+            }
+
+            let atom = &query[read.atom];
+            let bound = atom
+                .args
+                .iter()
+                .map(|a| operand(a, env, &self.graph))
+                .collect::<Vec<_>>();
+            let full_key = bound[..bound.len() - 1]
+                .iter()
+                .cloned()
+                .collect::<Option<Vec<_>>>();
+            let expected = if full_key.is_none() {
+                match self.query_indexes.domain(&self.graph, read.table, &bound)? {
+                    crate::query::Domain::Empty => return Ok((false, epoch, None)),
+                    crate::query::Domain::Many => {
+                        self.continuation_stats.ambiguous_reads += 1;
+                        continue;
+                    }
+                    crate::query::Domain::One(w) => Some(w),
+                }
+            } else {
+                None
+            };
+            // A live recipe slot can supply the fields directly, without creating
+            // an intermediate Row or rediscovering its constructor in a table.
+            let mut local = None;
+            if let Some(op) = read.effect {
+                let f = self.graph.context_fact(context, op);
+                if expected.is_none_or(|w| w == Dependency::Fact(f)) {
+                    if let Some(row) = self.graph.fact(f)? {
+                        if !row.hidden
+                            && row.table == read.table
+                            && full_key
+                                .as_ref()
+                                .is_none_or(|key| row.values[..key.len()] == *key)
+                        {
+                            self.continuation_stats.local_effect_reads += 1;
+                            local = Some((row.values, row.epoch, row.witness));
+                        }
+                    }
+                }
+            }
+            if local.is_none() {
+                let key = if let Some(key) = full_key {
+                    key
+                } else {
+                    let Ok(key) = self
+                        .graph
+                        .context_arguments(context, &read.columns[..read.columns.len() - 1])
+                    else {
+                        self.continuation_stats.unavailable_sources += 1;
+                        continue;
+                    };
+                    key
+                };
+                let row = if let Some(witness) = expected {
+                    // The query domain already identified the only candidate.
+                    // Read that actual witness once and validate the Cell's
+                    // projected key; do not rediscover it through another lookup.
+                    self.graph.row(witness)?.filter(|row| row.table == read.table
+                        && row.values.split_last().is_some_and(|(_, fields)| fields == key.as_slice()))
+                } else {
+                    self.continuation_stats.keyed_reads += 1;
+                    self.graph.lookup(read.table, &key)?
+                };
+                let Some(row) = row else {
+                    if expected.is_none() {
+                        return Ok((false, epoch, None));
+                    }
+                    self.continuation_stats.unavailable_sources += 1;
+                    continue;
+                };
+                if expected.is_some_and(|w| w != row.witness) {
+                    self.continuation_stats.unavailable_sources += 1;
+                    continue;
+                }
+                if row.hidden {
+                    return Ok((false, epoch, None));
+                }
+                local = Some((row.values, row.epoch, row.witness));
+            }
+            let (values, stamp, witness) = local.unwrap();
+            if (stamp, witness) > (seed.epoch, seed.witness)
+                || (read.atom < pivot && (stamp, witness) == (seed.epoch, seed.witness))
+            {
+                return Ok((false, epoch, None));
+            }
+            let mark = env.trail.len();
+            if !atom
+                .args
+                .iter()
+                .zip(values.iter())
+                .all(|(a, v)| bind(a, v, env, &self.graph))
+            {
+                env.rollback(mark);
+                return Ok((false, epoch, None));
+            }
+            env.record(read.atom, Some(witness));
+            remaining[read.atom] = false;
+            epoch = epoch.max(stamp);
+            self.continuation_stats.projected_atoms += 1;
+        }
+        Ok((true, epoch, Some(depth)))
+    }
+    fn merge_points(
+        &mut self,
+        rid: usize,
+        query: &[Atom],
+        order: &[usize],
+        env: &mut QueryEnv,
+        epoch: u64,
+        delta: (usize, u64, Dependency),
+        out: &mut Vec<Binding>,
+    ) -> Result<()> {
+        let Some((&i, tail)) = order.split_first() else {
+            out.push(Binding {
+                #[cfg(feature = "view-consumers")]
+                view_source: None,
+                #[cfg(feature = "iterative-bake")]
+                direct: None,
+                known: env.known.clone(),
+                values: env.binding(),
+                epoch,
+                parent: None,
+                continuation: None,
+                compiled: true,
+            });
+            return Ok(());
+        };
+        let a = &query[i];
+        let mark = env.trail.len();
+        match &a.call {
+            Call::Primitive(name, sort) => {
+                self.continuation_stats.merge_guard_checks += 1;
+                let args = a.args[..a.args.len() - 1]
+                    .iter()
+                    .map(|a| {
+                        operand(a, env, &self.graph).ok_or_else(|| "merge guard input".to_string())
+                    })
+                    .collect::<Result<Vec<_>>>()?;
+                if name.starts_with("cell-key-") {
+                    self.graph.stats.key_operations += 1;
+                }
+                if let Some(v) =
+                    self.graph.primitive(name, &args, sort)?
+                {
+                    if bind(a.args.last().unwrap(), &v, env, &self.graph) {
+                        self.merge_points(rid, query, tail, env, epoch, delta, out)?;
+                    }
+                }
+            }
+            Call::Table(t) => {
+                self.continuation_stats.merge_port_reads += 1;
+                let key = a.args[..a.args.len() - 1]
+                    .iter()
+                    .map(|a| operand(a, env, &self.graph))
+                    .collect::<Option<Vec<_>>>();
+                let rows = if let Some(key) = key {
+                    self.graph.lookup(*t, &key)?.into_iter().collect::<Vec<_>>()
+                } else {
+                    let Some(Value::Eq(id)) = operand(a.args.last().unwrap(), env, &self.graph)
+                    else {
+                        return Err("merge port has no fixed key or output".into());
+                    };
+                    // Reuse the exact versioned constructor result-column index.
+                    // Do not traverse all incoming uses of this eclass for each
+                    // comparison, nor build a second untracked context cache.
+                    let mut bound = vec![None; a.args.len()];
+                    *bound.last_mut().unwrap() = Some(Value::Eq(id));
+                    let refs = self.query_indexes.candidates(&self.graph, *t, &bound)?;
+                    refs.iter()
+                        .map(|w| self.graph.row(*w))
+                        .collect::<Result<Vec<_>>>()?
+                        .into_iter()
+                        .flatten()
+                        .collect()
+                };
+                for row in rows {
+                    self.continuation_stats.merge_candidate_rows += 1;
+                    self.graph.stats.decoded_rows += 1;
+                    if row.hidden {
+                        continue;
+                    }
+                    if (row.epoch, row.witness) > (delta.1, delta.2)
+                        || ((row.epoch, row.witness) == (delta.1, delta.2) && i < delta.0)
+                    {
+                        continue;
+                    }
+                    if a.args
+                        .iter()
+                        .zip(row.values.iter())
+                        .all(|(a, v)| bind(a, v, env, &self.graph))
+                    {
+                        env.record(i, Some(row.witness));
+                        self.merge_points(rid, query, tail, env, epoch.max(row.epoch), delta, out)?;
+                        env.record(i, None);
+                    }
+                    env.rollback(mark);
+                }
+            }
+        }
+        env.rollback(mark);
+        Ok(())
+    }
+    fn match_merge_program(
+        &mut self,
+        rid: usize,
+        pivot: usize,
+        row: &Row,
+        env: &mut QueryEnv,
+        out: &mut Vec<Binding>,
+    ) -> Result<bool> {
+        let Some(order) = self
+            .graph
+            .program
+            .merge_programs
+            .entries
+            .get(&(rid, pivot))
+            .cloned()
+        else {
+            return Ok(false);
+        };
+        self.continuation_stats.merge_context_entries += 1;
+        let before = out.len();
+        let query = self.graph.program.rules[rid].query.clone();
+        self.merge_points(
+            rid,
+            &query,
+            &order,
+            env,
+            row.epoch,
+            (pivot, row.epoch, row.witness),
+            out,
+        )?;
+        let n = (out.len() - before) as u64;
+        self.continuation_stats.merge_bindings += n;
+        *self
+            .continuation_stats
+            .merge_bindings_by_rule
+            .entry(rid)
+            .or_default() += n;
+        Ok(true)
+    }
+    fn empty_by_sieve(&mut self, rid: usize) -> Result<bool> {
+        self.sieve
+            .prepare(rid, &self.graph, &mut self.query_indexes)?;
+        let empty = self.sieve.empty_join(rid) || self.free_join.disjoint(rid, &self.graph, &self.query_indexes);
+        if empty {
+            self.pending[rid].clear();
+        }
+        Ok(empty)
+    }
+    /// Consume an offline named replay and audit exactly one next source Run.
+    /// The exact continuation can never feed a request back into this receiver.
+    #[cfg(feature = "cell-token-replay")]
+    pub fn audit_next_exact_run(mut self) -> Result<Option<(usize, bool)>> {
+        self.token_history.take().ok_or("expected a named replay")?;
+        let n = self.steps.len();
+        self.execute_until(Some(n + 1))?;
+        Ok(self.steps.get(n).map(|s| (s.executed_bindings, s.changed)))
+    }
+    #[cfg(feature = "cell-token-replay")]
+    pub fn audit_next_named_run(mut self) -> Result<Vec<crate::cell_tokens::Request>> {
+        self.token_history.as_mut().ok_or("expected replay prefix")?.prepare_audit_fork()?;
+        let run=self.steps.len()+1;
+        self.execute_until(Some(run))?;
+        Ok(self.token_history.take().unwrap().tape)
+    }
+    #[cfg(feature = "cell-token-replay")]
+    pub fn start_tokens(&mut self, packets: Option<Vec<crate::cell_tokens::Request>>) -> Result<()> {
+        self.start_tokens_with_initial_names(packets, None)
+    }
+    #[cfg(feature = "cell-token-replay")]
+    pub fn start_tokens_with_initial_names(&mut self, packets: Option<Vec<crate::cell_tokens::Request>>, seed: Option<u64>) -> Result<()> {
+        if !self.steps.is_empty() || self.token_history.is_some() { return Err("token history already started".into()); }
+        self.token_history = Some(crate::cell_tokens::History::with_initial_names(&self.graph, packets, seed)?);
+        self.graph.token_merge=Some(Default::default());
+        self.stage_spine.token_history = true;
+        Ok(())
+    }
+    #[cfg(feature = "cell-token-replay")]
+    pub fn start_token_assist(&mut self) -> Result<()> {
+        self.start_tokens(None)?;
+        let point_pivots = self.graph.program.rules.iter().map(|rule| {
+            rule.query.iter().enumerate().filter_map(|(pivot, atom)| {
+                let Call::Table(table) = atom.call else { return None; };
+                Some((pivot, table, crate::cell::query_order(rule, pivot, 0).is_some()))
+            }).collect()
+        }).collect();
+        self.token_history.as_mut().unwrap().assist = Some(crate::cell_tokens::AssistCounts {
+            point_pivots, ..Default::default()
+        });
+        self.export_token_memory(None)
+    }
+    #[cfg(feature = "cell-token-replay")]
+    pub fn verify_layouts_before_proposals(&mut self) -> Result<()> {
+        self.token_history.as_mut().ok_or("expected token execution")?.verify_layouts_before_proposals()
+    }
+    #[cfg(feature = "cell-token-replay")]
+    pub fn enable_layout_tokens(&mut self, layouts: Vec<crate::cell_tokens::Layout>) -> Result<()> {
+        self.configure_layout_tokens(layouts, false)
+    }
+    #[cfg(feature = "cell-token-replay")]
+    pub fn configure_layout_tokens(&mut self, layouts: Vec<crate::cell_tokens::Layout>, feedback: bool) -> Result<()> {
+        self.token_history.as_mut().ok_or("missing token history")?.enable_layouts(&self.graph,layouts,feedback)
+    }
+    #[cfg(feature = "cell-token-replay")]
+    pub fn enable_higher_tokens(&mut self, recipes: Vec<crate::cell_tokens::HigherRecipe>) -> Result<()> {
+        self.token_history.as_mut().ok_or("missing token history")?.enable_higher(&self.graph, recipes)
+    }
+    #[cfg(feature = "cell-token-replay")]
+    pub fn tokens(&self) -> Option<&crate::cell_tokens::History> { self.token_history.as_ref() }
+    #[cfg(feature = "cell-token-replay")]
+    pub fn audit_token_recall(&mut self, probes: Vec<crate::cell_tokens::Request>) -> Result<()> {
+        self.token_history.as_mut().ok_or("missing token history")?.enable_recall(probes)
+    }
+    #[cfg(feature = "cell-token-replay")]
+    pub fn enable_token_waves(&mut self, shadow: bool) -> Result<()> {
+        let history = self.token_history.as_mut().ok_or("token history not active")?;
+        history.export_memory(None)?;
+        history.waves = Some(Default::default());
+        history.waves.as_mut().unwrap().shadow = shadow;
+        if shadow { history.enable_recall(Vec::new())?; }
+        Ok(())
+    }
+    #[cfg(feature = "cell-token-replay")]
+    pub fn enable_ccp_v01(&mut self) -> Result<()> {
+        self.enable_transaction_profile(true)
+    }
+    #[cfg(feature = "cell-token-replay")]
+    pub fn finish_ccp_v01(&mut self) -> Result<()> {
+        let history = self.token_history.as_mut().ok_or("missing CCP session")?;
+        if !history.waves.as_ref().and_then(|w| w.transactions.as_ref()).is_some_and(|m| m.ccp) {
+            return Err("final publication requires CCP".into());
+        }
+        history.advance(&self.graph);
+        history.observe(&self.graph, self.steps.len() + 1, &[], &[], false, true)
+    }
+    #[cfg(feature = "cell-token-replay")]
+    pub fn enable_token_transactions(&mut self) -> Result<()> {
+        self.enable_transaction_profile(false)
+    }
+    #[cfg(feature = "cell-token-replay")]
+    fn enable_transaction_profile(&mut self, ccp: bool) -> Result<()> {
+        self.enable_token_waves(false)?;
+        let waves = self.token_history.as_mut().unwrap().waves.as_mut().unwrap();
+        waves.transactions.get_or_insert_with(Default::default).ccp = ccp;
+        Ok(())
+    }
+    #[cfg(feature = "cell-token-replay")]
+    pub fn export_token_memory(&mut self, path: Option<&std::path::Path>) -> Result<()> {
+        self.token_history.as_mut().ok_or("token history not active")?.export_memory(path)
+    }
+
+    /// Export public field values for this replay without changing process-wide options.
+    #[cfg(feature = "cell-token-replay")]
+    pub fn export_token_memory_with_fields(&mut self, path: &std::path::Path, include_fields: bool) -> Result<()> {
+        self.token_history.as_mut().ok_or("token history not active")?.export_memory_with_fields(Some(path), include_fields)
+    }
+
+    fn matches(&mut self, rid: usize, probe: bool) -> Result<Vec<Binding>> {
+        #[cfg(feature = "cell-token-replay")]
+        if !probe && self.anchor_census.as_ref().is_some_and(|c|c.partition)
+            && self.graph.program.rules[rid].query.iter().any(|a|matches!(a.call,Call::Table(_))) {
+            let mut found=Vec::new();
+            self.census_anchors(rid,Some(&mut found))?;
+            let facts=self.stage_spine.alias_query_facts(&self.graph,rid);
+            let mut routed=self.stage_spine.resume_named(&mut self.graph,&self.entry_schedule,rid,self.watermarks[rid],&found,&facts)?;
+            routed.append(&mut found);
+            self.pending[rid].clear();
+            if self.graph.program.rules[rid].seminaive {self.dirty[rid]=false;}
+            return self.dedup_bindings(rid,routed);
+        }
+        #[cfg(feature = "cell-token-replay")]
+        if !probe && self.token_history.as_ref().is_some_and(|h| h.assist.is_some()) {
+            return self.assisted_matches(rid);
+        }
+        #[cfg(feature = "cell-token-replay")]
+        if let Some(history) = &mut self.token_history && !history.is_teacher() {
+            if probe { return Err("schedule probe requires its own named proof".into()); }
+            let mut rows=history.verify(&self.graph,self.steps.len()+1,rid,self.watermarks[rid])?;
+            let facts=self.stage_spine.alias_query_facts(&self.graph,rid);
+            let mut routed=self.stage_spine.resume_named(&mut self.graph,&self.entry_schedule,rid,self.watermarks[rid],&rows,&facts)?;
+            routed.append(&mut rows);
+            self.pending[rid].clear();
+            if self.graph.program.rules[rid].seminaive {self.dirty[rid]=false;}
+            return self.dedup_bindings(rid,routed);
+        }
+        self.exact_matches(rid, probe)
+    }
+
+    #[cfg(feature = "cell-token-replay")]
+    fn assisted_matches(&mut self, rid: usize) -> Result<Vec<Binding>> {
+        let wm = self.watermarks[rid];
+        let named = self.token_history.as_mut().unwrap().verify(&self.graph, self.steps.len()+1, rid, wm)?;
+        let rule = &self.graph.program.rules[rid];
+        let stats = self.token_history.as_mut().unwrap().assist.as_mut().unwrap();
+        let pivots = &stats.point_pivots[rid];
+        // A pivot followed by deterministic scalar operations and unique-key
+        // reads can produce at most one distinct RHS binding for a table row.
+        let single = match pivots.as_slice() {
+            [] => named.len() == 1,
+            [(_, table, _)] => !named.is_empty() && named.len() == self.graph.witness_count(*table),
+            _ => false,
+        };
+        let point_domain = !named.is_empty() && !single && pivots.iter().any(|&(_, table, point)| {
+            point && self.graph.witness_count(table) == named.len()
+        });
+        let mut delta_domain = false;
+        if !single && !point_domain && !named.is_empty() && rule.seminaive && !pivots.is_empty() {
+            // Only the exact scheduler can certify that the fresh Entry domain
+            // is exhausted. Named witnesses can cover several delta orientations.
+            delta_domain = true;
+            for &(pivot, table, point) in pivots {
+                let covered: BTreeSet<_> = named.iter().filter_map(|b| b.known.receipt(pivot)).collect();
+                let mut accounted = |w| {
+                    stats.delta_members_checked += 1;
+                    point && covered.contains(&w)
+                };
+                let complete = if self.entry_schedule.accepts(rid) {
+                    let batch = self.entry_schedule.terminal_batch(&self.graph,rid,pivot,wm)?;
+                    batch.delta().all(|&(_,w)| accounted(w))
+                } else {
+                    self.pending[rid].iter().copied().filter(|&w| {
+                        self.graph.live_table(w) == Some(table)
+                            && self.graph.visible_epoch(w).is_some_and(|e| e >= wm)
+                    }).all(accounted)
+                };
+                if !complete {
+                    delta_domain = false;
+                    break;
+                }
+            }
+        }
+        if single || point_domain || delta_domain {
+            stats.skipped_rule_calls += 1;
+            stats.point_domain_skips += usize::from(point_domain);
+            stats.delta_domain_skips += usize::from(delta_domain);
+            stats.certified_bindings += named.len();
+            let facts = self.stage_spine.alias_query_facts(&self.graph, rid);
+            let mut out = self.stage_spine.resume_named(&mut self.graph,&self.entry_schedule,rid,wm,&named,&facts)?;
+            out.extend(named);
+            self.pending[rid].clear();
+            if self.graph.program.rules[rid].seminaive { self.dirty[rid] = false; }
+            return self.dedup_bindings(rid,out);
+        }
+        let start = Instant::now();
+        let candidates = self.graph.stats.residual_candidates;
+        let mut ordinary = self.exact_matches(rid,false)?;
+        let stats = self.token_history.as_mut().unwrap().assist.as_mut().unwrap();
+        stats.exact_seconds += start.elapsed().as_secs_f64();
+        stats.exact_rule_calls += 1;
+        stats.exact_rows += ordinary.len();
+        stats.exact_candidates += self.graph.stats.residual_candidates - candidates;
+        if named.is_empty() { return Ok(ordinary); }
+        let inputs = &self.graph.program.rules[rid].inputs;
+        let mut signed: std::collections::BTreeMap<Vec<_>,_> = named.into_iter()
+            .map(|b| (b.input_values(inputs).cloned().collect(),b)).collect();
+        for b in &mut ordinary {
+            let key: Vec<_> = b.input_values(inputs).cloned().collect();
+            if let Some(proof) = signed.remove(&key) {
+                // The source match owns ordering and continuation. The signed
+                // proof supplies the actual witness ports for this execution.
+                b.known = proof.known;
+            }
+        }
+        if !signed.is_empty() { return Err("verified assist request outside native source obligations".into()); }
+        Ok(ordinary)
+    }
+
+    fn exact_matches(&mut self, rid: usize, probe: bool) -> Result<Vec<Binding>> {
+        if !probe
+            && self.graph.program.rules[rid].seminaive
+            && !std::mem::replace(&mut self.dirty[rid], false)
+        {
+            return Ok(vec![]);
+        }
+        #[cfg(feature="action-units")]
+        if !probe && self.stage_spine.units.as_ref().is_some_and(|u|!u.residual){
+            let facts=self.stage_spine.alias_query_facts(&self.graph,rid);
+            self.pending[rid].clear();
+            return self.stage_spine.unit_only_answers(&mut self.graph,rid,self.watermarks[rid],&facts);
+        }
+        #[cfg(feature="precomputed-forest")]
+        if !probe && self.stage_spine.forest.is_some(){
+            let facts=self.stage_spine.alias_query_facts(&self.graph,rid);
+            let forest=self.stage_spine.forest.as_mut().unwrap();
+            if forest.propose_root(rid){
+                self.pending[rid].clear();
+                return Ok(vec![Binding::matched(crate::slots::Slots::default(),facts,self.graph.epoch)]);
+            }
+            if !forest.residual{
+                self.pending[rid].clear();
+                return self.stage_spine.forest_only_answers(&mut self.graph,rid,self.watermarks[rid],&facts);
+            }
+        }
+        let tables = &mut self.required_tables[rid];
+        if let Some(pos) = tables.iter().position(|&t| self.graph.witness_count(t) == 0) {
+            // Retest the last empty input first, using current storage. No
+            // maintained negative result can hide the appearance of a row.
+            tables.swap(0,pos);
+            if !probe { self.pending[rid].clear(); }
+            return Ok(Vec::new());
+        }
+        #[cfg(feature = "gpu-bindings")]
+        if !probe && let Some(producer) = &mut self.gpu_bindings && producer.accepts(rid)
+            && (producer.owns_keyed_entries() || !self.stage_spine.active_for_rule(rid)) {
+            let facts = self.stage_spine.alias_query_facts(&self.graph, rid);
+            let mut rows = producer.generate(&self.graph, rid, self.watermarks[rid], &facts)?;
+            if producer.owns_keyed_entries() {
+                let (mut origins, count) = self.stage_spine.resume_tokens(
+                    &mut self.graph, &mut self.entry_schedule, rid, self.watermarks[rid], &rows, &facts,
+                )?;
+                producer.stats.spine_token_routes += count as u64;
+                for b in &mut rows {
+                    b.known = facts.with_rows((0..2).map(|i| (i, b.known.receipt(i).expect("complete verified pair"))));
+                }
+                origins.append(&mut rows);
+                rows = origins;
+            }
+            self.pending[rid].clear();
+            let bindings = self.dedup_bindings(rid, rows)?;
+            self.gpu_bindings.as_mut().unwrap().stats.admitted_bindings += bindings.len() as u64;
+            return Ok(bindings);
+        }
+        let rule = self.graph.program.rules[rid].clone();
+        #[cfg(feature = "view-consumers")]
+        if !probe
+            && let Some(rows) = self.blocks.matches(
+                rid,
+                self.watermarks[rid],
+                &mut self.graph,
+                &mut self.query_indexes,
+                &mut self.entry_schedule,
+                &self.stage_spine,
+            )?
+        {
+            self.pending[rid].clear();
+            return Ok(rows);
+        }
+        let query_facts = if probe {
+            QueryFacts::None
+        } else {
+            self.stage_spine.alias_query_facts(&self.graph, rid)
+        };
+        let scheduled_entry = !probe && self.entry_schedule.accepts(rid);
+        // A necessary join summary can reject an empty domain before either route.
+        let early_sieve = scheduled_entry && self.sieve.enabled && rule.direct.is_none();
+        let context = self.local_context.accepts(&self.graph.program, rid);
+        let sieve_first = self.local_context.general() || !context;
+        if early_sieve && sieve_first && self.empty_by_sieve(rid)? {
+            return Ok(vec![]);
+        }
+        if context
+            && scheduled_entry
+            && let Some(answers) = self.local_context.matches(
+                rid,
+                self.watermarks[rid],
+                &query_facts,
+                self.stage_spine.active_for_rule(rid),
+                &mut self.graph,
+                &mut self.query_indexes,
+                &mut self.entry_schedule,
+            )?
+        {
+            self.pending[rid].clear();
+            return Ok(answers);
+        }
+        if early_sieve && !sieve_first && self.empty_by_sieve(rid)? {
+            return Ok(vec![]);
+        }
+        let early_join = scheduled_entry && rule.direct.is_none() && self.free_join.has_entry(rid);
+        let route_spine = scheduled_entry && self.stage_spine.enabled;
+        let active_spine = route_spine && self.stage_spine.active_for_rule(rid);
+        let detach_spine = crate::entry_schedule::DETACH_CELL_ENTRIES;
+        let mut spine_routes = Vec::new();
+        let mut legacy_cursor_probes = 0;
+        let mut node_cursor_reads = 0;
+        let mut entry_domains = Vec::new();
+        let scheduled = if scheduled_entry {
+            let watermark = self.watermarks[rid];
+            Some(if early_join || route_spine {
+                self.entry_schedule
+                    .batches(&self.graph, rid, watermark, |batch, out| {
+                        #[cfg(not(any(feature = "family-frontiers", feature = "family-scan", feature = "family-overlap")))]
+                        if batch.empty_delta() {
+                            self.free_join.stats.empty_entry_batches += 1;
+                            return Ok(());
+                        }
+                        #[cfg(feature = "family-frontiers")]
+                        let gate_clock = Instant::now();
+                        let atom = batch.atom();
+                        #[cfg(feature = "sparse-cells")]
+                        let point_only = rule.direct.is_none()
+                            && self.graph.program.kernels[rid][atom]
+                                .as_ref()
+                                .is_some_and(|k| {
+                                    k.query.steps.iter().all(|s| {
+                                        !matches!(s.access(), crate::cell::Access::Expand)
+                                    })
+                                });
+                        #[cfg(not(feature = "sparse-cells"))]
+                        let point_only = false;
+                        #[cfg(feature = "sparse-cells")]
+                        let point_support = if point_only && early_join {
+                            self.free_join.point_support(&self.graph.program, rid, atom)
+                        } else { None };
+                        let start = out.len();
+                        let claimed = spine_routes.len();
+                        #[cfg(feature = "sparse-cells")]
+                        let node_owns = active_spine && self.stage_spine.entry_owns(rid, atom, batch.table);
+                        #[cfg(not(feature = "sparse-cells"))]
+                        let node_owns = false;
+                        let cursors = if active_spine {
+                            self.stage_spine.scheduled_cursors(rid, atom, batch.table)
+                        } else {
+                            None
+                        };
+                        let inverted = if early_join && self.free_join.planned {
+                            self.free_join.reverse(
+                                &self.graph,
+                                &mut self.query_indexes,
+                                rid,
+                                batch,
+                            )?
+                        } else {
+                            None
+                        };
+                        #[cfg(feature = "projection-semijoin")]
+                        let inverted = if inverted.is_none() && early_join && cursors.is_none() && !node_owns {
+                            self.free_join.gates.restrict(
+                                &self.graph,
+                                &mut self.query_indexes,
+                                rid,
+                                batch,
+                            )?
+                        } else {
+                            inverted
+                        };
+                        #[cfg(feature = "projection-shared")]
+                        let shared = if inverted.is_none() && early_join && cursors.is_none() && !node_owns {
+                            self.free_join.shared_frontier(
+                                &self.graph,
+                                &mut self.query_indexes,
+                                rid,
+                                batch,
+                            )?
+                        } else {
+                            None
+                        };
+                        #[cfg(feature = "family-frontiers")]
+                        let mut delivered = 0;
+                        #[cfg(feature = "cell-entry-reverse")]
+                        let selected = if early_sieve && inverted.is_none() && self.completion.is_none() && {
+                            #[cfg(feature = "projection-shared")]
+                            { shared.is_none() }
+                            #[cfg(not(feature = "projection-shared"))]
+                            { true }
+                        } {
+                            self.sieve.select_entries(&self.graph, &self.query_indexes, rid, batch)
+                        } else { None };
+                        #[cfg(feature = "cell-entry-reverse")]
+                        let selected_guard = selected.as_ref().map(|s| s.guard);
+                        #[cfg(feature = "entry-admission-audit")]
+                        let gate_probe = early_sieve.then(|| self.sieve.begin_entry_audit(
+                            self.graph.epoch, rid, atom, batch.node(), watermark));
+                        #[cfg(feature = "entry-admission-audit")]
+                        let mut gate_visits = 0;
+                        let mut deliver = |w| {
+                            #[cfg(feature = "entry-admission-audit")]
+                            { gate_visits += 1; }
+                            #[cfg(feature = "family-frontiers")]
+                            {
+                                delivered += 1;
+                            }
+                            #[cfg(feature = "family-overlap")]
+                            self.overlap
+                                .seed(watermark, rid, batch.node(), batch.table, w);
+                            if early_sieve {
+                                #[cfg(feature = "cell-entry-reverse")]
+                                let allowed = match selected_guard {
+                                    Some(guard) => self.sieve.allow_selected(rid, atom, batch.table, w, &self.query_indexes, guard),
+                                    None => self.sieve.allow(rid, atom, batch.table, w, &self.query_indexes),
+                                };
+                                #[cfg(not(feature = "cell-entry-reverse"))]
+                                let allowed = self.sieve.allow(rid, atom, batch.table, w, &self.query_indexes);
+                                if !allowed { return Ok(()); }
+                            }
+                            let entry = batch.entry(w).expect("current delta entry");
+                            #[cfg(feature = "sparse-cells")]
+                            if point_only && self.free_join.missing_support(
+                                &self.graph, &self.query_indexes, point_support, &entry.row) {
+                                return Ok(());
+                            }
+                            let cursor = if node_owns {
+                                node_cursor_reads += 1;
+                                #[cfg(feature = "sparse-cells")]
+                                { entry.published() }
+                                #[cfg(not(feature = "sparse-cells"))]
+                                { None }
+                            } else {
+                                legacy_cursor_probes += u64::from(cursors.is_some());
+                                cursors.and_then(|entries| entries.get(&w))
+                            };
+                            if let Some(cursor) = cursor {
+                                // Cell Query reads the already validated Row
+                                // directly. It never uses Seed's consumer-slot
+                                // projection, publication handle or empty domain.
+                                spine_routes.push((atom, entry.row.clone(), cursor.expand()));
+                                if detach_spine { return Ok(()); }
+                                // Keep domain slots aligned with the shared seed vector.
+                                if early_join {
+                                    entry_domains.push(Domains::new());
+                                }
+                            } else if early_join && point_only {
+                                // The residual register block checks every full key and
+                                // its owner. It consumes no expansion domain.
+                                entry_domains.push(Domains::new());
+                            } else if early_join {
+                                let Some(domains) = self.free_join.admit(
+                                    &self.graph,
+                                    &mut self.query_indexes,
+                                    rid,
+                                    atom,
+                                    &entry.row,
+                                    #[cfg(feature = "family-overlap")]
+                                    (&mut self.overlap, watermark),
+                                )?
+                                else {
+                                    return Ok(());
+                                };
+                                entry_domains.push(domains);
+                            }
+                            out.push(entry.seed());
+                            Ok::<(), String>(())
+                        };
+                        #[cfg(feature = "projection-shared")]
+                        let shared_rows = shared.as_deref().map(Vec::as_slice);
+                        #[cfg(not(feature = "projection-shared"))]
+                        let shared_rows: Option<&[Dependency]> = None;
+                        #[cfg(any(feature = "entry-admission-audit", feature = "family-scan"))]
+                        let full_delta = shared_rows.is_none() && inverted.is_none();
+                        #[cfg(all(any(feature = "entry-admission-audit", feature = "family-scan"), feature = "cell-entry-reverse"))]
+                        let full_delta = full_delta && selected.is_none();
+                        #[cfg(feature = "family-scan")]
+                        if full_delta {
+                            self.raw_scan
+                                .record(&self.current_stage, self.graph.epoch, rid, batch);
+                        }
+                        #[cfg(feature = "cell-entry-reverse")]
+                        let selected_rows = selected.map(|s| s.rows);
+                        #[cfg(not(feature = "cell-entry-reverse"))]
+                        let selected_rows: Option<Vec<(u64,Dependency)>> = None;
+                        if let Some(rows) = selected_rows {
+                            for (_,w) in rows { deliver(w)?; }
+                        } else if let Some(rows) = shared_rows {
+                            for &w in rows {
+                                deliver(w)?;
+                            }
+                        } else if let Some(rows) = inverted {
+                            for w in rows {
+                                deliver(w)?
+                            }
+                        } else {
+                            for &(_, w) in batch.delta() {
+                                deliver(w)?
+                            }
+                        }
+                        #[cfg(feature = "entry-admission-audit")]
+                        if let Some(probe) = gate_probe {
+                            self.sieve.finish_entry_audit(probe, gate_visits, full_delta);
+                        }
+                        #[cfg(feature = "family-frontiers")]
+                        {
+                            let ns = gate_clock.elapsed().as_nanos() as u64;
+                            self.fronts.batches.push([
+                                self.graph.epoch,
+                                watermark,
+                                rid as u64,
+                                atom as u64,
+                                batch.node() as u64,
+                                delivered,
+                                (out.len() - start) as u64,
+                                (spine_routes.len() - claimed) as u64,
+                                ns,
+                            ]);
+                            if cursors.is_none() {
+                                self.fronts.observe(
+                                    &self.current_stage,
+                                    self.graph.epoch,
+                                    self.prior_union,
+                                    rid,
+                                    batch,
+                                    early_join,
+                                    &out[start..],
+                                    if early_join {
+                                        &entry_domains[start..]
+                                    } else {
+                                        &[]
+                                    },
+                                    ns,
+                                );
+                            }
+                        }
+                        if active_spine {
+                            let ordinary = (out.len() - start)
+                                - if detach_spine { 0 } else { spine_routes.len() - claimed };
+                            self.stage_spine
+                                .record_fallbacks(rid, atom, ordinary as u64);
+                        }
+                        Ok(())
+                    })?
+            } else if early_sieve {
+                self.entry_schedule
+                    .seeds_where(&self.graph, rid, watermark, |atom, table, w| {
+                        self.sieve.allow(rid, atom, table, w, &self.query_indexes)
+                    })?
+            } else {
+                self.entry_schedule.seeds(&self.graph, rid, watermark)?
+            })
+        } else {
+            None
+        };
+        self.stage_spine.stats.legacy_cursor_probes += legacy_cursor_probes;
+        self.stage_spine.stats.node_cursor_reads += node_cursor_reads;
+        let detached_count = if detach_spine { spine_routes.len() } else { 0 };
+        self.entry_schedule.record_cell_deliveries(detached_count);
+        let mut stage_covered = BTreeSet::new();
+        let mut found = vec![];
+        if !probe && rule.seminaive {
+            let watermark = self.watermarks[rid];
+            let coverage = match &scheduled {
+                Some(seeds) if route_spine => self.stage_spine.answers_routed(
+                    &mut self.graph,
+                    rid,
+                    seeds.len(),
+                    spine_routes,
+                    watermark,
+                    &query_facts,
+                    #[cfg(feature = "sparse-cells")] self.query_workers.as_mut(),
+                )?,
+                Some(_) => None,
+                None => {
+                    self.stage_spine
+                        .answers(&mut self.graph, rid, &self.pending[rid], watermark, &query_facts,
+                            #[cfg(feature = "sparse-cells")] self.query_workers.as_mut())?
+                }
+            };
+            if self.graph.program.neighbor_plans[rid].is_some()
+                && let Some(seeds) = &scheduled
+            {
+                let claimed = coverage.as_ref().map_or(0, |coverage| coverage.claimed);
+                let stats = self.neighbor.stats(rid);
+                stats.spine_entries += claimed as u64;
+                stats.residual_entries += (seeds.len() + detached_count - claimed) as u64;
+            }
+            if let Some(coverage) = coverage {
+                found = coverage.answers;
+                if coverage.complete {
+                    self.pending[rid].clear();
+                    return Ok(found);
+                }
+                stage_covered = coverage.covered;
+            }
+        }
+        if !early_sieve {
+            self.sieve
+                .prepare(rid, &self.graph, &mut self.query_indexes)?;
+        }
+        let shared_seeds = !probe && rule.seminaive && self.stage_spine.shared();
+        if let Some(anchor) = rule.direct {
+            let atom = &rule.query[anchor];
+            let Call::Table(t) = atom.call else {
+                unreachable!()
+            };
+            let candidates = if let Some(seeds) = &scheduled {
+                seeds.iter().map(|s| s.packet.row.witness).collect()
+            } else if probe || !rule.seminaive {
+                self.graph.witnesses(t)
+            } else {
+                std::mem::take(&mut self.pending[rid]).into_iter().collect()
+            };
+            for (seed_index, w) in candidates.into_iter().enumerate() {
+                if stage_covered.contains(&(anchor, w)) {
+                    continue;
+                }
+                let supplied = scheduled.as_ref().map(|seeds| seeds[seed_index].clone());
+                let row = if let Some(seed) = &supplied {
+                    SeedRow::Shared(seed.packet.row.clone())
+                } else {
+                    let row = if shared_seeds {
+                        self.stage_spine
+                            .seed_row(&mut self.graph, w)?
+                            .map(SeedRow::Shared)
+                    } else {
+                        self.graph.stats.decoded_rows += 1;
+                        self.graph.row(w)?.map(SeedRow::Owned)
+                    };
+                    let Some(row) = row else { continue };
+                    row
+                };
+                if row.hidden || (!probe && rule.seminaive && row.epoch < self.watermarks[rid]) {
+                    continue;
+                }
+                let mut env = if let Some(seed) = supplied {
+                    QueryEnv::shared(seed, query_facts.clone())
+                } else {
+                    QueryEnv::new(
+                        self.graph.program.templates[rule.template].sorts.len(),
+                        query_facts.clone(),
+                    )
+                };
+                let live = if scheduled.is_some() {
+                    true
+                } else if shared_seeds {
+                    self.stage_spine.bind_seed(
+                        &self.graph,
+                        rid,
+                        anchor,
+                        &row,
+                        env.values.owned_mut(),
+                    )
+                } else {
+                    self.graph.stats.direct_candidates += 1;
+                    atom.args
+                        .iter()
+                        .zip(row.values.iter())
+                        .all(|(a, v)| bind(a, v, &mut env, &self.graph))
+                };
+                if live {
+                    env.record(anchor, Some(row.witness));
+                    let n = found.len();
+                    let mut remaining = (0..rule.query.len())
+                        .map(|i| i != anchor)
+                        .collect::<Vec<_>>();
+                    let mut epoch = row.epoch;
+                    {
+                        if let Some(order) = self
+                            .graph
+                            .program
+                            .multi_stage
+                            .entries
+                            .get(&(rid, anchor))
+                            .cloned()
+                        {
+                            if !self.points(
+                                rid,
+                                &rule.query,
+                                &order,
+                                &mut env,
+                                &mut remaining,
+                                &mut epoch,
+                                None,
+                                false,
+                            )? {
+                                continue;
+                            }
+                        }
+                    }
+                    if !remaining.iter().any(|v| *v) {
+                        found.push(Binding {
+                            #[cfg(feature = "view-consumers")]
+                            view_source: None,
+                            #[cfg(feature = "iterative-bake")]
+                            direct: None,
+                            known: env.known.clone(),
+                            values: env.binding(),
+                            epoch,
+                            parent: None,
+                            continuation: None,
+                            compiled: true,
+                        });
+                    } else {
+                        self.solve(
+                            &rule.query,
+                            rid,
+                            &mut remaining,
+                            &mut env,
+                            epoch,
+                            &mut found,
+                            None,
+                        )?;
+                    }
+                    if let Some(f) = self.graph.origin(row.witness) {
+                        for b in &mut found[n..] {
+                            if matches!(row.witness, Dependency::Fact(_)) {
+                                b.parent = Some(f);
+                            }
+                            let source = self
+                                .graph
+                                .continuation_context(row.witness)
+                                .ok_or("missing continuation context")?;
+                            {
+                                if self.graph.program.multi_stage.routes.get(&(
+                                    source.template,
+                                    source.op,
+                                    rid,
+                                    anchor,
+                                )).is_some() {
+                                    b.continuation = Some((
+                                        source
+                                            .depth
+                                            .checked_add(1)
+                                            .ok_or("recipe depth exhausted")?,
+                                        false,
+                                    ));
+                                }
+                            }
+                        }
+                    }
+                    self.graph.stats.direct_bindings += (found.len() - n) as u64;
+                }
+            }
+        } else if rule.seminaive
+            && !probe
+            && rule.query.iter().any(|a| matches!(a.call, Call::Table(_)))
+        {
+            let watermark = self.watermarks[rid];
+            let changed = if scheduled.is_some() {
+                vec![]
+            } else {
+                std::mem::take(&mut self.pending[rid])
+                    .into_iter()
+                    .map(|w| {
+                        if shared_seeds {
+                            self.stage_spine
+                                .seed_row(&mut self.graph, w)
+                                .map(|r| r.map(SeedRow::Shared))
+                        } else {
+                            self.graph.row(w).map(|r| r.map(SeedRow::Owned))
+                        }
+                    })
+                    .collect::<Result<Vec<_>>>()?
+                    .into_iter()
+                    .flatten()
+                    .filter(|r| !r.hidden && r.epoch >= watermark)
+                    .collect::<Vec<_>>()
+            };
+            let use_kernel = self.free_join.planned && scheduled.is_some();
+            let mut regs = None;
+            for (pivot, atom) in rule.query.iter().enumerate() {
+                let Call::Table(table) = atom.call else {
+                    continue;
+                };
+                let kernel = use_kernel
+                    .then(|| self.graph.program.kernels[rid][pivot].clone())
+                    .flatten()
+                    .filter(|k| {
+                        self.range_index.is_none()
+                            || !k.query.steps.iter().any(|s| {
+                                matches!(s.access(), crate::cell::Access::Expand)
+                                    && !self.graph.program.physical.ranges[rid][s.atom].is_empty()
+                            })
+                    });
+                let use_neighbors = kernel.is_some()
+                    && self.graph.program.neighbor_plans[rid]
+                        .as_ref()
+                        .is_some_and(|plan| plan.pivots.contains(&pivot));
+                #[cfg(feature = "sparse-cells")]
+                if let (Some(kernel), Some(seeds)) = (&kernel, &scheduled)
+                    && self.query_worker_batch(rid, &rule, kernel, seeds, &stage_covered,
+                        early_sieve, &query_facts, &mut found)? {
+                    continue;
+                }
+                let candidates = scheduled
+                    .as_ref()
+                    .into_iter()
+                    .flat_map(|seeds| {
+                        seeds
+                            .iter()
+                            .enumerate()
+                            .filter(move |(_, s)| s.atom() == pivot)
+                            .map(|(i, s)| (Some((i, s)), s.packet.row.as_ref()))
+                    })
+                    .chain(
+                        changed
+                            .iter()
+                            .filter(|r| r.table == table)
+                            .map(|r| (None, &**r)),
+                    );
+                for (supplied, row) in candidates {
+                    if stage_covered.contains(&(pivot, row.witness)) {
+                        continue;
+                    }
+                    if !early_sieve
+                        && !self
+                            .sieve
+                            .allow(rid, pivot, table, row.witness, &self.query_indexes)
+                    {
+                        continue;
+                    }
+                    if !shared_seeds && scheduled.is_none() {
+                        self.graph.stats.residual_candidates += 1;
+                        self.graph.stats.decoded_rows += 1;
+                    }
+                    if let (Some(kernel), Some((i, seed))) = (&kernel, supplied) {
+                        #[cfg(feature = "structural-depth")]
+                        if let Some(sol) =
+                            self.stage_spine
+                                .structural
+                                .try_entry(&self.graph, rid, pivot, row)?
+                        {
+                            let mut known = query_facts.clone();
+                            for (i, w) in sol.witnesses.into_iter().enumerate() {
+                                known.record(i, w);
+                            }
+                            known.mark(sol.depth);
+                            found.push(Binding {
+                                #[cfg(feature = "view-consumers")]
+                                view_source: None,
+                                direct: None,
+                                known,
+                                values: rule
+                                    .inputs
+                                    .iter()
+                                    .map(|i| (*i, sol.values[i].clone()))
+                                    .collect(),
+                                epoch: sol.epoch,
+                                parent: None,
+                                continuation: None,
+                                compiled: true,
+                            });
+                            continue;
+                        }
+                        let regs =
+                            regs.get_or_insert_with(|| execute_kernel::Frame::new(&rule, &self.graph.program.kernels[rid]));
+                        let domains = if early_join {
+                            entry_domains[i].as_slice()
+                        } else {
+                            &[]
+                        };
+                        if use_neighbors {
+                            let before = found.len();
+                            regs.start::<true>(
+                                self,
+                                rid,
+                                &rule,
+                                kernel,
+                                seed,
+                                domains,
+                                &query_facts,
+                                &mut found,
+                            )?;
+                            let stats = self.neighbor.stats(rid);
+                            stats.seeds += 1;
+                            stats.bindings += (found.len() - before) as u64;
+                        } else {
+                            regs.start::<false>(
+                                self,
+                                rid,
+                                &rule,
+                                kernel,
+                                seed,
+                                domains,
+                                &query_facts,
+                                &mut found,
+                            )?;
+                        }
+                        continue;
+                    }
+                    let mut env = if let Some((i, seed)) = supplied {
+                        let mut env = QueryEnv::shared(seed.clone(), query_facts.clone());
+                        if early_join {
+                            env.domains = std::mem::take(&mut entry_domains[i]);
+                        }
+                        env
+                    } else {
+                        QueryEnv::new(
+                            self.graph.program.templates[rule.template].sorts.len(),
+                            query_facts.clone(),
+                        )
+                    };
+                    let live = if scheduled.is_some() {
+                        true
+                    } else if shared_seeds {
+                        self.stage_spine.bind_seed(
+                            &self.graph,
+                            rid,
+                            pivot,
+                            row,
+                            env.values.owned_mut(),
+                        )
+                    } else {
+                        atom.args
+                            .iter()
+                            .zip(row.values.iter())
+                            .all(|(a, v)| bind(a, v, &mut env, &self.graph))
+                    };
+                    if live {
+                        (|| -> Result<()> {
+                            let mut remaining = (0..rule.query.len())
+                                .map(|i| i != pivot)
+                                .collect::<Vec<_>>();
+                            let mut epoch = row.epoch;
+                            env.record(pivot, Some(row.witness));
+                            if self.match_merge_program(rid, pivot, row, &mut env, &mut found)? {
+                                return Ok(());
+                            }
+                            let delta = Some((pivot, row.epoch, row.witness));
+                            {
+                                if let Some(order) = self
+                                    .graph
+                                    .program
+                                    .multi_stage
+                                    .entries
+                                    .get(&(rid, pivot))
+                                    .cloned()
+                                {
+                                    if !self.points(
+                                        rid,
+                                        &rule.query,
+                                        &order,
+                                        &mut env,
+                                        &mut remaining,
+                                        &mut epoch,
+                                        delta,
+                                        false,
+                                    )? {
+                                        return Ok(());
+                                    }
+                                }
+                            }
+
+                            let (live, mut epoch, origin) = self.continue_local(
+                                rid,
+                                pivot,
+                                row,
+                                &mut env,
+                                &mut remaining,
+                                epoch,
+                            )?;
+                            if !live {
+                                return Ok(());
+                            }
+                            // Prefer certified producer-local slots. Only unresolved
+                            // reads use conditional singleton projections of the current
+                            // public interface (including data-loader-origin nodes).
+                            {
+                                if let Some(order) = self
+                                    .graph
+                                    .program
+                                    .multi_stage
+                                    .entries
+                                    .get(&(rid, pivot))
+                                    .cloned()
+                                {
+                                    if !self.points(
+                                        rid,
+                                        &rule.query,
+                                        &order,
+                                        &mut env,
+                                        &mut remaining,
+                                        &mut epoch,
+                                        delta,
+                                        true,
+                                    )? {
+                                        return Ok(());
+                                    }
+                                }
+                            }
+                            let residual = remaining
+                                .iter()
+                                .enumerate()
+                                .any(|(i, p)| *p && matches!(rule.query[i].call, Call::Table(_)));
+                            let before = found.len();
+                            if !residual {
+                                if let Some(order) =
+                                    self.graph.program.multi_stage.finishes.get(rid).cloned()
+                                {
+                                    if !self.points(
+                                        rid,
+                                        &rule.query,
+                                        &order,
+                                        &mut env,
+                                        &mut remaining,
+                                        &mut epoch,
+                                        delta,
+                                        false,
+                                    )? {
+                                        return Ok(());
+                                    }
+                                }
+                            }
+                            if !remaining.iter().any(|v| *v) {
+                                found.push(Binding {
+                                    #[cfg(feature = "view-consumers")]
+                                    view_source: None,
+                                    #[cfg(feature = "iterative-bake")]
+                                    direct: None,
+                                    known: env.known.clone(),
+                                    values: { env.binding() },
+                                    epoch,
+                                    parent: None,
+                                    continuation: None,
+                                    compiled: true,
+                                });
+                            } else {
+                                self.solve(
+                                    &rule.query,
+                                    rid,
+                                    &mut remaining,
+                                    &mut env,
+                                    epoch,
+                                    &mut found,
+                                    delta,
+                                )?;
+                            }
+                            if origin.is_some() {
+                                for binding in &mut found[before..] {
+                                    binding.continuation = origin.map(|depth| (depth, residual));
+                                }
+                            }
+                            Ok(())
+                        })()?;
+                    }
+                }
+            }
+        } else {
+            self.solve(
+                &rule.query,
+                rid,
+                &mut vec![true; rule.query.len()],
+                &mut QueryEnv::new(
+                    self.graph.program.templates[rule.template].sorts.len(),
+                    query_facts.clone(),
+                ),
+                0,
+                &mut found,
+                None,
+            )?;
+        }
+        found.retain(|b| probe || !rule.seminaive || b.epoch >= self.watermarks[rid]);
+        #[cfg(feature = "sparse-cells")]
+        if self.stage_spine.deferred(rid) { return Ok(found); }
+        self.dedup_bindings(rid, found)
+    }
+    fn dedup_bindings(&mut self, rid: usize, mut found: Vec<Binding>) -> Result<Vec<Binding>> {
+        let rule = &self.graph.program.rules[rid];
+        let key_slots = rule.inputs.as_slice();
+        let n = found.len() as u64;
+        self.dedup_rows += n;
+        self.dedup_full_elements += n * rule.inputs.len() as u64;
+        self.dedup_elements += n * key_slots.len() as u64;
+        #[cfg(feature = "sparse-cells")]
+        if found
+            .iter()
+            .all(|b| b.values.len() == key_slots.len() && b.values.keys().eq(key_slots))
+        {
+            found.sort_by(|a, b| a.values.cmp(&b.values));
+            let before = found.len();
+            found.dedup_by(|a, b| a.values == b.values);
+            self.dedup_duplicates += (before - found.len()) as u64;
+            return Ok(found);
+        }
+        if found
+            .iter()
+            .any(|b| key_slots.iter().any(|s| !b.values.contains_key(s)))
+        {
+            return Err("incomplete binding".into());
+        }
+        let compare = |a: &Binding, b: &Binding| {
+            key_slots
+                .iter()
+                .map(|s| &a.values[s])
+                .cmp(key_slots.iter().map(|s| &b.values[s]))
+        };
+        found.sort_by(compare);
+        found.dedup_by(|later, first| {
+            if compare(first, later).is_ne() {
+                return false;
+            }
+            true
+        });
+        self.dedup_duplicates += n - found.len() as u64;
+        Ok(found)
+    }
+    fn apply(
+        &mut self,
+        rid: usize,
+        b: Binding,
+        #[cfg(feature = "structural-depth")] evidence: Option<crate::depth_runtime::Evidence>,
+    ) -> Result<()> {
+        #[cfg(feature="slot-transfer-audit")]
+        let before=self.allocation_audit.as_ref().map(|_|(self.graph.stats.cells_created,self.graph.stats.logical_facts_created));
+        if self.graph.needs_ownership_entry(rid) {
+            let anchors=self.graph.program.cell_ownership.entries[rid].iter().map(|&a|b.known.receipt(a)).collect::<smallvec::SmallVec<[_;4]>>();
+            self.graph.begin_owner_entry(rid,&anchors);
+        }
+        #[cfg(feature = "cell-token-replay")]
+        if let Some(history) = &mut self.token_history { history.begin_rhs(&self.graph,rid,&b)?; }
+        #[cfg(feature = "cell-token-ept")]
+        if let Some(e)=&mut self.graph.token_ept {e.begin(self.token_history.as_ref().and_then(|h|h.current));}
+        let result=self.apply_owned(rid,b,#[cfg(feature="structural-depth")] evidence);
+        #[cfg(feature = "cell-token-ept")]
+        if let Some(e)=&mut self.graph.token_ept {e.end();}
+        self.graph.end_owner_entry();
+        #[cfg(feature = "cell-token-replay")]
+        if result.is_ok() && let Some(history)=&mut self.token_history {
+            history.finish_rhs(rid,self.graph.token_merge.as_mut().expect("active output capture"))?;
+        }
+        #[cfg(feature="slot-transfer-audit")]
+        if let (Some(rows),Some((cells,facts)))=(&mut self.allocation_audit,before) {
+            rows.push([self.graph.epoch,rid as u64,self.graph.stats.cells_created-cells,self.graph.stats.logical_facts_created-facts]);
+        }
+        result
+    }
+    fn apply_owned(
+        &mut self,
+        rid: usize,
+        b: Binding,
+        #[cfg(feature = "structural-depth")] evidence: Option<crate::depth_runtime::Evidence>,
+    ) -> Result<()> {
+        #[cfg(feature = "iterative-bake")]
+        let mut b = b;
+        #[cfg(feature = "slot-transfer-audit")]
+        crate::transfer_audit::rhs(rid);
+        #[cfg(feature="late-merge-ports")]
+        crate::late_merge_ports::begin_rhs(rid,self.graph.epoch,&b.values,&self.graph.program.rules[rid].inputs);
+        let stage_cursor = self.stage_spine.begin_step(
+            &self.graph.program,
+            rid,
+            &b.values,
+            &self.current_stage,
+            self.graph.epoch,
+            #[cfg(feature = "iterative-bake")]
+            b.direct,
+        );
+        #[cfg(feature = "rhs-work-audit")]
+        self.ledger.resumed(matches!(
+            &stage_cursor,
+            Some(crate::stage_spine::Started::Live(_))
+        ))?;
+        let stage_counts = stage_cursor.as_ref().map(|_| {
+            (
+                self.graph.stats.constructor_requests,
+                self.graph.stats.function_updates,
+                self.graph.stats.union_requests,
+            )
+        });
+        let template = self.graph.program.rules[rid].template;
+        let origin = b.continuation;
+        // Every admitted continuation counts once, including Cells that finish
+        // without a physical RHS frame. Only surviving frames need recipe_depth.
+        if let Some((depth, residual)) = origin {
+            if residual { self.continuation_stats.residual_bindings += 1; }
+            else { self.continuation_stats.complete_bindings += 1; }
+            self.continuation_stats.max_depth = self.continuation_stats.max_depth.max(depth);
+        }
+        if b.compiled {
+            self.continuation_stats.compiled_bindings += 1;
+        }
+        let facts = self.graph.stats.logical_facts_created;
+        let updates = self.graph.stats.function_updates;
+        #[cfg(feature = "structural-depth")]
+        let full_effects = self.stage_spine.structural.capture_rule(rid);
+        #[cfg(not(feature = "structural-depth"))]
+        let full_effects = false;
+
+        #[cfg(feature = "cell-token-replay")]
+        let full_effects = full_effects || self.token_history.is_some();
+        if origin.is_none()
+            && let Some(write) = self.graph.program.writes[rid].clone()
+        {
+            #[cfg(feature = "structural-depth")]
+            if let Some(ev) = &evidence {
+                self.stage_spine.structural.retained(b.known.depth());
+                self.stage_spine.structural.evaluate(
+                    &self.graph,
+                    rid,
+                    &b.values,
+                    &b.known,
+                    ev,
+                    matches!(&stage_cursor, Some(crate::stage_spine::Started::Live(_))),
+                    &[],
+                )?;
+            }
+            let keep_key = stage_cursor.is_some() && self.stage_spine.write_needs_key(
+                write.table,
+                #[cfg(feature = "sparse-cells")]
+                self.graph.has_visibility_changes(write.table),
+            );
+            let (cell, index, mut key, changed) = self
+                .graph
+                .apply_write(template, b.values, b.parent, &write, keep_key)?;
+            if let Some(observer) = self.result_observer.as_mut() {
+                observer.capture(self.steps.len()+1, rid, true, &self.graph,
+                    |slot| self.graph.slot(cell, slot));
+            }
+            let receipts = crate::cell::SingleEffect(write.op, Dependency::Function(index));
+            #[cfg(feature = "cell-token-replay")]
+            if let Some(history)=&mut self.token_history { history.output(&self.graph,rid,&b.known,&receipts,write.op+1); }
+            #[cfg(feature = "structural-depth")]
+            if self.stage_spine.structural.capture_rule(rid) {
+                self.stage_spine
+                    .structural
+                    .capture(&self.graph, rid, &b.known, &receipts);
+            }
+            if let Some(step) = stage_cursor {
+                self.stage_spine.effects(0, u64::from(changed), 0);
+                #[cfg(feature = "sparse-cells")]
+                let step = if !changed && self.completion.is_none() {
+                    let Some(step) = self.stage_spine.complete_absorbed_root(&self.graph, rid, cell,
+                        step, &write, index, &mut self.entry_schedule)? else { return Ok(()) };
+                    step
+                } else { step };
+                self.stage_spine.complete(
+                    &self.graph,
+                    rid,
+                    cell,
+                    step,
+                    |i| b.known.receipt(i),
+                    receipts,
+                    |_| key.take().ok_or("missing single-write boundary key".into()),
+                )?;
+            }
+            return Ok(());
+        }
+        #[cfg(feature = "sparse-cells")]
+        if !full_effects && let Some(step)=stage_cursor.as_ref()
+            && let Some(results)=self.stage_spine.prepare_direct_completion(&self.graph,rid,step) {
+            let cell=self.graph.reserve_completed_cell()?;
+            if let Some(observer) = self.result_observer.as_mut() {
+                observer.capture(self.steps.len()+1, rid, true, &self.graph,
+                    |_| Err("direct completion result capture unsupported".into()));
+            }
+            return self.stage_spine.complete_direct(&self.graph,rid,cell,stage_cursor.unwrap(),results,
+                |i| b.known.receipt(i));
+        }
+        #[cfg(feature = "iterative-bake")]
+        let available = stage_cursor
+            .as_ref()
+            .filter(|_| true)
+            .map(|s| s.result_inputs(&self.graph.program.iterative, &mut self.stage_spine.stats))
+            .unwrap_or_default();
+        #[cfg(feature = "structural-depth")]
+        let (ports, proven, closed) = if let Some(ev) = &evidence {
+            self.stage_spine.structural.retained(b.known.depth());
+            self.stage_spine.structural.evaluate(
+                &self.graph,
+                rid,
+                &b.values,
+                &b.known,
+                ev,
+                matches!(&stage_cursor, Some(crate::stage_spine::Started::Live(_))),
+                &available,
+            )?
+        } else {
+            Default::default()
+        };
+        use crate::graph::cell_prefix::{Start, SourcePrefix};
+        #[cfg(feature = "iterative-bake")]
+        let mut resumed = None;
+        #[cfg(feature = "iterative-bake")]
+        let mut failed_input = None;
+        #[cfg(feature = "iterative-bake")]
+        {
+            let matched = self.graph.program.rules[rid].completion == crate::cell::Completion::Matched;
+            let iterative_closed = !matched && !available.is_empty() && stage_cursor.as_ref()
+                .is_some_and(|s| s.closed(&self.graph.program.iterative));
+            #[cfg(feature = "structural-depth")]
+            let structural_closed = if !matched && !iterative_closed && self.stage_spine.structural.execute
+                && origin.is_none() { closed } else { None };
+            let selected = if matched { Some(&[][..]) }
+                else if iterative_closed { Some(available.as_slice()) } else { None };
+            #[cfg(feature = "structural-depth")]
+            let selected = selected.or_else(|| structural_closed.map(|_| ports.as_slice()));
+            if let Some(selected) = selected {
+                let mut receipts = self.stage_spine.begin_effects(&self.graph, rid, full_effects, !matched, stage_cursor.as_ref(), &b.known);
+                let (start, unions) = self.graph.start_completion(rid, &mut b.values, b.parent, selected, &mut receipts)?;
+                match start {
+                    Start::Complete { cell, frame } => {
+            #[cfg(feature = "cell-token-replay")]
+            if let Some(history)=&mut self.token_history { history.output(&self.graph,rid,&b.known,&receipts,self.graph.program.templates[template].ops.len()); }
+                        if let Some(observer) = self.result_observer.as_mut() {
+                            observer.capture(self.steps.len()+1, rid, true, &self.graph,
+                                |slot| self.graph.argument_in(cell, &frame, Some(&b.values), &crate::program::Arg::Slot(slot)));
+                        }
+                        if matched { self.graph.stats.matched_cells_completed += 1; }
+                        else { self.graph.stats.handoff_closed += 1; }
+                        #[cfg(feature = "structural-depth")]
+                        {
+                            if let Some(d) = structural_closed {
+                                #[cfg(feature = "rhs-work-audit")]
+                                if !matches!(&stage_cursor, Some(crate::stage_spine::Started::Live(_))) {
+                                    self.ledger.closed(&self.graph, rid, &b.values);
+                                }
+                                self.stage_spine.structural.closed(d,
+                                    matches!(&stage_cursor, Some(crate::stage_spine::Started::Live(_))));
+                                for &(_, d) in &proven { self.stage_spine.structural.accepted(d as usize); }
+                            }
+                            self.stage_spine.structural.capture(&self.graph, rid, &b.known, &receipts);
+                        }
+                        if let Some(cursor) = stage_cursor {
+                            self.stage_spine.effects(0, 0, unions);
+                            self.stage_spine.complete(&self.graph, rid, cell, cursor,
+                                |i| b.known.receipt(i), receipts,
+                                |args| self.graph.frame_arguments(cell, &frame, Some(&b.values), args))?;
+                        } else { self.stage_spine.finish_effects(receipts, false); }
+                        return Ok(());
+                    }
+                    Start::Resume { cell, next_op } => {
+                        failed_input = selected.iter().find(|input| input.op == next_op).copied();
+                        if iterative_closed { self.graph.stats.handoff_closed_fallback += 1; }
+                        #[cfg(feature = "structural-depth")]
+                        if self.stage_spine.structural.execute && origin.is_none() {
+                            for &(op, d) in &proven {
+                                if op < next_op && !self.graph.program.known_results.static_skip[rid][op] {
+                                    self.stage_spine.structural.accepted(d as usize);
+                                }
+                            }
+                        }
+                        resumed = Some((Start::Resume { cell, next_op }, receipts));
+                    }
+                }
+            }
+        }
+        #[cfg(feature = "structural-depth")]
+        let available = {
+            let mut merged = available;
+            if self.stage_spine.structural.execute && origin.is_none() {
+                for input in ports
+                    .into_iter()
+                    .filter(|x| proven.iter().any(|(op, _)| *op == x.op))
+                {
+                    if let Some(old) = merged.iter_mut().find(|x| x.op == input.op) {
+                        *old = input
+                    } else {
+                        merged.push(input);
+                    }
+                }
+                if !proven.is_empty() {
+                    merged.sort_by_key(|x| x.op);
+                }
+            }
+            merged
+        };
+        let static_skip = {
+            self.graph
+                .program
+                .known_results
+                .static_skip
+                .get(rid)
+                .cloned()
+        };
+        let aliases = static_skip.as_deref().map(Vec::as_slice).filter(|_| true);
+        #[cfg(feature = "iterative-bake")]
+        let (mut effect_receipts, resume_start) = match resumed {
+            Some((start, receipts)) => (receipts, Some(start)),
+            None => (self.stage_spine.begin_effects(&self.graph, rid, full_effects, false, stage_cursor.as_ref(), &b.known), None),
+        };
+        #[cfg(not(feature = "iterative-bake"))]
+        let (mut effect_receipts, resume_start) =
+            (self.stage_spine.begin_effects(&self.graph, rid, full_effects, false, stage_cursor.as_ref(), &b.known), None::<Start>);
+        #[cfg(feature = "rhs-locals")]
+        let local = if resume_start.is_none() && self.local_width > 0
+            && self.local_selection.as_ref().is_none_or(|s| s[rid])
+            && origin.is_none()
+            && !matches!(&stage_cursor, Some(crate::stage_spine::Started::Live(_)))
+        {
+            self.graph.program.local_rhs[rid]
+                .as_ref()
+                .filter(|p| p.steps.len() <= self.local_width)
+                .cloned()
+        } else {
+            None
+        };
+        #[cfg(all(feature = "rhs-work-audit", feature = "rhs-locals"))]
+        let inspect_births = (local.clone(), stage_cursor.is_some());
+        // Selection supplies only Cell positions and accounting. Admitted
+        // prefixes share first-miss promotion and the same completion handling.
+        let ordinary = |me: &mut Self, values: crate::slots::Slots,
+                        receipts: &mut crate::cell::Effects| -> Result<Start> {
+            if me.graph.program.rules[rid].completion == crate::cell::Completion::Constructors
+                && stage_cursor.is_none() && origin.is_none()
+            {
+                let width = me.graph.program.templates[template].ops.len();
+                me.graph.start_cell(template, values, b.parent, receipts, SourcePrefix::new(width, aliases))
+            } else {
+                #[cfg(feature = "sparse-cells")]
+                let cell = me.graph.begin_transient(template, values, b.parent)?;
+                #[cfg(not(feature = "sparse-cells"))]
+                let cell = me.graph.linked_slots(template, values, b.parent)?;
+                Ok(Start::Resume { cell, next_op: 0 })
+            }
+        };
+        #[cfg(feature = "rhs-locals")]
+        let start = if let Some(start) = resume_start { start } else if let Some(block) = local {
+            self.graph.start_cell(template, b.values, b.parent, &mut effect_receipts,
+                crate::graph::cell_prefix::LocalPrefix::new(&block, &mut self.local_counts))?
+        } else {
+            ordinary(self, b.values, &mut effect_receipts)?
+        };
+        #[cfg(not(feature = "rhs-locals"))]
+        let start = if let Some(start) = resume_start { start } else {
+            ordinary(self, b.values, &mut effect_receipts)?
+        };
+        let (cell, first_op) = match start {
+            Start::Resume { cell, next_op } => (cell, next_op),
+            Start::Complete { cell, frame } => {
+                #[cfg(feature = "cell-token-replay")]
+                if let Some(history)=&mut self.token_history { history.output(&self.graph,rid,&b.known,&effect_receipts,self.graph.program.templates[template].ops.len()); }
+                if let Some(observer) = self.result_observer.as_mut() {
+                    observer.capture(self.steps.len()+1, rid, true, &self.graph,
+                        |slot| self.graph.argument_in(cell, &frame, None, &crate::program::Arg::Slot(slot)));
+                }
+                #[cfg(feature = "structural-depth")]
+                self.stage_spine.structural.capture(&self.graph, rid, &b.known, &effect_receipts);
+                if let Some(cursor) = stage_cursor {
+                    let (c, f, u) = stage_counts.unwrap();
+                    self.stage_spine.effects(
+                        self.graph.stats.constructor_requests - c,
+                        self.graph.stats.function_updates - f,
+                        self.graph.stats.union_requests - u,
+                    );
+                    let g = &self.graph;
+                    self.stage_spine.complete(g, rid, cell, cursor, |i| b.known.receipt(i),
+                        effect_receipts, |args| g.frame_arguments(cell, &frame, None, args))?;
+                } else { self.stage_spine.finish_effects(effect_receipts, false); }
+                return Ok(());
+            }
+        };
+
+        if let Some((depth, _)) = origin {
+            self.graph.rhs_frame_mut(cell).unwrap().recipe_depth = depth;
+        }
+        let ops = self.graph.program.templates[template].ops.clone();
+        let mut completed = true;
+        let mut completed_prefix = first_op;
+        #[cfg(feature = "iterative-bake")]
+        let mut transfers = &available[available.partition_point(|input| input.op < first_op)..];
+        #[cfg(feature = "iterative-bake")]
+        if let Some((input, tail)) = transfers.split_first()
+            && failed_input.as_ref() == Some(input)
+        {
+            // The same failed receipt was already checked before promotion.
+            // A different structural proposal at this op still gets its check.
+            transfers = tail;
+        }
+        for (i, op) in ops.iter().enumerate().skip(first_op) {
+            if self.graph.known_stats.elide_static(aliases, i) {
+                completed_prefix = i + 1;
+                continue;
+            }
+
+            #[cfg(feature = "iterative-bake")]
+            if let Some((input, tail)) = transfers.split_first().filter(|(r, _)| r.op == i) {
+                transfers = tail;
+                if crate::cell::apply_handoff(&mut self.graph, cell, &mut effect_receipts, op, input)? {
+                    #[cfg(feature = "structural-depth")]
+                    if self.stage_spine.structural.execute
+                        && origin.is_none()
+                        && let Some((_, d)) = proven.iter().find(|(op, _)| *op == i)
+                    {
+                        self.stage_spine.structural.accepted(*d as usize);
+                    }
+                    completed_prefix = i + 1;
+                    continue;
+                }
+            }
+            #[cfg(feature = "view-consumers")]
+            let source = b.view_source;
+            #[cfg(not(feature = "view-consumers"))]
+            let source = None;
+            if !(crate::cell::RhsFrame { cell, receipts: &mut effect_receipts })
+                .execute(&mut self.graph, i, op, source)
+                .map_err(|error| format!("{error} (Run {}, rule {rid}, op {i}, {})",
+                    self.graph.epoch, self.graph.program.templates[template].name))?
+            {
+                completed_prefix = i + 1;
+                completed = false;
+                break;
+            }
+            completed_prefix = i + 1;
+        }
+        if origin.is_some() {
+            self.continuation_stats.published_facts +=
+                self.graph.stats.logical_facts_created - facts;
+            self.continuation_stats.function_updates += self.graph.stats.function_updates - updates;
+        }
+        let state = self.graph.rhs_frame_mut(cell).unwrap();
+        state.completed = completed;
+        state.completed_prefix = completed_prefix;
+        if let Some((c, f, u)) = stage_counts {
+            self.stage_spine.effects(
+                self.graph.stats.constructor_requests - c,
+                self.graph.stats.function_updates - f,
+                self.graph.stats.union_requests - u,
+            );
+        }
+        #[cfg(feature = "structural-depth")]
+        if completed {
+            self.stage_spine.structural.capture(
+                &self.graph,
+                rid,
+                &b.known,
+                &effect_receipts,
+            );
+        }
+        #[cfg(feature = "cell-token-replay")]
+        if let Some(history)=&mut self.token_history { history.output(&self.graph,rid,&b.known,&effect_receipts,completed_prefix); }
+        if completed && let Some(cursor) = stage_cursor {
+            self.stage_spine.complete(
+                &self.graph,
+                rid,
+                cell,
+                cursor,
+                |i| b.known.receipt(i),
+                effect_receipts,
+                |args| self.graph.arguments(cell, args),
+            )?;
+        } else if !completed {
+            self.stage_spine.abort_effects(effect_receipts);
+        } else {
+            self.stage_spine.finish_effects(effect_receipts, false);
+        }
+        #[cfg(all(feature = "rhs-work-audit", feature = "rhs-locals"))]
+        if let (Some(block), root) = inspect_births {
+            for &op in &block.intermediate_ops {
+                if self
+                    .graph
+                    .rhs_frame(cell)
+                    .unwrap()
+                    .facts
+                    .contains_key(&(op as u32))
+                {
+                    let f = FactRef {
+                        cell,
+                        op: op as u32,
+                    };
+                    let table = self.graph.live_table(Dependency::Fact(f)).unwrap();
+                    self.graph.rhs_births.insert(
+                        f,
+                        rid,
+                        table,
+                        root,
+                        root && self.stage_spine.anchor_at(rid, op),
+                    );
+                }
+            }
+        }
+        if let Some(observer) = self.result_observer.as_mut() {
+            observer.capture(self.steps.len()+1, rid, completed, &self.graph,
+                |slot| self.graph.slot(cell, slot));
+        }
+        self.graph.release_empty(cell);
+        Ok(())
+    }
+    fn probe(&mut self, set: &str) -> Result<bool> {
+        self.wait_for_ruleset(set)?;
+        let rules = self
+            .graph
+            .program
+            .sets
+            .get(set)
+            .ok_or("unknown probe ruleset")?
+            .clone();
+        for r in rules {
+            if !self.matches(r, true)?.is_empty() {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+    fn run(&mut self, set: &str, path: Rc<[usize]>, iterations: Rc<[u64]>) -> Result<bool> {
+        let start = Instant::now();
+        let mut scope_wait_seconds = if self.completion.is_some() {
+            self.wait_for_ruleset(set)?;
+            start.elapsed().as_secs_f64()
+        } else { 0.0 };
+        if self.current_stage != set {
+            self.current_stage.clear();
+            self.current_stage.push_str(set);
+        }
+        #[cfg(feature = "iterative-bake")]
+        {
+            self.stage_spine.training.run = self.steps.len() + 1;
+        }
+        #[cfg(feature = "cell-token-replay")]
+        if let Some(history)=&mut self.token_history { history.advance(&self.graph); }
+        if self.completion.is_none() { self.graph.receipt_forwards.clear(); }
+        self.graph.epoch = self.graph.epoch.checked_add(1).ok_or("epoch exhausted")?;
+        self.graph.changed = false;
+        #[cfg(feature = "family-survey")]
+        self.survey.start(self.graph.epoch, set);
+        #[cfg(feature = "family-overlap")]
+        self.overlap.start(self.graph.epoch, set);
+        if self.progress {
+            eprintln!("[cell-cpu] Run {}: {set}", self.steps.len() + 1);
+        }
+        #[cfg(feature="action-units")]
+        if let Some(units)=&mut self.stage_spine.units{units.begin(&self.graph,set,&self.watermarks,self.graph.epoch)?;}
+        let (set_id, rules) = if let Some(sets) = &self.ready_sets {
+            let (id,rules) = sets.select(set)?;
+            (Some(id),rules)
+        } else {
+            (None,self.graph.program.sets.get(set).ok_or_else(||format!("unknown ruleset {set}"))?.clone())
+        };
+        #[cfg(feature = "cell-token-replay")]
+        if let Some(h) = &mut self.token_history && h.observing() {
+            let scheduled: Vec<_> = rules.iter().map(|&rid| {
+                let wm = self.ready_sets.as_ref().map_or(self.watermarks[rid], |s| self.watermarks[rid].max(s.watermark(rid)));
+                (rid, wm)
+            }).collect();
+            let check_dirty = !cfg!(any(feature="family-survey", feature="family-overlap")) && !self.profile_queries;
+            h.observe(&self.graph, self.steps.len()+1, &scheduled, &self.dirty, check_dirty, false)?;
+        }
+        #[cfg(feature = "sparse-cells")]
+        if rules.is_empty() && !self.audit && !cfg!(feature="projection-semijoin")
+            && let Some(id) = set_id
+            && self.graph.settled() && self.stage_spine.settled()
+            && self.entry_schedule.settled(&self.graph) && self.query_indexes.changes.is_empty() {
+            // No dirty reader and no producer, repair or index work at this
+            // source occurrence. Commit the empty audit and its real watermark.
+            self.ready_sets.as_mut().unwrap().finish(id,self.graph.epoch);
+            #[cfg(feature = "slot-transfer-audit")]
+            {
+                crate::transfer_audit::record_run(std::iter::empty::<(&usize,&crate::slots::Slots)>())?;
+                crate::transfer_audit::begin_writes();
+                crate::transfer_audit::repaired();
+                crate::transfer_audit::end_writes();
+                #[cfg(feature = "cell-token-ept")]
+                if let Some(mut e)=self.graph.token_ept.take() {e.boundary(&self.graph)?; self.graph.token_ept=Some(e);}
+            }
+            self.graph.stats.idle_scheduled_runs += 1;
+            let elapsed = start.elapsed().as_secs_f64();
+            self.steps.push(schedule::RunStep {
+                ordinal:self.steps.len()+1, ruleset:set.into(), path, iterations,
+                epoch:self.graph.epoch, logical_matches:0,local_bindings:0,executed_bindings:0,
+                changed:false, live_cells:self.graph.cells.len(),elapsed_seconds:elapsed,
+                phases:schedule::Phases{search:elapsed,rhs:0.0,repair:0.0,delivery_gc:0.0,query_update:0.0},
+                json:Default::default(),
+            });
+            return Ok(false);
+        }
+        #[cfg(feature = "sparse-cells")]
+        let mut work = std::mem::take(&mut self.work_scratch);
+        #[cfg(not(feature = "sparse-cells"))]
+        let mut work = vec![];
+        // Every LHS is read before any effect is made visible. Prepared successor
+        // recipes therefore cannot leak into this finite Run's matching snapshot.
+        #[cfg(feature = "sparse-cells")]
+        let binding_generation = self.graph.stats.unions;
+        #[cfg(feature = "family-replay")]
+        let run_start = self.survey.samples.len();
+        #[cfg(feature = "structural-depth")]
+        let marks = self
+            .stage_spine
+            .structural
+            .measure_bindings()
+            .then(|| self.watermarks.clone());
+        #[cfg(all(feature = "gpu-bindings", target_os = "macos"))]
+        if let Some(gpu) = &mut self.gpu_bindings && gpu.batch {
+            let jobs = rules.iter().copied().filter(|&rid| {
+                gpu.accepts(rid)
+                    && (self.dirty[rid] || !self.graph.program.rules[rid].seminaive)
+                    && (gpu.owns_keyed_entries() || !self.stage_spine.active_for_rule(rid))
+                    && self.required_tables[rid].iter().all(|&t| self.graph.witness_count(t) > 0)
+            }).map(|rid| {
+                let watermark = self.ready_sets.as_ref().map_or(self.watermarks[rid], |sets| {
+                    self.watermarks[rid].max(sets.watermark(rid))
+                });
+                (rid, watermark, if gpu.owns_keyed_entries() {
+                    QueryFacts::Ports(vec![None; 2])
+                } else {
+                    self.stage_spine.alias_query_facts(&self.graph, rid)
+                })
+            }).collect();
+            gpu.prepare_run(&self.graph, jobs)?;
+        }
+        let mut count = 0;
+        #[cfg(feature = "cell-absorption")]
+        let mut absorbed_matches = 0;
+        for rid in rules {
+            #[cfg(feature="cell-token-replay")]
+            let census_keys=if self.anchor_census.as_ref().is_some_and(|c| !c.partition) {
+                self.census_anchors(rid,None)?
+            } else {None};
+            // Only semi-naive rules clear their dirty flag. An untriggered
+            // source occurrence still advances its own watermark.
+            #[cfg(not(any(feature = "family-survey", feature = "family-overlap")))]
+            if !self.dirty[rid] && !self.profile_queries {
+                #[cfg(feature = "cell-token-replay")]
+                if let Some(history) = &mut self.token_history {
+                    history.reject_untriggered(self.steps.len()+1, rid);
+                }
+                if let Some(sets) = &mut self.ready_sets { sets.clean(rid); }
+                self.watermarks[rid] = self.graph.epoch;
+                continue;
+            }
+            let clock = self.profile_queries.then(Instant::now);
+            let candidates = self.graph.stats.residual_candidates;
+            if self.progress && self.profile_queries {
+                eprintln!("[cell-cpu] query {rid}");
+            }
+            #[cfg(feature = "family-overlap")]
+            crate::family_overlap::begin_reads(rid, self.watermarks[rid]);
+            #[cfg(feature = "family-survey")]
+            let sample = (
+                self.dirty[rid] || !self.graph.program.rules[rid].seminaive,
+                Instant::now(),
+            );
+            if let Some(sets) = &self.ready_sets {
+                self.watermarks[rid] = self.watermarks[rid].max(sets.watermark(rid));
+            }
+            #[cfg(feature = "slot-transfer-audit")]
+            crate::transfer_audit::observation::watermark(rid, self.watermarks[rid]);
+            #[cfg(not(feature="late-merge-ports"))]
+            let bindings = self.matches(rid, false)?;
+            #[cfg(feature="late-merge-ports")]
+            let bindings={
+                let facts=self.stage_spine.alias_query_facts(&self.graph,rid);
+                let (only,mut issued)=crate::late_merge_ports::verify(&self.graph,rid,self.watermarks[rid],&facts)?;
+                if only{
+                    self.pending[rid].clear();self.dirty[rid]=false;self.dedup_bindings(rid,issued)?
+                }else if issued.is_empty(){self.matches(rid,false)?}
+                else{
+                    let mut ordinary=self.matches(rid,false)?;
+                    crate::late_merge_ports::replace_overlaps(rid,&mut issued,&mut ordinary,&self.graph.program.rules[rid].inputs);
+                    issued.extend(ordinary);self.dedup_bindings(rid,issued)?
+                }
+            };
+            #[cfg(feature="cell-token-replay")]
+            if let Some(expected)=census_keys {
+                let inputs=&self.graph.program.rules[rid].inputs;
+                let actual=bindings.iter().map(|b|b.input_values(inputs).cloned().collect::<Vec<_>>()).collect::<BTreeSet<_>>();
+                if actual!=expected {
+                    return Err(format!("anchor census differs on Run {} rule {rid}: {} missing, {} extra",
+                        self.steps.len()+1, actual.difference(&expected).count(), expected.difference(&actual).count()).into());
+                }
+            }
+            #[cfg(feature = "family-survey")]
+            self.survey.rule(
+                self.graph.epoch,
+                self.watermarks[rid],
+                rid,
+                sample.0,
+                sample.1.elapsed().as_nanos() as u64,
+                bindings.len(),
+                self.graph.stats.residual_candidates - candidates,
+                self.stage_spine.active_for_rule(rid),
+                bindings
+                    .iter()
+                    .any(|b| b.parent.is_some() || b.continuation.is_some()),
+            );
+            #[cfg(feature = "family-overlap")]
+            crate::family_overlap::end_reads();
+            if let Some(clock) = clock {
+                self.query_profile[rid].0 += 1;
+                self.query_profile[rid].3 += bindings.len() as u64;
+                self.query_profile[rid].1 += clock.elapsed().as_secs_f64();
+                self.query_profile[rid].2 += self.graph.stats.residual_candidates - candidates;
+            }
+            self.watermarks[rid] = self.graph.epoch;
+            if !self.dirty[rid] && let Some(sets) = &mut self.ready_sets { sets.clean(rid); }
+            let deferred = {
+                #[cfg(feature = "sparse-cells")]
+                { self.stage_spine.deferred(rid) }
+                #[cfg(not(feature = "sparse-cells"))]
+                { false }
+            };
+            #[cfg(feature = "cell-absorption")]
+            let absorbed = {
+                let pending = self.neighbor.pending_absorbed(rid);
+                absorbed_matches += pending;
+                pending != 0
+            };
+            #[cfg(not(feature = "cell-absorption"))]
+            let absorbed = false;
+            if !bindings.is_empty() || deferred || absorbed {
+                count += bindings.len();
+                work.push((rid, bindings));
+            }
+        }
+        if let (Some(id),Some(sets)) = (set_id,&mut self.ready_sets) {
+            sets.finish(id,self.graph.epoch);
+        }
+        #[cfg(feature = "sparse-cells")]
+        if let Some(workers) = &mut self.query_workers {
+            workers.finish_run(&mut self.graph, &mut self.stage_spine)?;
+            let (mut order_comparisons, mut binding_moves) = (0, 0);
+            for (rid, residual) in &mut work {
+                if let Some((complete, answers)) = self.stage_spine.finish_worker_rule(*rid, &self.graph.program.rules[*rid].inputs, &mut order_comparisons) {
+                    binding_moves += residual.len() as u64;
+                    let previous_answers = residual.len();
+                    let mut merged = answers;
+                    merged.append(residual);
+                    *residual = if complete { merged } else { self.dedup_bindings(*rid, merged)? };
+                    if self.profile_queries {
+                        self.query_profile[*rid].3 = self.query_profile[*rid].3 - previous_answers as u64 + residual.len() as u64;
+                    }
+                }
+            }
+            self.query_workers.as_mut().unwrap().record_completion(order_comparisons, binding_moves);
+            count = work.iter().map(|(_, b)| b.len()).sum();
+            work.retain(|(rid, b)| !b.is_empty() || {
+                #[cfg(feature = "cell-absorption")]
+                { self.neighbor.pending_absorbed(*rid) != 0 }
+                #[cfg(not(feature = "cell-absorption"))]
+                { let _ = rid; false }
+            });
+        }
+        let patch = StagePatch { groups: work, len: count };
+        if self.completion.is_some() {
+            let wait = Instant::now();
+            self.wait_for_matched(&patch)?;
+            scope_wait_seconds += wait.elapsed().as_secs_f64();
+        }
+        #[cfg(feature = "structural-depth")]
+        let mut evidence = if let Some(marks) = marks {
+            Some(
+                patch.iter()
+                    .map(|(r, b)| {
+                        self.stage_spine.structural.prepare(
+                            &self.graph,
+                            *r,
+                            &b.known,
+                            &b.values,
+                            marks[*r],
+                        )
+                    })
+                    .collect::<Result<Vec<_>>>()?
+                    .into_iter(),
+            )
+        } else {
+            None
+        };
+        #[cfg(feature = "slot-transfer-audit")]
+        crate::transfer_audit::record_run(patch.iter().map(|(rid, b)| (rid, &b.values)))?;
+        #[cfg(feature = "slot-transfer-audit")]
+        crate::transfer_audit::observation::matched(self.graph.epoch, patch.iter());
+        #[cfg(feature = "cell-token-replay")]
+        if let Some(history)=&mut self.token_history && history.is_teacher() {
+            for (rid,b) in patch.iter() { history.capture_binding(&self.graph,self.steps.len()+1,*rid,b)?; }
+        }
+        let matches = patch.len;
+        #[cfg(feature = "cell-absorption")]
+        let matches = matches + absorbed_matches;
+        let search_end = Instant::now();
+        let search_seconds = search_end.duration_since(start).as_secs_f64() - scope_wait_seconds;
+        #[cfg(feature = "family-replay")]
+        self.replay
+            .run(&self.graph, set, &patch, &self.survey.samples[run_start..])?;
+        if let Some(observer) = self.binding_observer.as_mut() {
+            let ordinal = self.steps.len() + 1;
+            for (index, (rid, binding)) in patch.iter().enumerate() {
+                if observer.rules.get(*rid).copied().unwrap_or(false) {
+                    (observer.observe)(ordinal, index, *rid, &binding.values, &self.graph);
+                }
+            }
+        }
+        if self.audit {
+            self.binding_audit.push(json!({"ruleset":set,"bindings":patch.iter().map(|(rid,b)|{let template=&self.graph.program.templates[self.graph.program.rules[*rid].template];json!({"rule":rid,"values":b.values.iter().map(|(i,v)|json!({"slot":i,"value":crate::value::exported(v,&template.sorts[*i])})).collect::<Vec<_>>()})}).collect::<Vec<_>>()}));
+        }
+        let phase = if self.audit || cfg!(feature = "family-replay") {
+            Instant::now()
+        } else { search_end };
+        #[cfg(feature = "slot-transfer-audit")]
+        crate::transfer_audit::begin_writes();
+        let executed = patch.len;
+        let independent_rhs = self.completion.is_some() && self.graph.pending_completion_tasks() > 0;
+        let committed_before = (self.graph.stats.logical_facts_created, self.graph.stats.function_updates);
+        if let Some(state) = &mut self.completion && independent_rhs {
+            state.stats.runs_with_unrelated_pending += 1;
+            state.stats.executed_bindings_while_pending += executed as u64;
+        }
+        #[cfg(feature = "family-survey")]
+        let mut rhs_clock: Option<(usize, Instant)> = None;
+        #[cfg(feature = "rhs-work-audit")]
+        {
+            self.graph.rhs_births.reading = true;
+        }
+        #[cfg(feature = "sparse-cells")]
+        let mut buffer = patch.groups;
+        #[cfg(feature = "sparse-cells")]
+        let groups = buffer.drain(..);
+        #[cfg(not(feature = "sparse-cells"))]
+        let groups = patch.groups.into_iter();
+        for (rid, rows) in groups {
+            #[cfg(feature = "cell-absorption")]
+            self.graph.reserve_absorbed_cells(self.neighbor.take_absorbed(rid))?;
+            let profile = self.profile_queries.then(|| (Instant::now(), rows.len(),
+                rule_profile::Snapshot::new(&self.graph.stats, self.stage_spine.completed_step_count())));
+            for binding in rows {
+                #[cfg(feature = "family-survey")]
+                let before = {
+                    if rhs_clock.as_ref().is_none_or(|(r, _)| *r != rid) {
+                        if let Some((prev, clock)) = rhs_clock.replace((rid, Instant::now())) {
+                            self.survey.rhs(prev, clock.elapsed().as_nanos() as u64);
+                        }
+                    }
+                    self.stage_spine.survey_resumed()
+                };
+                #[cfg(feature = "rhs-work-audit")]
+                let sample = self.ledger.begin(&self.graph, rid, &binding.values)?;
+                #[cfg(all(feature = "rhs-work-audit", feature = "rhs-locals"))]
+                let local_sample = (
+                    self.local_counts.block_local_intermediates,
+                    self.local_counts.local_complete,
+                );
+                #[cfg(feature = "sparse-cells")]
+                { self.graph.sealed_generation = Some(binding_generation); }
+                let applied = self.apply(
+                    rid,
+                    binding,
+                    #[cfg(feature = "structural-depth")]
+                    evidence.as_mut().and_then(Iterator::next),
+                );
+                #[cfg(feature = "sparse-cells")]
+                {
+                    self.graph.sealed_input_cell = None;
+                    self.graph.sealed_generation = None;
+                }
+                #[cfg(feature = "sparse-cells")]
+                if applied.is_err() {
+                    self.graph.promote_active();
+                }
+                applied?;
+                #[cfg(feature = "rhs-work-audit")]
+                {
+                    #[cfg(feature = "rhs-locals")]
+                    self.ledger.locals(local_sample, &self.local_counts);
+                    self.ledger.end(&self.graph, sample)?;
+                }
+                #[cfg(feature = "family-survey")]
+                self.survey
+                    .resumed(rid, self.stage_spine.survey_resumed() - before);
+            }
+            if let Some((clock, bindings, before)) = profile {
+                self.rhs_profile[rid].record(before,
+                    rule_profile::Snapshot::new(&self.graph.stats, self.stage_spine.completed_step_count()),
+                    bindings, clock.elapsed().as_secs_f64());
+            }
+        }
+        #[cfg(feature = "sparse-cells")]
+        {
+            self.work_scratch = buffer;
+        }
+        #[cfg(feature = "family-survey")]
+        if let Some((r, clock)) = rhs_clock {
+            self.survey.rhs(r, clock.elapsed().as_nanos() as u64);
+        }
+
+        if let Some(state) = &mut self.completion && independent_rhs {
+            state.stats.rhs_fact_births_while_pending += self.graph.stats.logical_facts_created - committed_before.0;
+            state.stats.rhs_function_updates_while_pending += self.graph.stats.function_updates - committed_before.1;
+        }
+        #[cfg(feature = "slot-transfer-audit")]
+        crate::transfer_audit::repaired();
+        let rhs_end = Instant::now();
+        let rhs_seconds = rhs_end.duration_since(phase).as_secs_f64();
+        self.graph.stats.bindings += executed as u64;
+        let phase = rhs_end;
+        #[cfg(feature = "family-survey")]
+        let unions_before = self.graph.stats.unions;
+        #[cfg(feature = "rhs-work-audit")]
+        {
+            self.graph.rhs_births.reading = false;
+        }
+        #[cfg(feature = "keeper-proof")]
+        self.graph
+            .proof
+            .before_repair(&self.graph.parents, &self.graph.pending_unions);
+        self.complete_source_run(independent_rhs)?;
+        #[cfg(feature = "cell-token-replay")]
+        if let Some(history)=&mut self.token_history {
+            history.release_events(self.steps.len()+1,self.graph.token_merge.as_mut().expect("active event capture"))?;
+        }
+        #[cfg(feature = "rhs-work-audit")]
+        {
+            let mut births = std::mem::take(&mut self.graph.rhs_births);
+            self.ledger.observe_births(&mut self.graph, &mut births)?;
+            self.graph.rhs_births = births;
+        }
+        let repair_end = Instant::now();
+        let repair_seconds = repair_end.duration_since(phase).as_secs_f64() + scope_wait_seconds;
+        #[cfg(feature = "family-frontiers")]
+        {
+            self.prior_union = unions_before != self.graph.stats.unions;
+        }
+        let (query_update_seconds, delivery_seconds) = self.publish_finished_tables(
+            #[cfg(feature = "family-survey")] unions_before,
+            #[cfg(not(feature = "family-survey"))] 0,
+        )?;
+        let end = Instant::now();
+        #[cfg(feature = "slot-transfer-audit")]
+        crate::transfer_audit::end_writes();
+        #[cfg(feature = "cell-token-ept")]
+        if let Some(mut e)=self.graph.token_ept.take() {e.boundary(&self.graph)?; self.graph.token_ept=Some(e);}
+        let changed = self.graph.changed;
+        let ordinal=self.steps.len()+1;
+        if changed {self.last_change=ordinal;}
+        self.steps.push(schedule::RunStep {ordinal,ruleset:set.into(),path,iterations,
+            epoch:self.graph.epoch, logical_matches:matches,local_bindings:0,executed_bindings:executed,
+            changed,live_cells:self.graph.cells.len(),elapsed_seconds:if cfg!(feature="slot-transfer-audit") { start.elapsed() } else { end.duration_since(start) }.as_secs_f64(),
+            phases:schedule::Phases{search:search_seconds,rhs:rhs_seconds,repair:repair_seconds,delivery_gc:delivery_seconds,query_update:query_update_seconds},json:Default::default()});
+        if self.audit {
+            self.snapshots.push(self.graph.export()?);
+        }
+        Ok(changed)
+    }
+    #[cfg(feature="action-units")]
+    pub fn use_action_units(&mut self,bytes:&[u8],digest:&str,kind:&str,residual:bool,observe:bool,corrupt:bool)->Result<()>{
+        if cfg!(feature="sparse-cells")||self.stage_spine.forest.is_some(){return Err("action trial requires default native graph and exclusive policy".into());}
+        let p:crate::action_units::Plan=serde_json::from_slice(bytes).map_err(|e|e.to_string())?;
+        if p.digest!=digest{return Err("action policy and source program mismatch".into());}
+        self.stage_spine.units=Some(crate::action_units::Policy::new(p,&self.graph,kind,residual,observe,corrupt)?);Ok(())
+    }
+    #[cfg(feature="action-units")]
+    pub fn action_report(&self)->Option<J>{self.stage_spine.units.as_ref().map(|u|u.report())}
+    #[cfg(feature="precomputed-forest")]
+    pub fn use_precomputed_forest(&mut self,bytes:&[u8],digest:&str,residual:bool)->Result<()>{
+        self.install_forest_packet(serde_json::from_slice(bytes).map_err(|e|e.to_string())?,digest,residual)
+    }
+    #[cfg(feature="precomputed-forest")]
+    pub fn use_precomputed_words(&mut self,layout:&crate::precomputed_forest::SealedLayout,words:&[u8],digest:&str)->Result<()>{
+        self.install_forest_packet(layout.unpack(words)?,digest,true)
+    }
+    #[cfg(feature="precomputed-forest")]
+    pub(crate) fn install_forest_packet(&mut self,packet:crate::precomputed_forest::Packet,digest:&str,residual:bool)->Result<()>{
+        if cfg!(feature="sparse-cells"){return Err("native forest trial uses the default CPU Cell representation".into());}
+        self.stage_spine.forest=Some(crate::precomputed_forest::Forest::load(&self.graph.program,packet,digest,residual)?);
+        Ok(())
+    }
+    #[cfg(feature="precomputed-forest")]
+    pub fn precomputed_report(&self)->Option<J>{self.stage_spine.forest.as_ref().map(|f|f.report())}
+    #[cfg(feature="late-merge-ports")]
+    pub fn use_late_merge_ports(&mut self,data:&[u8],digest:&str)->Result<()>{
+        crate::late_merge_ports::configure(&self.graph.program,serde_json::from_slice(data).map_err(|e|e.to_string())?,digest)
+    }
+    #[cfg(feature="late-merge-ports")]
+    pub fn late_merge_report(&self)->Option<J>{crate::late_merge_ports::report()}
+    pub fn execute(&mut self) -> Result<()> {
+        self.execute_until(None)
+    }
+    pub fn execute_until(&mut self, stop: Option<usize>) -> Result<()> {
+        while !self.tasks.is_empty() {
+            if stop.is_some_and(|n| self.steps.len() >= n) {
+                break;
+            }
+            match self.tasks.pop().unwrap() {
+                Task::Eval {
+                    node,
+                    path,
+                    iterations,
+                } => {
+                    use schedule::Instruction;
+                    match node.instruction() {
+                        Instruction::Run {
+                            set,
+                            until_run,
+                            check,
+                            unlowered,
+                        } => {
+                            if let Some(probe) = until_run {
+                                if self.probe(probe)? {
+                                    continue;
+                                }
+                            }
+                            if *check {
+                                if !self.probe(set)? {
+                                    return Err(format!("source check failed: {set}"));
+                                }
+                                continue;
+                            }
+                            if *unlowered {
+                                return Err("unlowered source probe".into());
+                            }
+                            self.run(set, path, iterations)?;
+                        }
+                        Instruction::Sequence(seq) => {
+                            for (i, child) in seq.iter().enumerate().rev() {
+                                let p = if node.static_path.as_ref().is_some_and(|base| Rc::ptr_eq(base,&path)) {
+                                    child.static_path.clone().expect("compiled child path")
+                                } else {
+                                    path.iter().copied().chain(std::iter::once(i)).collect()
+                                };
+                                self.tasks.push(Task::Eval {
+                                    node: child.clone(),
+                                    path: p,
+                                    iterations: iterations.clone(),
+                                });
+                            }
+                        }
+                        Instruction::Repeat(count, body) => {
+                            if *count > 0 {
+                                self.tasks.push(Task::Repeat {
+                                    body: body.clone(),
+                                    count: *count,
+                                    next: 0,
+                                    start: self.steps.len(),
+                                    path,
+                                    iterations,
+                                });
+                            }
+                        }
+                        Instruction::Saturate(body) => {
+                            let it: Rc<[u64]> = iterations.iter().copied().chain(std::iter::once(0)).collect();
+                            self.tasks.push(Task::Saturate {
+                                body: body.clone(),
+                                iteration: 0,
+                                start: self.steps.len(),
+                                path: path.clone(),
+                                iterations,
+                            });
+                            self.tasks.push(Task::Eval {
+                                node: body.clone(),
+                                path,
+                                iterations: it,
+                            });
+                        }
+                        Instruction::Unknown => return Err("unknown schedule instruction".into()),
+                    }
+                }
+                Task::Repeat {
+                    body,
+                    count,
+                    next,
+                    start,
+                    path,
+                    iterations,
+                } => {
+                    if next > 0 && self.last_change <= start {
+                        continue;
+                    }
+                    if next < count {
+                        let it: Rc<[u64]> = iterations.iter().copied().chain(std::iter::once(next)).collect();
+                        self.tasks.push(Task::Repeat {
+                            body: body.clone(),
+                            count,
+                            next: next + 1,
+                            start: self.steps.len(),
+                            path: path.clone(),
+                            iterations,
+                        });
+                        self.tasks.push(Task::Eval {
+                            node: body,
+                            path,
+                            iterations: it,
+                        });
+                    }
+                }
+                Task::Saturate {
+                    body,
+                    iteration,
+                    start,
+                    path,
+                    iterations,
+                } => {
+                    if self.last_change > start {
+                        let iteration = iteration
+                            .checked_add(1)
+                            .ok_or("saturation occurrence exhausted")?;
+                        let it: Rc<[u64]> = iterations.iter().copied().chain(std::iter::once(iteration)).collect();
+                        self.tasks.push(Task::Saturate {
+                            body: body.clone(),
+                            iteration,
+                            start: self.steps.len(),
+                            path: path.clone(),
+                            iterations,
+                        });
+                        self.tasks.push(Task::Eval {
+                            node: body,
+                            path,
+                            iterations: it,
+                        });
+                    } else {
+                    }
+                }
+            }
+        }
+        if self.tasks.is_empty() { self.finish_completion()?; }
+        Ok(())
+    }
+    #[cfg(feature = "family-survey")]
+    pub fn family_survey(&self) -> J {
+        #[allow(unused_mut)]
+        let mut report = self.survey.report();
+        report["program_sha256"] = self.graph.program.artifact["sha256"].clone();
+        report["schema"] = "eggfuse-family-survey/v1".into();
+        #[cfg(feature = "family-scan")]
+        {
+            report["raw_scan"] = self.raw_scan.report();
+        }
+        report["view_ports"] = cfg!(feature = "view-ports").into();
+        #[cfg(feature = "family-frontiers")]
+        {
+            report["entry_frontiers"] = self.fronts.report();
+            report["entry_batches"] = json!(self.fronts.batches);
+        }
+
+        #[cfg(feature = "family-overlap")]
+        {
+            report["overlap"] = self.overlap.report();
+        }
+        #[cfg(feature = "family-replay")]
+        {
+            report["replay"] = self.replay.report();
+        }
+        report
+    }
+    #[cfg(feature = "structural-depth")]
+    pub fn configure_depth(&mut self, d: u8, survey: bool) -> Result<()> {
+        if !self.steps.is_empty() {
+            return Err("configure structural ports before execution".into());
+        }
+        self.stage_spine.structural.configure(d, survey)?;
+        self.stage_spine.track_ports.fill(0);
+        if d > 0 {
+            self.stage_spine.track_ports = self
+                .graph
+                .program
+                .rules
+                .iter()
+                .map(|r| r.query.len())
+                .collect();
+        }
+        Ok(())
+    }
+    #[cfg(feature = "structural-depth")]
+    pub fn use_depth_catalog(&mut self, catalog: J) -> Result<()> {
+        if !self.steps.is_empty() {
+            return Err("install structural catalog before execution".into());
+        }
+        self.stage_spine
+            .structural
+            .specialize(&self.graph.program, catalog)?;
+        for (r, slots) in self.stage_spine.track_ports.iter_mut().enumerate() {
+            *slots = if self.stage_spine.structural.capture_rule(r) {
+                self.graph.program.rules[r].query.len()
+            } else {
+                0
+            };
+        }
+        Ok(())
+    }
+    #[cfg(feature = "structural-depth")]
+    pub fn depth_report(&self) -> J {
+        self.stage_spine.structural.report(&self.graph.program)
+    }
+    #[cfg(feature = "rhs-work-audit")]
+    pub fn rhs_cohort(&mut self, path: &std::path::Path) -> Result<()> {
+        let f = std::fs::File::open(path).map_err(|e| e.to_string())?;
+        self.ledger.load(
+            &self.graph.program,
+            serde_json::from_reader(std::io::BufReader::new(f)).map_err(|e| e.to_string())?,
+        )
+    }
+    #[cfg(feature = "rhs-work-audit")]
+    pub fn write_rhs_work(&self, out: &std::path::Path) -> Result<()> {
+        self.ledger.write(&self.graph, out)
+    }
+    #[cfg(feature = "rhs-locals")]
+    pub fn configure_rhs_locals(&mut self, width: usize) -> Result<()> {
+        if !self.steps.is_empty() {
+            return Err("configure RHS blocks before execution".into());
+        }
+        self.local_width = width;
+        Ok(())
+    }
+    #[cfg(feature = "rhs-locals")]
+    pub fn use_rhs_local_profile(&mut self, profile: &J) -> Result<()> {
+        if !self.steps.is_empty() || self.local_width == 0 {
+            return Err("a local RHS profile requires positive width before execution".into());
+        }
+        if profile["schema"] != "eggfuse/rhs-work-admission/v1" {
+            return Err("unknown local RHS profile".into());
+        }
+        let shapes: BTreeSet<Vec<[String; 2]>> =
+            serde_json::from_value(profile["shapes"].clone()).map_err(|e| e.to_string())?;
+        self.local_selection = Some(
+            (0..self.graph.program.rules.len())
+                .map(|r| {
+                    self.graph
+                        .program
+                        .rhs_operator_shape(r)
+                        .is_some_and(|s| shapes.contains(&s))
+                })
+                .collect(),
+        );
+        Ok(())
+    }
+    #[cfg(feature = "rhs-locals")]
+    pub fn rhs_local_report(&self) -> J {
+        serde_json::json!({"width":self.local_width,"admitted_rules":self.local_selection.as_ref().map(|v|v.iter().filter(|x|**x).count()),"stats":self.local_counts})
+    }
+    #[cfg(feature = "keeper-proof")]
+    pub fn read_keepers(&mut self, path: &std::path::Path) -> Result<()> {
+        let mut proof = crate::prefix_proof::Proof::default();
+        proof.load(&self.graph, path)?;
+        self.graph.proof = proof;
+        Ok(())
+    }
+    #[cfg(feature = "keeper-proof")]
+    pub fn write_keepers(&self, path: &std::path::Path) -> Result<()> {
+        self.graph.proof.write(&self.graph, path)
+    }
+    pub fn report(&self) -> J {
+        #[cfg(feature="sparse-cells")]
+        let query_workers = self.query_worker_report();
+        #[cfg(not(feature="sparse-cells"))]
+        let query_workers = json!({"enabled":false});
+        #[cfg(feature = "sparse-cells")]
+        let spine = self.stage_spine.report_with(self.entry_schedule.publications());
+        #[cfg(not(feature = "sparse-cells"))]
+        let spine = self.stage_spine.report();
+        #[cfg(feature = "iterative-bake")]
+        let spine = {
+            let mut spine = spine;
+            let (layouts,bytes) = self.graph.program.iterative.layout_storage();
+            // Includes every compiled layout, also those not currently retained
+            // by publications. Published-history layout bytes are a subset.
+            spine["compiled_history_layouts"] = layouts.into();
+            spine["compiled_history_layout_bytes"] = bytes.into();
+            spine
+        };
+        // The existing per-rule measurements include ordinary and residual
+        // Cell queries too. Restricting export to view members hid most cost.
+        // With workers, search_s covers coordinator preparation, not worker
+        // execution or the later winner merge; profile serial for attribution.
+        let query_rule_profile = self.profile_queries.then(|| self.query_profile.iter().enumerate()
+            .filter(|(_, (calls, _, _, _))| *calls != 0)
+            .map(|(rule, &(calls, search_s, residual_visits, bindings))|
+                json!({"rule":rule,"template":self.graph.program.rules[rule].template,
+                    "calls":calls,"search_s":search_s,"residual_visits":residual_visits,"bindings":bindings,
+                    "rhs":self.rhs_profile[rule]}))
+            .collect::<Vec<_>>());
+        let view_rule_profile=self.profile_queries.then(||{
+            self.graph.program.view_blocks.iter().flat_map(|b|b.producer.members.iter().chain(&b.consumers.members))
+                .map(|m|{let (calls,seconds,visits,answers)=self.query_profile[m.rule];
+                    json!({"rule":m.rule,"calls":calls,"search_s":seconds,"residual_visits":visits,"bindings":answers})
+                }).collect::<Vec<_>>()
+        });
+        #[cfg(feature = "view-consumers")]
+        let views = self.blocks.report(&self.graph, &self.query_indexes);
+        #[cfg(not(feature = "view-consumers"))]
+        let views = J::Null;
+        #[cfg(feature = "projection-survey")]
+        let survey = self.free_join.survey.report();
+        #[cfg(not(feature = "projection-survey"))]
+        let survey = J::Null;
+        #[cfg(feature = "spine-blocks")]
+        let repair_cells = self.graph.repair_cell_report();
+        #[cfg(not(feature = "spine-blocks"))]
+        let repair_cells = J::Null;
+        json!({"gpu_selector":self.gpu_selector.as_ref().map(|s| &s.stats),"stable_ports":self.graph.stable_port_report(),"cell_ownership":self.graph.ownership_report(),"maintenance":self.graph.maintenance_report(),"local_union_cells":self.graph.local_union_report(),"repair_cells":repair_cells,"fact_decode_calls":self.graph.fact_decode_calls.get(),"fact_decode_ports":self.graph.fact_decode_ports.get(),"repair_ports":self.graph.repair_port_report(),"backend":if self.gpu_selector.is_some() {"cell-cpu-gpu-selector"} else {"cell-cpu"},"scope":"standalone Cell recipe executor","status":if self.tasks.is_empty(){"complete"}else{"checkpointed"},
+            "union_digest":self.graph.union_digest_report(),
+            "scoped_completion":self.graph.scoped_completion_report(),
+            "scoped_executor":self.scoped_execution_report(),
+            "query_workers":query_workers,
+            "port_completion":self.graph.port_completion_report(),
+            "indexed_columns":self.query_indexes.column_storage(),"stats":self.graph.stats,"live_cells":self.graph.cells.len(),"steps":self.steps,"program_sha256":self.graph.program.artifact["sha256"],
+            "point_support_accounting":"current-column/v1","query_rule_profile":query_rule_profile,"view_rule_profile":view_rule_profile,"view_consumers":views,"view_storage":self.graph.unit_stats(),"publication":self.publication,
+            "semijoin":self.free_join.semijoin_report(),"projection_survey":survey,"entry_schedule":self.entry_schedule.report(),"free_join":self.free_join.stats,"sieve":self.sieve.report(),"neighbor_context":self.neighbor.report(&self.graph.program),
+            "local_context":self.local_context.report(&self.graph.program),"stage_spine":spine,"key_lookup_calls":self.graph.key_lookup_calls.get(),
+            "multi_stage":{"stats":self.continuation_stats,"witness_plan":self.graph.program.multi_stage.witness_report()},"known_results":self.graph.known_stats,"physical":{"range":self.range_index.as_ref().map(|r|&r.stats)}})
+    }
+}

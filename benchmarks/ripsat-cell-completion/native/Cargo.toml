@@ -1,0 +1,19 @@
+[package]
+name = "eggfuse-ripsat-python"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.26", features = ["abi3-py311", "extension-module"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+eggfuse-cell-runtime = { path = "vendor/cell-runtime", features = ["cell-token-ept"] }
+
+[build-dependencies]
+pyo3-build-config = "0.26"

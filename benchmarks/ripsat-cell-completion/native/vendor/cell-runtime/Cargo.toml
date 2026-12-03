@@ -1,0 +1,55 @@
+[package]
+name = "eggfuse-cell-runtime"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+cell-token-ept = ["cell-token-replay", "slot-transfer-audit"]
+cell-token-replay = ["iterative-bake"]
+late-merge-ports = ["action-units"]
+action-units = ["precomputed-forest"]
+precomputed-forest = ["iterative-bake"]
+gpu-bindings = []
+sparse-cells = ["iterative-bake"]
+cell-absorption = ["sparse-cells"]
+cell-entry-reverse = ["sparse-cells"]
+storage-metrics = ["dep:libc"]
+allocation-metrics = []
+cell-query-sharing-audit = ["sparse-cells"]
+entry-admission-audit = ["sparse-cells"]
+completion-overlap-probes = []
+keeper-proof = ["rhs-work-audit", "rhs-locals"]
+rhs-locals = ["iterative-bake"]
+rhs-work-audit = ["structural-depth"]
+receipt-slots = ["structural-depth"]
+structural-depth = ["iterative-bake"]
+family-survey = []
+family-scan = ["family-survey"]
+family-port-trial = ["view-ports"]
+family-frontiers = ["family-survey"]
+family-overlap = ["family-survey"]
+family-replay = ["family-survey"]
+view-storage = []
+view-consumers = ["view-storage"]
+view-ports = ["view-consumers"]
+projection-survey = []
+projection-stamps = []
+projection-semijoin = []
+projection-shared = []
+default = ["iterative-bake"]
+slot-transfer-audit = []
+spine-shapes = []
+spine-blocks = []
+iterative-bake = ["spine-blocks"]
+
+[dependencies]
+libc = { version = "0.2", optional = true }
+eggfuse-structural-key = { path = "../structural-key" }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.10"
+smallvec = { version = "1", features = ["union"] }
+rustc-hash = "2.1"
+rayon = "1"
+ordered-float = "5.0"
+mimalloc = { version = "0.1", default-features = false }
