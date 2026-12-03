@@ -10,7 +10,7 @@
 | 局部 `.egg` → 直接检查 typed IR | Rust example `compile_local_source compile --source INPUT --output NEW_DIR` | `program.json`、`lowering.json`。这条捷径跳过 Bake 发现，适合对照 Recipe 接线与取证。 |
 | `program.json` → 原生 Teacher 带、逐 Run 公开帧、逐请求收益 | 研究版 `cell_token_replay` 的 EPT 构建，本机名为 `ept-receiver` | `capture` 写完整具名请求；`reference` 独立执行；`replay` 消费指定请求。启用 `--memory` 和 `--ept-origins` 可同时取得端口更新和有效操作归属。下节有实跑样例。 |
 | 模型提案 → 原生自主执行 | 同一 receiver 的 `online` 路径；Pass-3 驱动在 Harmonic 的 `experiments/pass3_local/native.py` | 策略按当前公开视图选择完整请求，Runtime 核验并发布。离线 `--recall` 可核验显式反事实请求，其标签只用于评估或监督。 |
-| 初始 calculus 图 → 数据集、权重、独立终图、对比图 | Python 发行包 `eggfuse` 的 `ripsat` 命令 | 六个子命令依次覆盖 worker 构建、采集、复核、训练、评估和 HTML 可视化。见 [包文档](../benchmarks/ripsat-cell-completion/PACKAGE.md)。 |
+| 初始 calculus 图 → 数据集、权重、独立终图、对比图 | Python 发行包 `eggfuse` 的 `ripsat` 命令 | 默认原生路径使用 PyO3，另提供独立 worker 构建命令。见 [包文档](../benchmarks/ripsat-cell-completion/PACKAGE.md)。 |
 | 原生 DSL 或 Higher 数据批 → 可独立审核的交付 | EggFuse Data 的 `producers/native_calculus`、`producers/mixed_ref`、`audit/` | 查该批的 `batches/<批号>/README.md`、数据契约、原生回执和拆分记录。该库还包含标为 `FiniteSets/1` 的参考解释器数据，证据等级单列。 |
 | 训练分片 → 可修改的 PyTorch 模型与实验 | Harmonic 的 `math_mini_primitive/model.py`、`math_mini_composition/model.py` 或 `ripsat_small_v4/model.py` | 前两者是用户可修改的 demo；v4 是 Page 级 Causal Continuation。特定研究的权重、输入编码、训练入口和原生驱动应配套使用。 |
 | 真实 EggCC Pass-3 → 大域 Binding 数据与评估 | Harmonic `experiments/address_domain/` 和外盘数据工厂 | 数据工厂核验具名 REF、版本、公开类型域和终图；`data.py` 读取训练分片，`train.py` 训练，`milestones.py` 组织域曲线、原生完整调用和预算评估，`archive.py` 核对权重、账本及 SwanLab 已服务曲线。 |
@@ -46,7 +46,7 @@
 
 八规则 calculus 与 EggCC Pass-3 是两条可独立使用的路径。
 
-- **calculus。** `ripsat collect` 使用 egglog CLI 及 EggFuse 原生 worker。已有数据的 `ripsat train` 可直接用 PyTorch 离线训练；`ripsat evaluate` 和 `verify` 需要对应 worker，其路径可用 `RIPSAT_WORKER` 指定。用户模型可在 Harmonic 中编辑，`uv run python -m math_mini.compare` 用相同测试口径比较配置。权重目录与原生评估目录是两个工件。
+- **calculus。** `ripsat collect` 使用 egglog CLI 及 EggFuse 原生执行器。已有数据的 `ripsat train` 可直接用 PyTorch 离线训练；`ripsat evaluate` 和 `verify` 在 0.3.0 源码版默认调用进程内 PyO3 扩展。要复核独立 worker，其路径可用 `RIPSAT_WORKER` 指定。用户模型可在 Harmonic 中编辑，`uv run python -m math_mini.compare` 用相同测试口径比较配置。权重目录与原生评估目录是两个工件。
 - **EggCC。** 输入由捕获清单中的原始程序、Pass、源文件哈希及调度确定。当前语料工厂 `verify_batch.py` 校验捕获、参考执行、具名请求和逐版本类型域；`prepare_training.py` 生成零拷贝训练布局，并逐程序用正式的 `NativePairs` 读取。训练视图所需文件包括 `program.json`、`native.json`、`tape.json`、`frames.gz`。只给后段 frame delta 无法还原完整决策状态。跨调度复用时应对齐 Recipe IR；同一个程序在改变调度后可能重新分配 Recipe 编号。
 - **训练、复现、追踪。** Addressing 实验的配置及真实模型构造分别在 `experiments/address_domain/train.py` 与 `experiments/cem_capacity/common.py`。同目录 README 记录环境变量和启动方式。本机已启动的 A/B/C 使用自己的冻结数据版本。SwanLab 用于比较学习曲线和原生预算指标；账本、权重和原始证据始终保存在外盘。局部集合熵、静态类型 Mask 及冻结权重对照有单独工作树。
 

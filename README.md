@@ -29,7 +29,7 @@ python -m pip install ./benchmarks/ripsat-cell-completion
 ripsat --help
 ```
 
-已有评估目录时，运行 `ripsat compare EVALUATION_DIR result.html` 查看初图、参考闭包和模型输出。输入目录须包含 `comparisons.jsonl.gz`。采集、自主执行所需的原生 worker 和完整命令见[安装与训练指南](benchmarks/ripsat-cell-completion/PACKAGE.md)。
+已有评估目录时，运行 `ripsat compare EVALUATION_DIR result.html` 查看初图、参考闭包和模型输出。输入目录须包含 `comparisons.jsonl.gz`。0.3.0 源码版通过 PyO3 在 Python 进程内执行具名请求。独立 worker 可显式选作对照。采集依赖及命令见[安装与训练指南](benchmarks/ripsat-cell-completion/PACKAGE.md)。
 
 ### Custom programs and training
 
