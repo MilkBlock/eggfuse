@@ -1,6 +1,6 @@
 # eggfuse
 
-[EggFuse ABI Doc](docs/abi-doc/index.md) covers current contracts, examples, supported versions and review drafts.
+[EggFuse ABI Doc](docs/abi-doc/index.md) covers current contracts, examples and review drafts. Run `aidedoc` from this checkout to browse the interactive reference and version comparisons.
 
 The Cell CPU compiler turns a flat egglog source program into a checked execution plan. The standalone CPU engine executes that plan and exports the resulting graph. Run these commands from the repository root with a stable Rust toolchain.
 

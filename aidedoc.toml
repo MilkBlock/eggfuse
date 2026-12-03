@@ -1,0 +1,8 @@
+title = "EggFuse ABI Doc"
+docs = "docs/abi-doc"
+
+[[history]]
+page = "receiver.md"
+label = "First receiver contract"
+rev = "793b371792e9a84ee7b913ce1081d81e5a6c6fa5"
+path = "docs/abi-doc/receiver.md"

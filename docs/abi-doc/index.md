@@ -12,4 +12,4 @@ For resettable training tasks and optional imitation examples, open the [EggFuse
 
 ## Read locally
 
-From this repository run `uvx --from mkdocs==1.6.1 mkdocs serve -f abi-doc.yml`. The rendered site includes a searchable reference and separate draft navigation.
+Install [aidedoc](https://github.com/MilkBlock/aidedoc) once with `uv tool install git+https://github.com/MilkBlock/aidedoc.git`, then run `aidedoc` from this checkout. Edit Markdown under `docs/abi-doc/` and list historical revisions in `aidedoc.toml`.

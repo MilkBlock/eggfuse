@@ -26,3 +26,12 @@ A proposal packet contains `initial`, `requests`, optionally `through` and offli
 ## Verified example
 
 On the two-request fixture, Run 1 read initial Port (-3, 0, 0). Run 2 read Port (1, 1, 1) published by the first request. The archived EPT executable accepted both requests. Capture, reference and replay all exported state SHA-256 `55c97e6d9913c51e16d994ed7b0f2835a15e1489be333e3dbfd90d3fe9fed58a`. Replacing the tape program digest with zeros failed before execution. Program SHA-256 `82d9fa54d0ae8ed2447731adb68d62de2658d695621cf5c695b5a944a7369b6d`; binary SHA-256 `db0979463a1f3acd9f53da7001d4fe43c56d1ee4bcc7ce22ae3e319d3b716a67`. This checks the EPT roles on one program. A reproducible build tying that archived executable to the linked research revision remains unverified.
+
+The two signed requests in that tape, in their original order:
+
+```json
+[
+  {"token": 1, "run": 1, "rule": 1, "parents": [{"address": {"token": -3, "op": 0}, "version": 0}]},
+  {"token": 2, "run": 2, "rule": 1, "parents": [{"address": {"token": 1, "op": 1}, "version": 1}]}
+]
+```
