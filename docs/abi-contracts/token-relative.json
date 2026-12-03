@@ -11,7 +11,7 @@
         {
           "id": "cell",
           "title": "结构化引用",
-          "description": "Recipe 的固定路径从一个明确选中的 Cell 实例读取接口。\n\n```token-sequence\n[[\"模型选择\", [[\"recipe\", \"RECIPE(H)\"], [\"ref\", \"CELL_REF(C7)\"], [\"ref\", \"PORT_REF(9,0,2)\"], [\"control\", \"APPLY\"]], \"\"], [\"降为原生父槽\", [[\"ref\", \"REF(-3,0,0)\"], [\"ref\", \"REF(7,3,1)\"], [\"ref\", \"REF(9,0,2)\"]], \"前两块来自同一 C7 的固定相对位置。\"]]\n```",
+          "description": "Recipe 的固定路径从一个明确选中的 Cell 实例读取接口。\n\n```token-sequence\n{\"title\":\"C7 接口投影示意 · 点选 Token 查看绑定前缀\",\"frames\":[{\"title\":\"同一公开快照 · 仅显示示例中的三个端口\",\"left\":\"公开端口\",\"right\":\"公开接口位置\",\"rows\":[{\"id\":\"(-3,0,0)\",\"label\":\"Port (-3,0,0)\",\"links\":[[\"位置\",\"C7.input[0]\"]]},{\"id\":\"(7,3,1)\",\"label\":\"Port (7,3,1)\",\"links\":[[\"位置\",\"C7.output[0,3]\"]]},{\"id\":\"(9,0,2)\",\"label\":\"Port (9,0,2)\",\"links\":[[\"位置\",\"独立参数\"]]}]}],\"groups\":[{\"title\":\"Rule Apply · H\",\"frame\":0,\"tokens\":[{\"text\":\"RECIPE(H)\",\"kind\":\"recipe\",\"refs\":[]},{\"text\":\"CELL_REF(C7)\",\"kind\":\"ref\",\"refs\":[\"(-3,0,0)\",\"(7,3,1)\"]},{\"text\":\"PORT_REF(9,0,2)\",\"kind\":\"ref\",\"refs\":[\"(9,0,2)\"]},{\"text\":\"APPLY\",\"kind\":\"control\",\"refs\":[]}]}]}\n```",
           "inputs": [
             {
               "name": "cell",
