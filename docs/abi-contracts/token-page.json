@@ -11,7 +11,7 @@
         {
           "id": "resolve",
           "title": "PageVocabulary.resolve",
-          "description": "一个 Page 固定目录和端口视图。",
+          "description": "一个 Page 固定目录和端口视图。\n\n```token-sequence\n[[\"当前页\", [[\"recipe\", \"RECIPE[0]\"], [\"ref\", \"REF[row 0]\"], [\"ref\", \"REF[row 1]\"], [\"control\", \"APPLY\"]], \"本页整数编号依次为 2、4、5、1。\"]]\n```",
           "inputs": [
             {
               "name": "recipe",

@@ -11,7 +11,7 @@
         {
           "id": "select",
           "title": "BAKE 选择",
-          "description": "菜单按选择元数建立 BAKE/{arity}/v1。",
+          "description": "菜单按选择元数建立 BAKE/{arity}/v1。\n\n```token-sequence\n[[\"选择历史实例\", [[\"recipe\", \"BAKE/2/v1\"], [\"ref\", \"CELL_REF(C4)\"], [\"ref\", \"CELL_REF(C8)\"], [\"control\", \"APPLY\"]], \"编译核验通过后，在页边界注册 H。\"], [\"下一页调用\", [[\"recipe\", \"RECIPE(H)\"], [\"ref\", \"REF(a)\"], [\"field\", \"…\"], [\"control\", \"APPLY\"]], \"\"]]\n```",
           "inputs": [
             {
               "name": "owners",

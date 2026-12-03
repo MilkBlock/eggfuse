@@ -11,7 +11,7 @@
         {
           "id": "cell",
           "title": "结构化引用",
-          "description": "Recipe 的固定路径从一个明确选中的 Cell 实例读取接口。",
+          "description": "Recipe 的固定路径从一个明确选中的 Cell 实例读取接口。\n\n```token-sequence\n[[\"模型选择\", [[\"recipe\", \"RECIPE(H)\"], [\"ref\", \"CELL_REF(C7)\"], [\"ref\", \"PORT_REF(9,0,2)\"], [\"control\", \"APPLY\"]], \"\"], [\"降为原生父槽\", [[\"ref\", \"REF(-3,0,0)\"], [\"ref\", \"REF(7,3,1)\"], [\"ref\", \"REF(9,0,2)\"]], \"前两块来自同一 C7 的固定相对位置。\"]]\n```",
           "inputs": [
             {
               "name": "cell",

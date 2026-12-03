@@ -11,7 +11,7 @@
         {
           "id": "request",
           "title": "完整签发请求",
-          "description": "签发前按原生程序和 Run 解析。",
+          "description": "签发前按原生程序和 Run 解析。\n\n```token-sequence\n[[\"Run 1 · 签发 #1\", [[\"recipe\", \"rule[1]\"], [\"ref\", \"REF(-3,0,0)\"], [\"ref\", \"REF(-1,0,0)\"]], \"\"], [\"Run 2 · 签发 #2\", [[\"recipe\", \"rule[2]\"], [\"ref\", \"REF(-9,0,0)\"], [\"ref\", \"REF(1,3,1)\"]], \"最后一块读取 #1 的 op 3、版本 1。两行按请求字段展开。\"]]\n```",
           "inputs": [
             {
               "name": "token",

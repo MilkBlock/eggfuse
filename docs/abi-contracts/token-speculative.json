@@ -11,7 +11,7 @@
         {
           "id": "out",
           "title": "符号化 Output Port",
-          "description": "草稿生成时只知道声明的输出和生产者。",
+          "description": "草稿生成时只知道声明的输出和生产者。\n\n```token-sequence\n[[\"Wave 1\", [[\"recipe\", \"F\"], [\"ref\", \"REF(a)\"], [\"ref\", \"REF(b)\"], [\"control\", \"APPLY\"]], \"\"], [\"Wave 2\", [[\"recipe\", \"G\"], [\"ref\", \"out(0,3)\"], [\"ref\", \"REF(c)\"], [\"control\", \"APPLY\"]], \"out(0,3) 此刻只有草稿身份。\"], [\"提交草稿\", [[\"control\", \"SUBMIT\"]], \"发布后才解析真实端口。\"]]\n```",
           "inputs": [
             {
               "name": "kind",

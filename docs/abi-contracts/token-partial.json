@@ -11,7 +11,7 @@
         {
           "id": "partial",
           "title": "Partial Binding",
-          "description": "从原 Recipe 或旧部分绑定继续调用。",
+          "description": "从原 Recipe 或旧部分绑定继续调用。\n\n```token-sequence\n[[\"建立模板 P\", [[\"recipe\", \"f\"], [\"ref\", \"REF(a)\"], [\"hole\", \"HOLE\"], [\"ref\", \"REF(c)\"], [\"control\", \"APPLY\"]], \"\"], [\"第一次调用\", [[\"recipe\", \"P\"], [\"ref\", \"REF(b)\"], [\"control\", \"APPLY\"]], \"签发 f(a,b,c)。\"], [\"第二次调用\", [[\"recipe\", \"P\"], [\"ref\", \"REF(d)\"], [\"control\", \"APPLY\"]], \"签发 f(a,d,c)。\"]]\n```",
           "inputs": [
             {
               "name": "callee",

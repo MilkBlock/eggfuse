@@ -11,7 +11,7 @@
         {
           "id": "suffix",
           "title": "静态后缀与分叉",
-          "description": "由启用 Higher 目录的在线 receiver 处理。",
+          "description": "由启用 Higher 目录的在线 receiver 处理。\n\n```token-sequence\n[[\"Run 1 · 根请求字段\", [[\"recipe\", \"rule[3]\"], [\"field\", \"unit[0]\"], [\"field\", \"parents=[]\"]], \"签发 Token #4。\"], [\"Run 3 · 目录调度的内部请求\", [[\"recipe\", \"rule[5]\"], [\"ref\", \"REF(4,2,1)\"]], \"读取 Run 2 封存的版本；内部步骤由 Runtime 调度。\"]]\n```",
           "inputs": [
             {
               "name": "unit",
