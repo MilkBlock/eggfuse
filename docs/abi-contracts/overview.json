@@ -1,0 +1,23 @@
+{
+  "id": "overview",
+  "title": "EggFuse ABI 总览",
+  "versions": [
+    {
+      "version": "1",
+      "status": "implemented",
+      "summary": "从 Python 运行具名请求，可先读 Python → Native Request → 具名回放。理解模型怎样生成这些请求，可从 Page Continuation 开始。",
+      "source": "本仓库 docs/abi-contracts 中的执行与 Token 契约。",
+      "interfaces": [
+        {
+          "id": "guide",
+          "title": "各 ABI 的用途与特征",
+          "description": "从 Python 运行具名请求，可先读 Python → Native Request → 具名回放。理解模型怎样生成这些请求，可从 Page Continuation 开始。\n\n**执行编译好的程序**　CPU 执行器读取编译计划，按源程序的 Run 边界执行，导出终图与计数。适合检查整套规则的执行结果。 [查看 cpu-execution 契约](/reference?page=cpu-execution)\n\n**回放并核验计算轨迹**　capture 记录原生执行选中的请求，replay 使用指定的规则与父引用重放。程序指纹和逐 Run 回执让两次执行可以对照。 [查看 named-execution 契约](/reference?page=named-execution)\n\n**从 Python 调用原生执行器**　0.3.0 草案通过 PyO3 加载程序。capture 从初图采集轨迹，propose 提交具名请求并返回回执；可显式选择旧 worker 复核。 [查看 python-native 契约](/reference?page=python-native)\n\n**了解拟议中的执行边界**　设计草案描述调用方和执行器各自负责什么。对接已发布实现时，以对应入口的具体契约为准。 [查看 execution-boundary 契约](/reference?page=execution-boundary)\n\n**生成一页计算**　模型在同一页依次选择 Recipe、各个父引用和 APPLY。词表索引只在当页有效；注册新 Recipe 后，旧轨迹仍按原快照回放。 [查看 token-page 契约](/reference?page=token-page)\n\n**向 Runtime 签发一枚 Cell**　请求指定 Run、规则和有序父槽。每个父引用携带来源 Token、操作位置和版本，运行时据此识别已发布端口并拒绝过期引用。 [查看 token-native 契约](/reference?page=token-native)\n\n**用一个 Cell 绑定多个端口**　模型可直接选择端口，也可选一个已知 Cell。Recipe 声明的相对路径把实例解析为精确的底层引用，适用于具有固定交接关系的 Higher。 [查看 token-relative 契约](/reference?page=token-relative)\n\n**一次调用组合好的计算**　原生研究入口借助已加载的后缀或图目录执行多个步骤。核验时看内部步骤和输出；普通 PyO3 入口的根请求接受数无法单独证明组合已经完成。 [查看 token-higher 契约](/reference?page=token-higher)\n\n**复用已绑定参数、表达共享未知量**　部分绑定模板保留已选参数和任意位置的空槽，可以重复调用。Thinking 允许在同一次实例化中多次引用同一输入，绑定必须一致。 [查看 token-partial 契约](/reference?page=token-partial)\n\n**先写出有依赖的计算，再接收反馈**　同一草稿的消费者可以引用生产者声明的输出位置。实际发布后才能解析到带版本的端口；生产者失败会阻断依赖它的调用。 [查看 token-speculative 契约](/reference?page=token-speculative)\n\n**把已经发生的计算变成可调用的 Recipe**　模型选择已执行的实例，编译器根据真实交接关系构造并核验 Higher。注册后可跨页调用，也可选作下一次递归 BAKE 的组成部分。 [查看 token-bake 契约](/reference?page=token-bake)",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,3 +1,3 @@
 title = "EggFuse ABI Doc"
 docs = "docs/abi-contracts"
-default = "named-execution"
+default = "overview"
