@@ -2,8 +2,7 @@
   "id": "cpu-execution",
   "title": "CPU program execution",
   "aliases": [
-    "cpu.md",
-    "index.md"
+    "cpu.md"
   ],
   "versions": [
     {

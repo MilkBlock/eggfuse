@@ -2,7 +2,8 @@
   "id": "named-execution",
   "title": "Native named execution",
   "aliases": [
-    "receiver.md"
+    "receiver.md",
+    "index.md"
   ],
   "versions": [
     {

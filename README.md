@@ -1,6 +1,6 @@
 # eggfuse
 
-[EggFuse ABI Doc](docs/abi-contracts/cpu-execution.json) opens the current contract source. Run `aidedoc` from this checkout for the dynamic ABI workspace. To install it once, run `uv tool install git+https://github.com/MilkBlock/aidedoc.git`. Each [contract file](docs/abi-contracts/) contains the interface fields, examples and versions used for comparison.
+[EggFuse ABI Doc](docs/abi-contracts/named-execution.json) opens the current contract source. Run `aidedoc` from this checkout for the dynamic ABI workspace. To install it once, run `uv tool install git+https://github.com/MilkBlock/aidedoc.git`. Each [contract file](docs/abi-contracts/) contains the interface fields, examples and versions used for comparison.
 
 The Cell CPU compiler turns a flat egglog source program into a checked execution plan. The standalone CPU engine executes that plan and exports the resulting graph. Run these commands from the repository root with a stable Rust toolchain.
 
