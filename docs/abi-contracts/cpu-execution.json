@@ -1,0 +1,114 @@
+{
+  "id": "cpu-execution",
+  "title": "CPU program execution",
+  "aliases": [
+    "cpu.md",
+    "index.md"
+  ],
+  "versions": [
+    {
+      "version": "9d266eec",
+      "status": "implemented",
+      "summary": "Standalone CPU program ABI at EggFuse 9d266eec.",
+      "source": "https://github.com/MilkBlock/eggfuse/blob/793b371792e9a84ee7b913ce1081d81e5a6c6fa5/docs/abi-doc/cpu.md",
+      "interfaces": [
+        {
+          "id": "compile",
+          "title": "cargo cell-compile",
+          "description": "Compile a supported flat egglog program into a checked standalone CPU plan.",
+          "inputs": [
+            {
+              "name": "--source",
+              "type": "path",
+              "required": false,
+              "description": "Custom flat egglog source. Choose this or --case."
+            },
+            {
+              "name": "--case",
+              "type": "string",
+              "required": false,
+              "description": "Named built-in case as an alternative to --source."
+            },
+            {
+              "name": "--output",
+              "type": "directory",
+              "required": true,
+              "description": "Fresh destination directory."
+            }
+          ],
+          "outputs": [
+            {
+              "name": "program.json",
+              "type": "compiled program",
+              "required": true,
+              "description": "Checked Recipe layout, plan and source schedule."
+            }
+          ],
+          "semantics": [
+            {
+              "id": "scope",
+              "description": "Lowering is restricted to the documented compiler scope. The compiler can use bundled egglog for offline Analyze/Bake."
+            }
+          ],
+          "examples": [
+            {
+              "id": "compile-sum-bits",
+              "description": "Built-in sum-bits case",
+              "value": "cargo cell-compile --case sum-bits --output out/abi-compile"
+            }
+          ]
+        },
+        {
+          "id": "run",
+          "title": "cargo cell-run",
+          "description": "The standalone Cell CPU runtime executes the compiled schedule.",
+          "inputs": [
+            {
+              "name": "--program",
+              "type": "path",
+              "required": true,
+              "description": "Compiled program.json."
+            },
+            {
+              "name": "--output",
+              "type": "directory",
+              "required": true,
+              "description": "Output directory."
+            }
+          ],
+          "outputs": [
+            {
+              "name": "state.json",
+              "type": "graph export",
+              "required": true,
+              "description": "Final graph."
+            },
+            {
+              "name": "report.json",
+              "type": "record",
+              "required": true,
+              "description": "Native execution counters."
+            }
+          ],
+          "semantics": [
+            {
+              "id": "executor",
+              "description": "Program::parse → Graph → Executor → execute_until. Runtime implements matching and execution. Rust exports runtime.rs as the executor module."
+            },
+            {
+              "id": "comparison",
+              "description": "The compiler guide records a sum-bits TermBop discrepancy against the native egglog endpoint. Rule match counts alone do not establish committed effects or terminal equivalence."
+            }
+          ],
+          "examples": [
+            {
+              "id": "run-sum-bits",
+              "description": "Run the compiled fixture",
+              "value": "cargo cell-run --program out/abi-compile/program.json --output out/abi-run"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

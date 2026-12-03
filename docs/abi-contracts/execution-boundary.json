@@ -1,0 +1,103 @@
+{
+  "id": "execution-boundary",
+  "title": "Shared execution boundary",
+  "aliases": [
+    "proposals/execution.md"
+  ],
+  "versions": [
+    {
+      "version": "793b3717",
+      "status": "draft",
+      "summary": "Proposed boundary; existing native wire formats remain authoritative.",
+      "source": "https://github.com/MilkBlock/eggfuse/blob/793b371792e9a84ee7b913ce1081d81e5a6c6fa5/docs/abi-doc/proposals/execution.md",
+      "interfaces": [
+        {
+          "id": "execute",
+          "title": "Execution boundary",
+          "description": "Proposed shared meanings across the scheduled and named adapters. Field names here describe logical roles.",
+          "inputs": [
+            {
+              "name": "program",
+              "type": "program reference",
+              "required": true,
+              "description": "Exact program and schedule."
+            },
+            {
+              "name": "start",
+              "type": "native reset or prefix",
+              "required": true,
+              "description": "Initial state or deterministically replayable native prefix."
+            },
+            {
+              "name": "actor",
+              "type": "selection provenance",
+              "required": true,
+              "description": "Who selected each computation."
+            },
+            {
+              "name": "request",
+              "type": "named request",
+              "required": false,
+              "description": "Named mode uses the program-scoped Recipe and ordered exact signed owner/op/version operands."
+            }
+          ],
+          "outputs": [
+            {
+              "name": "publication",
+              "type": "public boundary",
+              "required": true,
+              "description": "Committed source Run and observable published state."
+            },
+            {
+              "name": "status",
+              "type": "native outcome",
+              "required": true,
+              "description": "Distinguish verified fixed point, budget exhaustion and schedule closure."
+            },
+            {
+              "name": "state",
+              "type": "canonical state or comparison contract",
+              "required": true,
+              "description": "Comparable native state."
+            },
+            {
+              "name": "receipt",
+              "type": "native receipt",
+              "required": false,
+              "description": "When supported by the adapter."
+            },
+            {
+              "name": "effective_work",
+              "type": "native work",
+              "required": false,
+              "description": "Actual retained effective work where supported."
+            }
+          ],
+          "semantics": [
+            {
+              "id": "selection",
+              "description": "Scheduled execution may discover matches. Autonomous execution can consume only references proposed by the policy."
+            },
+            {
+              "id": "mapping",
+              "description": "Map the stable Recipe identity to its in-scope compiled rule or layout and retain admission errors."
+            },
+            {
+              "id": "visibility",
+              "description": "A Page submission and a completed native Run can be distinct. Each adapter declares granularity."
+            },
+            {
+              "id": "acceptance",
+              "description": "Replay identical signed requests from one start, compare each publication under the declared canonicalization, and test a rejected binding without replacement on a fork. Verify the window adapter separately on common supported inputs. GPU parity must be demonstrated per supported scope."
+            },
+            {
+              "id": "data",
+              "description": "Training tasks own logical reset/step and interpret reward. Identical Rust type names across revisions do not establish binary compatibility or parity."
+            }
+          ],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

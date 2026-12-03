@@ -1,0 +1,665 @@
+{
+  "id": "named-execution",
+  "title": "Native named execution",
+  "aliases": [
+    "receiver.md"
+  ],
+  "versions": [
+    {
+      "version": "48788b79",
+      "status": "implemented",
+      "summary": "Published the ordered signed requests from the same measured two-request fixture.",
+      "source": "https://github.com/MilkBlock/eggfuse/blob/48788b790b9f1bb9eb33435dbdc62f5bfd615481/docs/abi-doc/receiver.md",
+      "interfaces": [
+        {
+          "id": "capture",
+          "title": "EPT capture and reference",
+          "description": "The native engine selects matches from a compiled schedule. Capture records Teacher requests for later replay.",
+          "inputs": [
+            {
+              "name": "program",
+              "type": "path",
+              "required": true,
+              "description": "Compiled program."
+            },
+            {
+              "name": "role",
+              "type": "enum",
+              "required": true,
+              "description": "capture records teacher actions; reference independently executes the schedule."
+            },
+            {
+              "name": "tape",
+              "type": "path",
+              "required": true,
+              "description": "Tape path position in the CLI; capture writes the tape."
+            },
+            {
+              "name": "mode",
+              "type": "enum",
+              "required": true,
+              "description": "audit or time."
+            }
+          ],
+          "outputs": [
+            {
+              "name": "requests",
+              "type": "ordered array",
+              "required": false,
+              "description": "Written by capture."
+            },
+            {
+              "name": "state_sha",
+              "type": "SHA-256",
+              "required": true,
+              "description": "Digest of the native state export."
+            }
+          ],
+          "semantics": [],
+          "examples": [
+            {
+              "id": "capture-cli",
+              "description": "Capture native requests",
+              "value": "ept-receiver capture program.json tape.json time"
+            }
+          ]
+        },
+        {
+          "id": "replay",
+          "title": "EPT replay",
+          "description": "Checks explicitly named bindings under the native schedule. The online role accepts ordered policy proposals.",
+          "inputs": [
+            {
+              "name": "program",
+              "type": "path",
+              "required": true,
+              "description": "Exact compiled program bytes."
+            },
+            {
+              "name": "schema",
+              "type": "string",
+              "required": true,
+              "description": "cell-token-replay/v2 for a regular tape. Seeded addresses use a distinct schema."
+            },
+            {
+              "name": "program_sha256",
+              "type": "SHA-256",
+              "required": true,
+              "description": "Digest of the program bytes."
+            },
+            {
+              "name": "address_seed",
+              "type": "uint64",
+              "required": false,
+              "description": "Permuted-address profile only."
+            },
+            {
+              "name": "repair_events",
+              "type": "array",
+              "required": true,
+              "description": "Native Repair records in the tape envelope."
+            },
+            {
+              "name": "requests",
+              "type": "Request[]",
+              "required": true,
+              "description": "Ordered named requests."
+            }
+          ],
+          "outputs": [
+            {
+              "name": "counts",
+              "type": "record",
+              "required": true,
+              "description": "Calls, accepted, duplicates, reads and rejection reasons."
+            },
+            {
+              "name": "unused",
+              "type": "integer",
+              "required": true,
+              "description": "Requests remaining unused."
+            },
+            {
+              "name": "state_sha",
+              "type": "SHA-256",
+              "required": true,
+              "description": "Native export digest."
+            },
+            {
+              "name": "ept",
+              "type": "record",
+              "required": false,
+              "description": "Native attribution when enabled by the build and run flags."
+            }
+          ],
+          "semantics": [
+            {
+              "id": "digest",
+              "description": "A mismatched schema or compiled-program digest fails before execution."
+            },
+            {
+              "id": "admission",
+              "description": "Separate acceptance, duplicate, rejected binding and newly effective work. Runtime checks the named bindings and publishes effects under the source schedule."
+            },
+            {
+              "id": "binary",
+              "description": "The measured fixture pins the archived EPT executable. Its reproducible build link to the research source revision 505a8a8f is unverified."
+            }
+          ],
+          "examples": [
+            {
+              "id": "replay-cli",
+              "description": "Replay with native effective-operation attribution",
+              "value": "ept-receiver replay program.json tape.json time --ept-origins"
+            },
+            {
+              "id": "verified-terminal",
+              "description": "Measured terminal equality on one two-request fixture across capture, reference and replay.",
+              "value": {
+                "program_sha256": "82d9fa54d0ae8ed2447731adb68d62de2658d695621cf5c695b5a944a7369b6d",
+                "state_sha": "55c97e6d9913c51e16d994ed7b0f2835a15e1489be333e3dbfd90d3fe9fed58a",
+                "binary_sha256": "db0979463a1f3acd9f53da7001d4fe43c56d1ee4bcc7ce22ae3e319d3b716a67",
+                "accepted": 2
+              }
+            }
+          ]
+        },
+        {
+          "id": "request",
+          "title": "Named Primitive request",
+          "description": "One rule and its ordered, versioned premises.",
+          "inputs": [
+            {
+              "name": "token",
+              "type": "int64",
+              "required": true,
+              "description": "Signed token identity."
+            },
+            {
+              "name": "run",
+              "type": "usize",
+              "required": true,
+              "description": "Source Run."
+            },
+            {
+              "name": "rule",
+              "type": "usize",
+              "required": true,
+              "description": "Compiled rule ordinal."
+            },
+            {
+              "name": "parents",
+              "type": "Premise[]",
+              "required": true,
+              "description": "Ordered external premises."
+            },
+            {
+              "name": "parents[].address.token",
+              "type": "int64",
+              "required": true,
+              "description": "Signed owner token (initial token IDs can be negative)."
+            },
+            {
+              "name": "parents[].address.op",
+              "type": "usize",
+              "required": true,
+              "description": "Published operation position on the owner."
+            },
+            {
+              "name": "parents[].version",
+              "type": "uint64",
+              "required": true,
+              "description": "Exact observed port version."
+            }
+          ],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "identity",
+              "description": "Program and current publication determine validity. A name alone does not establish a live premise."
+            }
+          ],
+          "examples": [
+            {
+              "id": "parent",
+              "description": "Illustrative parent wire shape",
+              "value": {
+                "address": {
+                  "token": -5,
+                  "op": 0
+                },
+                "version": 0
+              }
+            },
+            {
+              "id": "signed-pair",
+              "description": "Measured request sequence. Run 2 consumes the port published by Run 1.",
+              "value": [
+                {
+                  "token": 1,
+                  "run": 1,
+                  "rule": 1,
+                  "parents": [
+                    {
+                      "address": {
+                        "token": -3,
+                        "op": 0
+                      },
+                      "version": 0
+                    }
+                  ]
+                },
+                {
+                  "token": 2,
+                  "run": 2,
+                  "rule": 1,
+                  "parents": [
+                    {
+                      "address": {
+                        "token": 1,
+                        "op": 1
+                      },
+                      "version": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "window",
+          "title": "Python RipSat proposal worker",
+          "description": "receiver() starts ripsat-window-worker PROGRAM FRAMES --propose. One JSON packet is sent on each stdin line.",
+          "inputs": [
+            {
+              "name": "initial",
+              "type": "array",
+              "required": true,
+              "description": "Initial native graph rows."
+            },
+            {
+              "name": "requests",
+              "type": "Request[]",
+              "required": true,
+              "description": "Named requests for this replay."
+            },
+            {
+              "name": "through",
+              "type": "integer",
+              "required": false,
+              "description": "Explicit bound on committed Runs."
+            },
+            {
+              "name": "audit_next",
+              "type": "boolean",
+              "required": false,
+              "description": "Offline next-boundary audit; Python requires through."
+            }
+          ],
+          "outputs": [
+            {
+              "name": "counts",
+              "type": "record",
+              "required": true,
+              "description": "Native acceptance and rejection counts."
+            },
+            {
+              "name": "unused",
+              "type": "integer",
+              "required": true,
+              "description": "Unused named requests."
+            },
+            {
+              "name": "final",
+              "type": "array",
+              "required": true,
+              "description": "Final exported rows."
+            },
+            {
+              "name": "credit",
+              "type": "record",
+              "required": true,
+              "description": "Native EPT ledger."
+            },
+            {
+              "name": "committed_runs",
+              "type": "integer",
+              "required": false,
+              "description": "Certified when through was supplied."
+            }
+          ],
+          "semantics": [
+            {
+              "id": "fresh",
+              "description": "Each packet creates a fresh research Executor, substitutes initial rows and replays the supplied prefix."
+            },
+            {
+              "id": "boundary",
+              "description": "Premature closure and requests left beyond an explicit boundary fail bounded replay. Python checks committed_runs."
+            },
+            {
+              "id": "runtime",
+              "description": "Build against a compatible research checkout providing the required Cargo features. CPU main at 9d266eec lacks them. Both workers construct Executor::new(Graph::new(program)?, …). The separate egglog CLI is an independent check in the collection pipeline."
+            }
+          ],
+          "examples": []
+        }
+      ],
+      "aliases": [
+        "48788b790b9f1bb9eb33435dbdc62f5bfd615481"
+      ]
+    },
+    {
+      "version": "793b3717",
+      "status": "implemented",
+      "summary": "First receiver contract record. Research features at 505a8a8f, window worker source at 9d266eec.",
+      "source": "https://github.com/MilkBlock/eggfuse/blob/793b371792e9a84ee7b913ce1081d81e5a6c6fa5/docs/abi-doc/receiver.md",
+      "interfaces": [
+        {
+          "id": "capture",
+          "title": "EPT capture and reference",
+          "description": "The native engine selects matches from a compiled schedule. Capture records Teacher requests for later replay.",
+          "inputs": [
+            {
+              "name": "program",
+              "type": "path",
+              "required": true,
+              "description": "Compiled program."
+            },
+            {
+              "name": "role",
+              "type": "enum",
+              "required": true,
+              "description": "capture records teacher actions; reference independently executes the schedule."
+            },
+            {
+              "name": "tape",
+              "type": "path",
+              "required": true,
+              "description": "Tape path position in the CLI; capture writes the tape."
+            },
+            {
+              "name": "mode",
+              "type": "enum",
+              "required": true,
+              "description": "audit or time."
+            }
+          ],
+          "outputs": [
+            {
+              "name": "requests",
+              "type": "ordered array",
+              "required": false,
+              "description": "Written by capture."
+            },
+            {
+              "name": "state_sha",
+              "type": "SHA-256",
+              "required": true,
+              "description": "Digest of the native state export."
+            }
+          ],
+          "semantics": [],
+          "examples": [
+            {
+              "id": "capture-cli",
+              "description": "Capture native requests",
+              "value": "ept-receiver capture program.json tape.json time"
+            }
+          ]
+        },
+        {
+          "id": "replay",
+          "title": "EPT replay",
+          "description": "Checks explicitly named bindings under the native schedule. The online role accepts ordered policy proposals.",
+          "inputs": [
+            {
+              "name": "program",
+              "type": "path",
+              "required": true,
+              "description": "Exact compiled program bytes."
+            },
+            {
+              "name": "schema",
+              "type": "string",
+              "required": true,
+              "description": "cell-token-replay/v2 for a regular tape. Seeded addresses use a distinct schema."
+            },
+            {
+              "name": "program_sha256",
+              "type": "SHA-256",
+              "required": true,
+              "description": "Digest of the program bytes."
+            },
+            {
+              "name": "address_seed",
+              "type": "uint64",
+              "required": false,
+              "description": "Permuted-address profile only."
+            },
+            {
+              "name": "repair_events",
+              "type": "array",
+              "required": true,
+              "description": "Native Repair records in the tape envelope."
+            },
+            {
+              "name": "requests",
+              "type": "Request[]",
+              "required": true,
+              "description": "Ordered named requests."
+            }
+          ],
+          "outputs": [
+            {
+              "name": "counts",
+              "type": "record",
+              "required": true,
+              "description": "Calls, accepted, duplicates, reads and rejection reasons."
+            },
+            {
+              "name": "unused",
+              "type": "integer",
+              "required": true,
+              "description": "Requests remaining unused."
+            },
+            {
+              "name": "state_sha",
+              "type": "SHA-256",
+              "required": true,
+              "description": "Native export digest."
+            },
+            {
+              "name": "ept",
+              "type": "record",
+              "required": false,
+              "description": "Native attribution when enabled by the build and run flags."
+            }
+          ],
+          "semantics": [
+            {
+              "id": "digest",
+              "description": "A mismatched schema or compiled-program digest fails before execution."
+            },
+            {
+              "id": "admission",
+              "description": "Separate acceptance, duplicate, rejected binding and newly effective work. Runtime checks the named bindings and publishes effects under the source schedule."
+            },
+            {
+              "id": "binary",
+              "description": "The measured fixture pins the archived EPT executable. Its reproducible build link to the research source revision 505a8a8f is unverified."
+            }
+          ],
+          "examples": [
+            {
+              "id": "replay-cli",
+              "description": "Replay with native effective-operation attribution",
+              "value": "ept-receiver replay program.json tape.json time --ept-origins"
+            },
+            {
+              "id": "verified-terminal",
+              "description": "Measured terminal equality on one two-request fixture across capture, reference and replay.",
+              "value": {
+                "program_sha256": "82d9fa54d0ae8ed2447731adb68d62de2658d695621cf5c695b5a944a7369b6d",
+                "state_sha": "55c97e6d9913c51e16d994ed7b0f2835a15e1489be333e3dbfd90d3fe9fed58a",
+                "binary_sha256": "db0979463a1f3acd9f53da7001d4fe43c56d1ee4bcc7ce22ae3e319d3b716a67",
+                "accepted": 2
+              }
+            }
+          ]
+        },
+        {
+          "id": "request",
+          "title": "Named Primitive request",
+          "description": "One rule and its ordered, versioned premises.",
+          "inputs": [
+            {
+              "name": "token",
+              "type": "int64",
+              "required": true,
+              "description": "Signed token identity."
+            },
+            {
+              "name": "run",
+              "type": "usize",
+              "required": true,
+              "description": "Source Run."
+            },
+            {
+              "name": "rule",
+              "type": "usize",
+              "required": true,
+              "description": "Compiled rule ordinal."
+            },
+            {
+              "name": "parents",
+              "type": "Premise[]",
+              "required": true,
+              "description": "Ordered external premises."
+            },
+            {
+              "name": "parents[].address.token",
+              "type": "int64",
+              "required": true,
+              "description": "Signed owner token (initial token IDs can be negative)."
+            },
+            {
+              "name": "parents[].address.op",
+              "type": "usize",
+              "required": true,
+              "description": "Published operation position on the owner."
+            },
+            {
+              "name": "parents[].version",
+              "type": "uint64",
+              "required": true,
+              "description": "Exact observed port version."
+            }
+          ],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "identity",
+              "description": "Program and current publication determine validity. A name alone does not establish a live premise."
+            }
+          ],
+          "examples": [
+            {
+              "id": "parent",
+              "description": "Illustrative parent wire shape",
+              "value": {
+                "address": {
+                  "token": -5,
+                  "op": 0
+                },
+                "version": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "window",
+          "title": "Python RipSat proposal worker",
+          "description": "receiver() starts ripsat-window-worker PROGRAM FRAMES --propose. One JSON packet is sent on each stdin line.",
+          "inputs": [
+            {
+              "name": "initial",
+              "type": "array",
+              "required": true,
+              "description": "Initial native graph rows."
+            },
+            {
+              "name": "requests",
+              "type": "Request[]",
+              "required": true,
+              "description": "Named requests for this replay."
+            },
+            {
+              "name": "through",
+              "type": "integer",
+              "required": false,
+              "description": "Explicit bound on committed Runs."
+            },
+            {
+              "name": "audit_next",
+              "type": "boolean",
+              "required": false,
+              "description": "Offline next-boundary audit; Python requires through."
+            }
+          ],
+          "outputs": [
+            {
+              "name": "counts",
+              "type": "record",
+              "required": true,
+              "description": "Native acceptance and rejection counts."
+            },
+            {
+              "name": "unused",
+              "type": "integer",
+              "required": true,
+              "description": "Unused named requests."
+            },
+            {
+              "name": "final",
+              "type": "array",
+              "required": true,
+              "description": "Final exported rows."
+            },
+            {
+              "name": "credit",
+              "type": "record",
+              "required": true,
+              "description": "Native EPT ledger."
+            },
+            {
+              "name": "committed_runs",
+              "type": "integer",
+              "required": false,
+              "description": "Certified when through was supplied."
+            }
+          ],
+          "semantics": [
+            {
+              "id": "fresh",
+              "description": "Each packet creates a fresh research Executor, substitutes initial rows and replays the supplied prefix."
+            },
+            {
+              "id": "boundary",
+              "description": "Premature closure and requests left beyond an explicit boundary fail bounded replay. Python checks committed_runs."
+            },
+            {
+              "id": "runtime",
+              "description": "Build against a compatible research checkout providing the required Cargo features. CPU main at 9d266eec lacks them. Both workers construct Executor::new(Graph::new(program)?, …). The separate egglog CLI is an independent check in the collection pipeline."
+            }
+          ],
+          "examples": []
+        }
+      ],
+      "aliases": [
+        "793b371792e9a84ee7b913ce1081d81e5a6c6fa5"
+      ]
+    }
+  ]
+}
