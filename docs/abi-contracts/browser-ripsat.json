@@ -1,0 +1,115 @@
+{
+  "id": "browser-ripsat",
+  "title": "RipSat · 浏览器 WASM 实时推理",
+  "versions": [
+    {
+      "version": "1",
+      "status": "implemented",
+      "summary": "545,952 参数的 v3 模型自主提出请求，Rust WASM 当场执行并逐轮发布公开 E-graph。",
+      "source": "demos/ripsat/README.md · wasm32-wasip1 · native 505a8a8f · 权重 e40bf696164453db6a87bdda4731bc87bbe20ecd63441a74f9df4b86a061e93b",
+      "interfaces": [
+        {
+          "id": "live",
+          "title": "浏览器逐 Run 推理",
+          "description": "点击加载后，模型从初始公开图选择具名请求。每次点击推进一个决策窗口。\n\n```ripsat-live\ncalculus-v3\n```",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "frame",
+              "type": "PublicGraph",
+              "required": true,
+              "description": "演示组件使用相同的端口和 e-class 关系生成表达式或 DOT。每枚请求的 Token 框回看签发之前的公开状态。"
+            }
+          ],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "policy",
+          "title": "公开状态 → 神经提案",
+          "description": "固定八规则、32 个公开端口上限、每个 Recipe 两个父引用。模型只读取当前公开行与字段。冻结 Recipe 编码，使用原 v3 模型的 Memory 与 Causal Decoder；页内并行提案共享空草稿。",
+          "inputs": [
+            {
+              "name": "table / links",
+              "type": "int64",
+              "required": true,
+              "description": "表类型、具名端口、来源和字段相等身份。"
+            },
+            {
+              "name": "ident / numbers",
+              "type": "float32",
+              "required": true,
+              "description": "公开身份的位编码、原生数值与版本。"
+            },
+            {
+              "name": "prev / selected",
+              "type": "int64",
+              "required": true,
+              "description": "当前模型前缀与所选 Recipe；输出连续位置的完整动态词表 logits。"
+            }
+          ],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "runtime",
+          "title": "具名请求 → WASI 发布",
+          "description": "专用 Web Worker 内，每次以新实例重放完整前缀，保持原生 Run 边界、版本检查、去重与拒绝语义。WASI 内存文件承载公开帧。",
+          "inputs": [
+            {
+              "name": "initial / requests / through",
+              "type": "native proposal packet",
+              "required": true,
+              "description": "同一初图、有序具名请求和本次提交边界。"
+            }
+          ],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "evaluation",
+          "title": "饱和核验与停止",
+          "description": "首个 start 消息返回初图。step 返回 round、requests、frame、累计 counts、ops、match、stopped 和 reason。match 仅比较此夹具原生 final 导出的 SHA-256。stopped 独立取决于 END、调度关闭或八轮预算。丢失模型资源、越界或 WASI 失败单独报告。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": [
+            {
+              "id": "chromium-seed71",
+              "description": "真实 Chromium + WASM，所有提案由独立 macOS receiver 再次重放。初始化 5 个端口。",
+              "value": [
+                {
+                  "run": 1,
+                  "issued": 1,
+                  "accepted_total": 1,
+                  "ops_total": 5,
+                  "ports": 10,
+                  "match": false
+                },
+                {
+                  "run": 2,
+                  "issued": 2,
+                  "accepted_total": 2,
+                  "rejected_total": {
+                    "type": 1
+                  },
+                  "ops_total": 6,
+                  "ports": 11,
+                  "match": true
+                },
+                {
+                  "event": "END",
+                  "issued": 0,
+                  "committed_runs": 2,
+                  "match": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

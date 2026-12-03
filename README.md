@@ -1,6 +1,6 @@
 # eggfuse
 
-[EggFuse ABI Doc](docs/abi-contracts/overview.json) opens the single-page guide to all 11 execution and Token contracts. Run `aidedoc` from this checkout for the dynamic ABI workspace. To install it once, run `uv tool install git+https://github.com/MilkBlock/aidedoc.git`. Each [contract file](docs/abi-contracts/) contains the interface fields, examples and versions used for comparison.
+[EggFuse ABI Doc](docs/abi-contracts/overview.json) opens the single-page guide to the execution and Token contracts. Run `aidedoc` from this checkout for the dynamic ABI workspace. To install it once, run `uv tool install git+https://github.com/MilkBlock/aidedoc.git`. Each [contract file](docs/abi-contracts/) contains the interface fields, examples and versions used for comparison.
 
 The Cell CPU compiler turns a flat egglog source program into a checked execution plan. The standalone CPU engine executes that plan and exports the resulting graph. Run these commands from the repository root with a stable Rust toolchain.
 
@@ -33,3 +33,5 @@ The [Python / PyO3 ABI](docs/abi-contracts/python-native.json) describes the com
 | [Token · Speculative Output / DAG](docs/abi-contracts/token-speculative.json) | 实验分支内的提前输出引用。 |
 
 The [EggFuse Python package](benchmarks/ripsat-cell-completion/PACKAGE.md) provides PyTorch Cell Completion, dataset collection, native evaluation and graph comparisons.
+
+[Browser RipSat](demos/ripsat/README.md) runs frozen neural inference and the native WASI receiver locally. Open **browser-ripsat** in AideDoc for the live graph and ABI.
