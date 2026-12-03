@@ -3,7 +3,6 @@
 import gzip
 import hashlib
 import json
-import os
 import random
 import shutil
 import subprocess
@@ -14,7 +13,7 @@ from pathlib import Path
 
 from .encoding import encode, public_frames
 from .graphs import canonical, depth, native_rows, runtime_rows
-from .native import receiver
+from .native import capture_session, receiver, selected_worker
 
 ASSETS = Path(__file__).with_name("assets")
 CALCULUS = ASSETS / "calculus.egg"
@@ -156,21 +155,12 @@ def produce(args):
     pre = CALCULUS.read_text().split("\n;; Local input\n")[0]
     with tempfile.TemporaryDirectory() as td, receiver(worker, program) as (run, _):
         tmp = Path(td)
-        capture = subprocess.Popen(
-            [worker, program, tmp / "frames"],
-            stdin=-1,
-            stdout=-1,
-            text=True,
-            env={**os.environ, "EGGFUSE_REPLAY_FIELD_VALUES": "1"},
-        )
         paths = [tmp / "base.egg"]
         paths[0].write_text(pre + "(push)\n")
-        try:
+        with capture_session(worker, program, tmp / "frames") as capture:
             source = composition_candidates if split == "composition" else candidates
             for ir, entry in source(rng):
-                capture.stdin.write(json.dumps(ir) + "\n")
-                capture.stdin.flush()
-                w = json.loads(capture.stdout.readline())
+                w = capture(ir)
                 states, used = supervised_states(w, ir, run)
                 a = runtime_rows(w["initial"])
                 b = runtime_rows(w["final"])
@@ -203,10 +193,6 @@ def produce(args):
                 )
                 if len(out) == 32:
                     break
-        finally:
-            capture.stdin.close()
-            if capture.wait():
-                raise RuntimeError("native capture failed")
         subprocess.run(
             ["egglog", "--to-json", *paths],
             cwd=tmp,
@@ -330,11 +316,9 @@ def build_split(
 
 def collect(output, *, train=10000, validation=64, test=160, jobs=1, worker=None):
     """Generate disjoint native worlds, including original graphs and named Teacher tapes."""
-    from .native import resolve_worker
-
     if min(train, validation, test, jobs) < 1:
         raise ValueError("All split sizes and jobs must be positive")
-    worker = resolve_worker(worker)
+    worker = selected_worker(worker)
     if not shutil.which("egglog"):
         raise FileNotFoundError(
             "Place the egglog CLI on PATH for independent graph verification"
@@ -349,11 +333,17 @@ def collect(output, *, train=10000, validation=64, test=160, jobs=1, worker=None
         "program_sha256": hashlib.sha256(
             (ASSETS / "calculus.json").read_bytes()
         ).hexdigest(),
-        "worker_sha256": hashlib.sha256(worker.read_bytes()).hexdigest(),
         "egglog_sha256": hashlib.sha256(
             Path(shutil.which("egglog")).read_bytes()
         ).hexdigest(),
     }
+    if worker is None:
+        from eggfuse import _native
+
+        config["pyo3_sha256"] = hashlib.sha256(Path(_native.__file__).read_bytes()).hexdigest()
+    else:
+        # Preserve the manifest identity of existing worker-generated collections.
+        config["worker_sha256"] = hashlib.sha256(worker.read_bytes()).hexdigest()
     manifest = data / "collection.json"
     # Exclusive native collection. Advisory locks are released when a process exits.
     import fcntl
@@ -419,58 +409,43 @@ def verify(root, *, split="test", limit=None, worker=None):
     """Independently recapture and replay archived inputs and rederive the CE targets."""
     from itertools import islice
 
-    from .native import resolve_worker
-
     if limit is not None and limit < 1:
         raise ValueError("limit must be positive")
     program = check_program(root)
-    worker = resolve_worker(worker)
+    worker = selected_worker(worker)
     counts = Counter()
     with (
         tempfile.TemporaryDirectory() as tmp,
         receiver(worker, program) as (fork, _),
-        subprocess.Popen(
-            [worker, program, Path(tmp) / "frames"],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            text=True,
-            env={**os.environ, "EGGFUSE_REPLAY_FIELD_VALUES": "1"},
-        ) as capture,
+        capture_session(worker, program, Path(tmp) / "frames") as capture,
     ):
-        try:
-            for world in islice(worlds(root, split), limit):
-                if "initial" not in world or "final" not in world:
-                    raise ValueError(
-                        "This shard lacks native snapshots; select an archived split"
-                    )
-                capture.stdin.write(json.dumps(world["initial"]) + "\n")
-                capture.stdin.flush()
-                replay = json.loads(capture.stdout.readline())
-                for field, identifier in (("initial", "uid"), ("final", "oid")):
-                    graph = runtime_rows(replay[field])
-                    if hashlib.sha256(canonical(graph)).hexdigest() != world[
-                        identifier
-                    ] or canonical(graph, pin_boundaries=True) != canonical(
-                        runtime_rows(world[field]), pin_boundaries=True
-                    ):
-                        raise ValueError(f"{world['uid']}: mismatched {field}")
-                if (
-                    "teacher_requests" in world
-                    and replay["requests"] != world["teacher_requests"]
-                ):
-                    raise ValueError(f"{world['uid']}: mismatched Teacher tape")
-                states, _ = supervised_states(replay, world["initial"], fork)
-                if states != world["states"] or depth(replay) != world["depth"]:
-                    raise ValueError(
-                        f"{world['uid']}: mismatched states, complete targets, END or depth"
-                    )
-                counts.update(
-                    worlds=1,
-                    states=len(states),
-                    complete_targets=sum(len(y) for _, y, _ in states),
+        for world in islice(worlds(root, split), limit):
+            if "initial" not in world or "final" not in world:
+                raise ValueError(
+                    "This shard lacks native snapshots; select an archived split"
                 )
-        finally:
-            capture.stdin.close()
-        if capture.wait():
-            raise RuntimeError("Native recapture failed")
+            replay = capture(world["initial"])
+            for field, identifier in (("initial", "uid"), ("final", "oid")):
+                graph = runtime_rows(replay[field])
+                if hashlib.sha256(canonical(graph)).hexdigest() != world[
+                    identifier
+                ] or canonical(graph, pin_boundaries=True) != canonical(
+                    runtime_rows(world[field]), pin_boundaries=True
+                ):
+                    raise ValueError(f"{world['uid']}: mismatched {field}")
+            if (
+                "teacher_requests" in world
+                and replay["requests"] != world["teacher_requests"]
+            ):
+                raise ValueError(f"{world['uid']}: mismatched Teacher tape")
+            states, _ = supervised_states(replay, world["initial"], fork)
+            if states != world["states"] or depth(replay) != world["depth"]:
+                raise ValueError(
+                    f"{world['uid']}: mismatched states, complete targets, END or depth"
+                )
+            counts.update(
+                worlds=1,
+                states=len(states),
+                complete_targets=sum(len(y) for _, y, _ in states),
+            )
     return dict(counts)

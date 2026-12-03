@@ -1,0 +1,128 @@
+name: Python package
+
+on:
+  pull_request:
+    paths: ['benchmarks/ripsat-cell-completion/**', '.github/workflows/python-package.yml']
+  push:
+    branches: [main]
+    paths: ['benchmarks/ripsat-cell-completion/**', '.github/workflows/python-package.yml']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Publish this exact pyproject version to PyPI (choose main)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    env:
+      PACKAGE_DIR: benchmarks/ripsat-cell-completion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build a native ABI3 wheel
+        uses: PyO3/maturin-action@v1
+        with:
+          working-directory: benchmarks/ripsat-cell-completion
+          maturin-version: 'v1.16.0'
+          manylinux: auto
+          args: --release --locked --out dist
+      - name: Exercise the installed extension outside the source tree
+        run: |
+          python -m pip install --no-deps "$PACKAGE_DIR"/dist/*.whl
+          cp "$PACKAGE_DIR/test_native_backend.py" "$RUNNER_TEMP/"
+          cd "$RUNNER_TEMP"
+          python -m unittest -v test_native_backend
+          ripsat --help
+      - name: Verify installed PyTorch API and legacy imports
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install "$PACKAGE_DIR"/dist/*.whl
+          cp "$PACKAGE_DIR"/test_{ripsat_package,torch_api}.py "$RUNNER_TEMP/"
+          cd "$RUNNER_TEMP"
+          python -m unittest -v test_ripsat_package test_torch_api
+          python -c "import ripsat.native, eggfuse.ripsat.native; assert ripsat.native is eggfuse.ripsat.native"
+      - name: Check out the pinned independent receiver
+        if: matrix.os == 'ubuntu-24.04'
+        uses: actions/checkout@v4
+        with:
+          repository: MilkBlock/eggfuse
+          ref: 505a8a8f6f3d4aff43826daca773fe100f2c0b78
+          path: receiver-source
+      - name: Compare in-process and independent worker receipts and visible frames
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          ripsat build-worker receiver-source "$RUNNER_TEMP/receiver"
+          cd "$RUNNER_TEMP"
+          RIPSAT_TEST_WORKER="$RUNNER_TEMP/receiver/target/release/ripsat-window-worker" python -m unittest -v test_native_backend
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-dist-${{ matrix.os }}
+          path: benchmarks/ripsat-cell-completion/dist/*.whl
+          if-no-files-found: error
+
+  source:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: benchmarks/ripsat-cell-completion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check requested release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          python - <<'PYTHON'
+          import os, tomllib
+          from pathlib import Path
+          project = tomllib.loads(Path("pyproject.toml").read_text())["project"]
+          if os.environ["GITHUB_REF"] != "refs/heads/main" or project["version"] != os.environ["REQUESTED"]:
+              raise SystemExit("Select main and enter the exact package version")
+          PYTHON
+      - name: Build the source distribution and install from it
+        run: |
+          python -m pip install 'maturin>=1.9,<2' twine
+          maturin sdist --out dist
+          python -m twine check --strict dist/*.tar.gz
+          python -m pip install --no-deps dist/*.tar.gz
+          cp test_native_backend.py "$RUNNER_TEMP/"
+          cd "$RUNNER_TEMP"
+          python -m unittest -v test_native_backend
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-dist-source
+          path: benchmarks/ripsat-cell-completion/dist/*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: [wheels, source]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/eggfuse/
+    permissions:
+      id-token: write
+    concurrency: eggfuse-pypi-publish
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-dist-*
+          path: dist/
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0

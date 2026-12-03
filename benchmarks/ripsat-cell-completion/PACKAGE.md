@@ -15,15 +15,16 @@ ripsat --help
 
 从旧发行包迁移时，先运行 `python -m pip uninstall eggfuse-ripsat`，再执行上面的安装命令。两个发行包共用旧导入路径和命令行文件。新版保留 `from ripsat...` 的兼容导入，新的代码示例统一使用 `eggfuse.ripsat`。
 
-Python 包需要 Python 3.11 或更高版本。采集使用 POSIX 文件锁，本次端到端验证平台是 macOS arm64。Wheel 含模型、完整推理及训练代码、固定 Recipe 的编译 IR、对应的 .egg 与 Rust worker 源码。独立图校验依赖 egglog CLI。权重、采集的数据、Rust 二进制分别存放。
+Python 3.11 及以上的普通 CPython 可加载 ABI3 扩展。安装对应平台的 wheel 后，`collect`、`verify`、`evaluate` 和 Python `complete()` 默认通过 `eggfuse._native` 在当前进程调用 Rust 执行器。安装源码分发包或上述本地 checkout 时，maturin 使用 Rust 工具链编译随包提供的原生库。模型权重和训练分片单独存放。
 
-- **使用已有数据训练**只需要 Python 包。训练直接读取经过核验的分片。
-- **采集**需要 egglog 在 PATH 上，并提供 EggFuse worker。**自主执行和原生重放**只需要该 worker。可以直接设置 `RIPSAT_WORKER`，指向已有的 `ripsat-window-worker`。
-- **从源码构建 worker** 时，使用支持具名请求、窗口快照和原生审计的 EggFuse research checkout。本次验证的 checkout 为 `2391d212`。命令输出编译后的绝对路径。Cargo 构建目录以及数据目录可放在外置盘。
+- **训练**直接读取已核验的分片；有跟踪需求时安装 `eggfuse[tracking]`。
+- **采集**还需在 PATH 上安装 `egglog` CLI，对照从初始图到闭包的独立结果。采集使用 POSIX 文件锁。
+- **独立进程回放**可通过 CLI 的 `--worker`、Python 的 `worker=` 或环境变量 `RIPSAT_WORKER` 指定已有可执行文件。显式参数优先。下例使用与内嵌库对应的研究版本构建独立 receiver，再对已采集的测试集进行核验。
 
 ```sh
-ripsat build-worker "$EGGFUSE_CHECKOUT" "$BUILD"
-export RIPSAT_WORKER="$BUILD/target/release/ripsat-window-worker"
+git -C "$EGGFUSE_CHECKOUT" worktree add --detach "$BUILD/reference" 505a8a8f6f3d4aff43826daca773fe100f2c0b78
+ripsat build-worker "$BUILD/reference" "$BUILD"
+ripsat verify "$DATASET" --split test --worker "$BUILD/target/release/ripsat-window-worker"
 ```
 
 ## 直接使用 PyTorch

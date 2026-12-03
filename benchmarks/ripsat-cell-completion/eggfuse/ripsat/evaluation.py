@@ -11,7 +11,7 @@ import torch
 from .data import check_program, worlds
 from .graphs import canonical, matched_rows, runtime_rows, stats, trajectory_counts
 from .model import CalculusPointer
-from .native import receiver, resolve_worker
+from .native import receiver
 from .rollout import rollout
 
 
@@ -65,7 +65,7 @@ def complete(
     """Run one graph. Pass only the initial rows, never the reference closure."""
     from .data import ASSETS
 
-    with receiver(resolve_worker(worker), program or ASSETS / "calculus.json") as (
+    with receiver(worker, program or ASSETS / "calculus.json") as (
         run,
         frames,
     ):
@@ -108,7 +108,6 @@ def evaluate(
         if isinstance(checkpoint, torch.nn.Module)
         else load_model(checkpoint, program)
     )
-    worker = resolve_worker(worker)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     totals = Counter()

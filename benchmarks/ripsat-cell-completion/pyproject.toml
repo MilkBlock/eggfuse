@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
 
 [project]
 name = "eggfuse"
-version = "0.2.1"
+version = "0.3.0"
 description = "Native-verified e-graph saturation with PyTorch Cell Completion"
 requires-python = ">=3.11"
 readme = "PACKAGE.md"
@@ -16,8 +16,13 @@ tracking = ["swanlab[dashboard]>=0.10.6"]
 [project.scripts]
 ripsat = "eggfuse.ripsat.cli:main"
 
-[tool.setuptools]
-packages = ["eggfuse", "eggfuse.ripsat", "ripsat"]
+[project.urls]
+Repository = "https://github.com/MilkBlock/eggfuse"
+Documentation = "https://github.com/MilkBlock/eggfuse/blob/main/benchmarks/ripsat-cell-completion/PACKAGE.md"
 
-[tool.setuptools.package-data]
-"eggfuse.ripsat" = ["assets/*.egg", "assets/*.json", "assets/*.rs", "assets/*.html"]
+[tool.maturin]
+manifest-path = "native/Cargo.toml"
+python-source = "."
+python-packages = ["eggfuse", "ripsat"]
+module-name = "eggfuse._native"
+locked = true
