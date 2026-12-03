@@ -20,4 +20,16 @@ The [research snapshot](https://github.com/MilkBlock/fractal_egraph/tree/bf5b453
 
 The [Python / PyO3 ABI](docs/abi-contracts/python-native.json) describes the compiled program, teacher capture, named-request packets, Run boundaries and published frames. In `aidedoc`, select **python-native** to compare `0.3.0-pyo3` with `0.2.1-worker`. The draft uses `eggfuse._native.NativeProgram`; an explicit `worker=` or `RIPSAT_WORKER` selects the external executable. A macOS arm64 wheel reproduced the independent worker’s captures, Run-boundary receipts, published frames and stale-reference rejection on CPython 3.12, 3.13 and 3.14.
 
+## Cell Token ABI by feature
+
+| Feature | Consumer and contract |
+|---|---|
+| [Token · BAKE / Recursive BAKE](docs/abi-contracts/token-bake.json) | 模型选择实际计算实例，离线编译与注册使用独立回执。 |
+| [Token · Native Higher](docs/abi-contracts/token-higher.json) | 原生研究 receiver 的两种目录格式；使用前须核对入口和载入的目录。 |
+| [Token · Native Request / Port REF](docs/abi-contracts/token-native.json) | PyO3 propose 的 requests 数组元素。示例来自随包 calculus.json 的真实 capture。 |
+| [Token · Page Continuation / 动态注册](docs/abi-contracts/token-page.json) | Harmonic 模型本地词表；签发时解析为具名请求。 |
+| [Token · Partial Binding / Thinking](docs/abi-contracts/token-partial.json) | 研究分支的草稿对象及其作用域。 |
+| [Token · CELL_REF / PORT_REF](docs/abi-contracts/token-relative.json) | Harmonic 混合粒度调用在公开 Page 内降为精确 Premise。 |
+| [Token · Speculative Output / DAG](docs/abi-contracts/token-speculative.json) | 实验分支内的提前输出引用。 |
+
 The [EggFuse Python package](benchmarks/ripsat-cell-completion/PACKAGE.md) provides PyTorch Cell Completion, dataset collection, native evaluation and graph comparisons.

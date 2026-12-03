@@ -1,0 +1,57 @@
+{
+  "id": "token-bake",
+  "title": "Token · BAKE / Recursive BAKE",
+  "versions": [
+    {
+      "version": "v4-bake",
+      "status": "implemented",
+      "summary": "模型选择实际计算实例，离线编译与注册使用独立回执。",
+      "source": "eggfuse_harmonic · harmonic-reusable-bindings/ripsat_small_v4/mixed.py, unified.py, vocabulary.py",
+      "interfaces": [
+        {
+          "id": "select",
+          "title": "BAKE 选择",
+          "description": "菜单按选择元数建立 BAKE/{arity}/v1。",
+          "inputs": [
+            {
+              "name": "owners",
+              "type": "owner[]",
+              "required": true,
+              "description": "有序选取当前公开前缀中已经完成的具名计算实例。"
+            },
+            {
+              "name": "prediction",
+              "type": "optional tuple",
+              "required": false,
+              "description": "Thinking 变体的预测；日志中可记录 predicted_words。"
+            }
+          ],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "rule-1",
+              "description": "BakeSelection 与原生 Request 有不同接收方。编译器根据选中的实例构造并核验 Recipe，之后注册至新的目录。"
+            },
+            {
+              "id": "rule-2",
+              "description": "递归 BAKE 可选已有 Higher 的实例；实际编译证明和模型预测的正确性分别记录。"
+            }
+          ],
+          "examples": [
+            {
+              "id": "example",
+              "description": "示意：实验 action 日志",
+              "value": {
+                "kind": "bake",
+                "owners": [
+                  1,
+                  2
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

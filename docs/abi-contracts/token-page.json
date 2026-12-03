@@ -1,0 +1,62 @@
+{
+  "id": "token-page",
+  "title": "Token · Page Continuation / 动态注册",
+  "versions": [
+    {
+      "version": "v4-page",
+      "status": "implemented",
+      "summary": "Harmonic 模型本地词表；签发时解析为具名请求。",
+      "source": "eggfuse_harmonic · harmonic-reusable-bindings/ripsat_small_v4/vocabulary.py, model.py；ripsat_small_v3/model.py, native.py",
+      "interfaces": [
+        {
+          "id": "resolve",
+          "title": "PageVocabulary.resolve",
+          "description": "一个 Page 固定目录和端口视图。",
+          "inputs": [
+            {
+              "name": "recipe",
+              "type": "local index",
+              "required": true,
+              "description": "2 + 当前目录中 Recipe 的位置。"
+            },
+            {
+              "name": "refs",
+              "type": "local index[]",
+              "required": true,
+              "description": "2 + 目录大小 + 当前端口行号；长度取自 Recipe 外部接口。"
+            },
+            {
+              "name": "APPLY",
+              "type": "1",
+              "required": true,
+              "description": "结束该枚完整 Cell。"
+            }
+          ],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "rule-1",
+              "description": "END=0，BOS=-1，PAD=-100。SUBMIT 是 Page 边界动作，resolve 只解析完整 Cell。"
+            },
+            {
+              "id": "rule-2",
+              "description": "批量视图还校验 lane 及有效行 mask。注册经核验的 Higher 后，新页可使用新目录，旧页重放使用原 view_id、catalogue.version 和端口顺序。"
+            }
+          ],
+          "examples": [
+            {
+              "id": "example",
+              "description": "示意：目录有两项，选择第一项、端口第 0 和 1 行",
+              "value": [
+                2,
+                4,
+                5,
+                1
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

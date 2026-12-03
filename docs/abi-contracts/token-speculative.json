@@ -1,0 +1,57 @@
+{
+  "id": "token-speculative",
+  "title": "Token · Speculative Output / DAG",
+  "versions": [
+    {
+      "version": "page-dag",
+      "status": "implemented",
+      "summary": "实验分支内的提前输出引用。",
+      "source": "eggfuse_harmonic · harmonic-page-dag/ripsat_small_v4/speculative.py · Draft.apply, Resolver.step",
+      "interfaces": [
+        {
+          "id": "out",
+          "title": "符号化 Output Port",
+          "description": "草稿生成时只知道声明的输出和生产者。",
+          "inputs": [
+            {
+              "name": "kind",
+              "type": "real | out",
+              "required": true,
+              "description": "完整绑定实验使用真实端口或符号输出。"
+            },
+            {
+              "name": "key",
+              "type": "tuple",
+              "required": true,
+              "description": "real=(token,op,version)；out=(草稿调用下标,返回 PC)。"
+            }
+          ],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "rule-1",
+              "description": "消费者必须处于更晚的 wave，且静态表类型一致。Resolver 从已接受的生产者和公开帧记录首次对应的真实端口。"
+            },
+            {
+              "id": "rule-2",
+              "description": "未产生、已过期或类型不符的输出会阻止依赖调用签发。其他独立调用仍可继续。"
+            }
+          ],
+          "examples": [
+            {
+              "id": "example",
+              "description": "示意：引用草稿第 0 次调用的 PC 3 输出；此时没有版本",
+              "value": {
+                "kind": "out",
+                "key": [
+                  0,
+                  3
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "token-relative",
+  "title": "Token · CELL_REF / PORT_REF",
+  "versions": [
+    {
+      "version": "v4-relative",
+      "status": "implemented",
+      "summary": "Harmonic 混合粒度调用在公开 Page 内降为精确 Premise。",
+      "source": "eggfuse_harmonic · harmonic-reusable-bindings/ripsat_small_v4/relative.py, mixed.py",
+      "interfaces": [
+        {
+          "id": "cell",
+          "title": "结构化引用",
+          "description": "Recipe 的固定路径从一个明确选中的 Cell 实例读取接口。",
+          "inputs": [
+            {
+              "name": "cell",
+              "type": "Cell(episode, owner, schema)",
+              "required": true,
+              "description": "同一 episode 内可见的具体实例。"
+            },
+            {
+              "name": "path",
+              "type": "relative path",
+              "required": true,
+              "description": "input(i)、output(step,pc) 或 producer(i,schema,step,pc,terminal)。"
+            }
+          ],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "rule-1",
+              "description": "生产者路径须与已记录交接及输出位置一致。路径终点必须仍公开且未退役；读取已发布端口不会重跑生产者。"
+            },
+            {
+              "id": "rule-2",
+              "description": "PORT_REF 直接使用 (owner,op,version)。两种选择最终都按原生父槽顺序签发。"
+            }
+          ],
+          "examples": [
+            {
+              "id": "example",
+              "description": "示意：读取选定实例的相对输出",
+              "value": [
+                "output",
+                0,
+                3
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

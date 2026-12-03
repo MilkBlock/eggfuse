@@ -1,0 +1,86 @@
+{
+  "id": "token-partial",
+  "title": "Token · Partial Binding / Thinking",
+  "versions": [
+    {
+      "version": "reusable-bindings",
+      "status": "implemented",
+      "summary": "研究分支的草稿对象及其作用域。",
+      "source": "eggfuse_harmonic · harmonic-reusable-bindings/ripsat_small_v4/partial_binding.py, thinking_apply.py",
+      "interfaces": [
+        {
+          "id": "partial",
+          "title": "Partial Binding",
+          "description": "从原 Recipe 或旧部分绑定继续调用。",
+          "inputs": [
+            {
+              "name": "callee",
+              "type": "directory index",
+              "required": true,
+              "description": "指向 Recipe 或不可变的部分绑定对象。"
+            },
+            {
+              "name": "operands",
+              "type": "(REF | HOLE)[]",
+              "required": true,
+              "description": "对剩余槽按原顺序各给一个操作数；Directory.apply 使用 None 表示 HOLE。"
+            }
+          ],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "rule-1",
+              "description": "全部留空返回当前 callee；仍有空槽且新增绑定时返回可复用目录索引。填满后才 sign。每次合并重新核验所有已绑定端口的可见性与类型。"
+            }
+          ],
+          "examples": [
+            {
+              "id": "example",
+              "description": "示意：固定首尾，保留中间槽",
+              "value": [
+                [
+                  1,
+                  0,
+                  1
+                ],
+                null,
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "thinking",
+          "title": "Thinking PortRef",
+          "description": "预测引用限定在一个 Scope 和一次实例化。",
+          "inputs": [
+            {
+              "name": "scope / owner",
+              "type": "scope identity / application index",
+              "required": true,
+              "description": "绑定环境内的来源。"
+            },
+            {
+              "name": "direction / position",
+              "type": "input(slot) | output(step,pc)",
+              "required": true,
+              "description": "按原输入槽或声明输出位置寻址。"
+            }
+          ],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "rule-1",
+              "description": "同一实例化共享输入的多个消费者须使用一致 RealRef；新的实例化可选择不同见证。符号引用只能在验证后落实为真实结果。"
+            }
+          ],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

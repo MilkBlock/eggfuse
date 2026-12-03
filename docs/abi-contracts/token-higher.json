@@ -1,0 +1,88 @@
+{
+  "id": "token-higher",
+  "title": "Token · Native Higher",
+  "versions": [
+    {
+      "version": "505a8a8f",
+      "status": "implemented",
+      "summary": "原生研究 receiver 的两种目录格式；使用前须核对入口和载入的目录。",
+      "source": "MilkBlock/eggfuse @ 505a8a8f6f3d4aff43826daca773fe100f2c0b78 · engine/cell-runtime/src/higher_tokens.rs, graph_tokens.rs, cell_tokens.rs",
+      "interfaces": [
+        {
+          "id": "suffix",
+          "title": "静态后缀与分叉",
+          "description": "由启用 Higher 目录的在线 receiver 处理。",
+          "inputs": [
+            {
+              "name": "unit",
+              "type": "usize",
+              "required": true,
+              "description": "Higher 后缀目录索引；对应 root 必须等于 request.rule。"
+            },
+            {
+              "name": "side",
+              "type": "Premise",
+              "required": false,
+              "description": "带侧输入的后缀使用一个精确具名引用。"
+            },
+            {
+              "name": "closed_branch",
+              "type": "usize",
+              "required": false,
+              "description": "额外闭分支目录索引。"
+            }
+          ],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "rule-1",
+              "description": "闭分支必须与 unit 不同，根规则相同，自身无侧输入；签发请求同时携带 unit 和 side。"
+            },
+            {
+              "id": "rule-2",
+              "description": "目录项为 root、hops 和可选 side；hops 每步记录前一步返回 PC 和下一条规则。"
+            }
+          ],
+          "examples": []
+        },
+        {
+          "id": "layout",
+          "title": "Graph Certificate",
+          "description": "使用已安装的 layout 和明确外部边界。",
+          "inputs": [
+            {
+              "name": "graph.layout",
+              "type": "usize",
+              "required": true,
+              "description": "本次目录中的 layout 索引。"
+            },
+            {
+              "name": "graph.boundary",
+              "type": "Premise[]",
+              "required": true,
+              "description": "有序的完整外部接口。"
+            },
+            {
+              "name": "graph.owner",
+              "type": "i64",
+              "required": false,
+              "description": "引用已签发的内部步骤。"
+            }
+          ],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "rule-1",
+              "description": "layout 步骤为 [rule, group, sources]。[-1, slot] 指向外部边界，[step, pc] 读取更早已封存组的声明返回端口。"
+            },
+            {
+              "id": "rule-2",
+              "description": "v3 sign 通过首步 sources 从 boundary 投影出根请求 parents。验证 Higher 需观察内部步骤及其回执。"
+            }
+          ],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

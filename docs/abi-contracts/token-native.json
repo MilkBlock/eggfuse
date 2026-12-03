@@ -1,0 +1,151 @@
+{
+  "id": "token-native",
+  "title": "Token · Native Request / Port REF",
+  "versions": [
+    {
+      "version": "505a8a8f",
+      "status": "implemented",
+      "summary": "PyO3 propose 的 requests 数组元素。示例来自随包 calculus.json 的真实 capture。",
+      "source": "MilkBlock/eggfuse @ 505a8a8f6f3d4aff43826daca773fe100f2c0b78 · engine/cell-runtime/src/cell_tokens.rs · Python assets/corpus_worker.rs",
+      "interfaces": [
+        {
+          "id": "request",
+          "title": "完整签发请求",
+          "description": "签发前按原生程序和 Run 解析。",
+          "inputs": [
+            {
+              "name": "token",
+              "type": "i64",
+              "required": true,
+              "description": "本次请求的正身份；同一 tape 中唯一。"
+            },
+            {
+              "name": "run",
+              "type": "usize",
+              "required": true,
+              "description": "目标原生 Run，例中从 1 开始。"
+            },
+            {
+              "name": "rule",
+              "type": "usize",
+              "required": true,
+              "description": "已编译程序中的规则索引。"
+            },
+            {
+              "name": "parents",
+              "type": "Premise[]",
+              "required": true,
+              "description": "按源查询的父槽顺序提供全部具名引用；零父使用空数组。"
+            }
+          ],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "rule-1",
+              "description": "Rust 对 Request、Premise、Address 拒绝未知字段。unit、side、closed_branch 与 graph 属于其他 feature 的调用契约。"
+            },
+            {
+              "id": "rule-2",
+              "description": "在 macOS arm64 的 0.3.0 wheel 上，普通 propose 对第一枚请求加 unit=0 报错。添加 graph={layout:777,boundary:[]} 仍接受该根请求。该路径没有装载图目录，accepted 不能证明 Higher 已执行。"
+            }
+          ],
+          "examples": [
+            {
+              "id": "example",
+              "description": "真实的两个 Run；第二枚消费第一枚的公开输出",
+              "value": [
+                {
+                  "token": 1,
+                  "run": 1,
+                  "rule": 1,
+                  "parents": [
+                    {
+                      "address": {
+                        "token": -3,
+                        "op": 0
+                      },
+                      "version": 0
+                    },
+                    {
+                      "address": {
+                        "token": -1,
+                        "op": 0
+                      },
+                      "version": 0
+                    }
+                  ]
+                },
+                {
+                  "token": 2,
+                  "run": 2,
+                  "rule": 2,
+                  "parents": [
+                    {
+                      "address": {
+                        "token": -9,
+                        "op": 0
+                      },
+                      "version": 0
+                    },
+                    {
+                      "address": {
+                        "token": 1,
+                        "op": 3
+                      },
+                      "version": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "premise",
+          "title": "精确 Port REF",
+          "description": "同一个 e-class 可有多个具名端口。",
+          "inputs": [
+            {
+              "name": "address.token",
+              "type": "i64",
+              "required": true,
+              "description": "owner。负值在示例中是预先命名的初始来源，正值可引用已发布的请求结果。"
+            },
+            {
+              "name": "address.op",
+              "type": "usize",
+              "required": true,
+              "description": "生产者的原生操作位置。"
+            },
+            {
+              "name": "version",
+              "type": "u64",
+              "required": true,
+              "description": "观察时公开端口所指事实的版本，原样随请求提交。"
+            }
+          ],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "rule-1",
+              "description": "同一 fixture 接受 2/2；仅将最后一个父引用的 version 从 1 改为 0 得到 accepted=1、rejected.version=1。"
+            }
+          ],
+          "examples": [
+            {
+              "id": "example",
+              "description": "第二枚请求的生成父引用",
+              "value": {
+                "address": {
+                  "token": 1,
+                  "op": 3
+                },
+                "version": 1
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
