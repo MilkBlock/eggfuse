@@ -1,0 +1,599 @@
+{
+  "id": "python-native",
+  "title": "Python / PyO3 native execution",
+  "versions": [
+    {
+      "version": "0.3.0-pyo3",
+      "status": "draft",
+      "summary": "EggFuse 0.3.0 的 PyO3 草案以同进程 NativeProgram 作为默认后端，保留外部 worker。macOS arm64 的同一枚 wheel 已在 CPython 3.12、3.13、3.14 上通过源轨迹与具名重放对照。",
+      "source": "eggfuse 0.3.0 · benchmarks/ripsat-cell-completion/native/src/lib.rs, native/vendor/ORIGIN.md, eggfuse/ripsat/native.py 与 eggfuse/ripsat/assets/corpus_worker.rs；运行时 505a8a8f6f3d4aff43826daca773fe100f2c0b78",
+      "interfaces": [
+        {
+          "id": "runtime-selection",
+          "title": "Python execution backend",
+          "description": "Python 数据采集、原生核验、自主完成和评估共用的后端选择。训练器产生的具名请求按原生调度执行。",
+          "inputs": [
+            {
+              "name": "worker",
+              "type": "optional executable path",
+              "description": "显式指定独立的 ripsat-window-worker 可执行文件。",
+              "required": false
+            }
+          ],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "priority",
+              "description": "按显式 worker= / CLI --worker、RIPSAT_WORKER、已安装的 eggfuse._native 扩展选择；默认在 Python 进程内执行。"
+            },
+            {
+              "id": "entrypoints",
+              "description": "eggfuse.ripsat.data.collect / verify 和 eggfuse.ripsat.evaluation.complete / evaluate 接受 worker=。ripsat collect、verify 和 evaluate 接受 --worker。"
+            },
+            {
+              "id": "scope",
+              "description": "随包示例使用编译后的八规则 calculus.json。Rule、父引用和原生发布语义服从该程序；程序依赖的功能需要相应版本的运行时。"
+            },
+            {
+              "id": "python-abi",
+              "description": "PyO3 配置 abi3-py311，最低 CPython 3.11；可用平台由实际编译、安装与验收结果决定。"
+            },
+            {
+              "id": "acceptance",
+              "description": "验收使用同一枚 eggfuse-0.3.0-cp311-abi3-macosx_11_0_arm64.whl（SHA-256 2c8449ddfecf0c8e229bb0af84b850dc9f4d2a5f5869007003d30a113f7d6001）。其在 CPython 3.12、3.13 和 3.14 上的 capture、全程 propose、through=1、through=2、offline_next、过期版本结果、普通发布帧均与独立历史 worker 的 JSON 对象一致。"
+            }
+          ],
+          "examples": []
+        },
+        {
+          "id": "program",
+          "title": "Open compiled program",
+          "description": "eggfuse._native.NativeProgram(program_json: str) 保存已经解析的编译程序供多次调用。",
+          "inputs": [
+            {
+              "name": "program_json",
+              "type": "str (JSON object)",
+              "description": "完整的原生编译程序 JSON 文本，包含真实表定义、Recipe 和 schedule。",
+              "required": true
+            }
+          ],
+          "outputs": [
+            {
+              "name": "program",
+              "type": "eggfuse._native.NativeProgram",
+              "description": "可在本进程中复用的原生程序对象。",
+              "required": true
+            }
+          ],
+          "semantics": [
+            {
+              "id": "reset",
+              "description": "每次 capture / propose 使用调用中给出的 initial 新建实际执行世界。程序可复用，跨调用继续同一前缀需要显式重放请求。"
+            },
+            {
+              "id": "ownership",
+              "description": "NativeProgram 通过专属原生线程保存解析后的程序。同一对象可跨 Python 线程调用；该对象的请求串行处理，等待结果期间释放 GIL。并发会话使用独立的帧路径。"
+            },
+            {
+              "id": "lineage",
+              "description": "内嵌 eggfuse-cell-runtime 和 structural-key 来自 505a8a8f6f3d4aff43826daca773fe100f2c0b78。扩展使用逐 Executor 的公开字段导出选项，对应独立 worker 的 EGGFUSE_REPLAY_FIELD_VALUES=1。"
+            },
+            {
+              "id": "errors",
+              "description": "无效 JSON 或无法执行的 Run 边界抛 ValueError。原生调用返回的具名绑定拒绝记录在成功回执 counts.rejected 中。建立帧文件失败会抛异常；当前 macOS 验收中不存在的父目录抛 ValueError。 可直接识别的 std::io::Error 或线程创建错误映射 OSError；原生执行线程在返回结果前断开映射 RuntimeError。"
+            }
+          ],
+          "examples": []
+        },
+        {
+          "id": "capture",
+          "title": "Capture and verify a native teacher trajectory",
+          "description": "NativeProgram.capture(initial_json: str, frames_path: str) → str。",
+          "inputs": [
+            {
+              "name": "initial_json",
+              "type": "JSON array (Python str containing UTF-8 JSON)",
+              "description": "原生初始行数组，每行包含 table、values 和 subsumed。",
+              "required": true
+            },
+            {
+              "name": "frames_path",
+              "type": "str (filesystem path)",
+              "description": "当前执行独占的公开帧 JSONL 输出路径；调用方提供可写位置。",
+              "required": true
+            }
+          ],
+          "outputs": [
+            {
+              "name": "result_json",
+              "type": "str (JSON object)",
+              "description": "返回的键及其原生语义见下列约束。",
+              "required": true
+            }
+          ],
+          "semantics": [
+            {
+              "id": "validation",
+              "description": "执行原生教师至末次完成的 Run 报告未变化，再独立重放其具名请求。核对请求均已使用并被接受、逐 Run changed、原生 credit 与最终导出。"
+            },
+            {
+              "id": "result",
+              "description": "initial、final 是原生导出的行；changed 是每个 Run 的布尔结果；requests 为回放带；credit 为原生有效操作账本；frames 为公开帧序列。"
+            }
+          ],
+          "examples": [
+            {
+              "id": "calculus-entry",
+              "description": "随包 calculus.json 的单个 RipenInput(7) 初始行；这里展示 JSON 解码后的参数。",
+              "value": [
+                {
+                  "table": "RipenInput",
+                  "values": [
+                    {
+                      "sort": "i64",
+                      "value": 7
+                    },
+                    {
+                      "eq": "Value(0)",
+                      "sort": "Math"
+                    }
+                  ],
+                  "subsumed": false
+                }
+              ]
+            },
+            {
+              "id": "two-run-capture",
+              "description": "随包 calculus.json 的默认初始行。下列字段摘自通过独立命名重放的原生 capture；changed 的最后一项为终止 Run。",
+              "value": {
+                "requests": [
+                  {
+                    "parents": [
+                      {
+                        "address": {
+                          "op": 0,
+                          "token": -3
+                        },
+                        "version": 0
+                      },
+                      {
+                        "address": {
+                          "op": 0,
+                          "token": -1
+                        },
+                        "version": 0
+                      }
+                    ],
+                    "rule": 1,
+                    "run": 1,
+                    "token": 1
+                  },
+                  {
+                    "parents": [
+                      {
+                        "address": {
+                          "op": 0,
+                          "token": -9
+                        },
+                        "version": 0
+                      },
+                      {
+                        "address": {
+                          "op": 3,
+                          "token": 1
+                        },
+                        "version": 1
+                      }
+                    ],
+                    "rule": 2,
+                    "run": 2,
+                    "token": 2
+                  }
+                ],
+                "changed": [
+                  true,
+                  true,
+                  false
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "propose",
+          "title": "Apply named requests at a native boundary",
+          "description": "NativeProgram.propose(packet_json: str, frames_path: str) → str。",
+          "inputs": [
+            {
+              "name": "packet_json",
+              "type": "JSON object (Python str containing UTF-8 JSON)",
+              "description": "必须包含 initial 数组和 requests 数组；through 为可选非负 Run 计数，audit_next 为离线探针。",
+              "required": true
+            },
+            {
+              "name": "frames_path",
+              "type": "str (filesystem path)",
+              "description": "当前执行独占的公开帧 JSONL 输出路径；调用方提供可写位置。",
+              "required": true
+            }
+          ],
+          "outputs": [
+            {
+              "name": "result_json",
+              "type": "str (JSON object)",
+              "description": "返回的键及其原生语义见下列约束。",
+              "required": true
+            }
+          ],
+          "semantics": [
+            {
+              "id": "address",
+              "description": "完整调用使用具名 token、run、rule 和保序的 parents；每个父项携带 address.token、address.op 和 version；初始对象的 owner token 可以为负数。"
+            },
+            {
+              "id": "execution",
+              "description": "从 initial 重建原生状态并依序执行给出的完整请求。普通生成只读取已发布的具名端口。"
+            },
+            {
+              "id": "result",
+              "description": "每次成功执行返回 counts、unused、final、credit；合法调用的接受情况与实际新增操作分别读取 counts 和 credit。"
+            },
+            {
+              "id": "boundary",
+              "description": "through 要求恰好提交指定数量的 Run 且无剩余请求，返回 committed_runs 与 last_run_changed（零 Run 时为 null）。普通窗口可在返回边界结果后导出下一次决策帧。"
+            },
+            {
+              "id": "audit",
+              "description": "audit_next=true 配合显式 through 使用。offline_next 是一次性离线审计的下一步证据；自主执行只能读取正常发布的状态。"
+            }
+          ],
+          "examples": [
+            {
+              "id": "zero-run-boundary",
+              "description": "真实调用格式。以 RipenInput(7) 重放空请求带，指定 0 个已提交 Run；示例为解码后的 packet。",
+              "value": {
+                "initial": [
+                  {
+                    "table": "RipenInput",
+                    "values": [
+                      {
+                        "sort": "i64",
+                        "value": 7
+                      },
+                      {
+                        "eq": "Value(0)",
+                        "sort": "Math"
+                      }
+                    ],
+                    "subsumed": false
+                  }
+                ],
+                "requests": [],
+                "through": 0
+              }
+            },
+            {
+              "id": "full-receipt",
+              "description": "默认初图的完整两请求带。第二个请求读取第一个请求发布的具名端口 (1,3,1)。展示回执中实际测得的计数。",
+              "value": {
+                "counts": {
+                  "accepted": 2,
+                  "calls": 15,
+                  "duplicates": 0,
+                  "reads": 4,
+                  "reads_by_kind": {
+                    "generated": 1,
+                    "initial": 3
+                  },
+                  "rejected": {}
+                }
+              }
+            },
+            {
+              "id": "stale-receipt",
+              "description": "仅将该端口改为过期版本 (1,3,0) 重放。第二个请求因版本检查被拒绝。展示回执中实际测得的计数。",
+              "value": {
+                "counts": {
+                  "accepted": 1,
+                  "calls": 13,
+                  "duplicates": 0,
+                  "reads": 4,
+                  "reads_by_kind": {
+                    "generated": 1,
+                    "initial": 3
+                  },
+                  "rejected": {
+                    "version": 1
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.2.1-worker",
+      "status": "implemented",
+      "summary": "eggfuse 0.2.1 的 Python 通过独立 Rust worker 传输每行 JSON，并读取公开帧文件。这一实现作为版本比较基线。",
+      "source": "https://github.com/MilkBlock/eggfuse/tree/52019ab01d4222284114e04239482470dc485913/benchmarks/ripsat-cell-completion",
+      "interfaces": [
+        {
+          "id": "runtime-selection",
+          "title": "Python execution backend",
+          "description": "Python 数据采集、原生核验、自主完成和评估共用的后端选择。训练器产生的具名请求按原生调度执行。",
+          "inputs": [
+            {
+              "name": "worker",
+              "type": "optional executable path",
+              "description": "显式指定独立的 ripsat-window-worker 可执行文件。",
+              "required": false
+            }
+          ],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "priority",
+              "description": "按显式 worker= / CLI --worker、RIPSAT_WORKER、PATH 上的 ripsat-window-worker 查找；需要可执行的程序。"
+            },
+            {
+              "id": "entrypoints",
+              "description": "eggfuse.ripsat.data.collect / verify 和 eggfuse.ripsat.evaluation.complete / evaluate 接受 worker=。ripsat collect、verify 和 evaluate 接受 --worker。"
+            },
+            {
+              "id": "scope",
+              "description": "随包示例使用编译后的八规则 calculus.json。Rule、父引用和原生发布语义服从该程序；程序依赖的功能需要相应版本的运行时。"
+            }
+          ],
+          "examples": []
+        },
+        {
+          "id": "program",
+          "title": "Open compiled program",
+          "description": "启动 ripsat-window-worker PROGRAM FRAMES [--propose]，同一进程逐行接收输入。",
+          "inputs": [
+            {
+              "name": "program_path",
+              "type": "path",
+              "description": "原生编译程序 JSON 文件。",
+              "required": true
+            },
+            {
+              "name": "frames_path",
+              "type": "str (filesystem path)",
+              "description": "当前执行独占的公开帧 JSONL 输出路径；调用方提供可写位置。",
+              "required": true
+            },
+            {
+              "name": "mode",
+              "type": "CLI flag",
+              "description": "默认 capture；--propose 执行具名请求。",
+              "required": false
+            }
+          ],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "reset",
+              "description": "每次 capture / propose 使用调用中给出的 initial 新建实际执行世界。程序可复用，跨调用继续同一前缀需要显式重放请求。"
+            }
+          ],
+          "examples": []
+        },
+        {
+          "id": "capture",
+          "title": "Capture and verify a native teacher trajectory",
+          "description": "不带 --propose 的 worker：一行初图产生一行捕获结果。",
+          "inputs": [
+            {
+              "name": "initial_json",
+              "type": "JSON array (one JSON line on stdin)",
+              "description": "原生初始行数组，每行包含 table、values 和 subsumed。",
+              "required": true
+            }
+          ],
+          "outputs": [
+            {
+              "name": "result_json",
+              "type": "JSON object (one stdout line)",
+              "description": "返回的键及其原生语义见下列约束。",
+              "required": true
+            }
+          ],
+          "semantics": [
+            {
+              "id": "validation",
+              "description": "执行原生教师至末次完成的 Run 报告未变化，再独立重放其具名请求。核对请求均已使用并被接受、逐 Run changed、原生 credit 与最终导出。"
+            },
+            {
+              "id": "result",
+              "description": "initial、final 是原生导出的行；changed 是每个 Run 的布尔结果；requests 为回放带；credit 为原生有效操作账本；frames 为公开帧序列。"
+            }
+          ],
+          "examples": [
+            {
+              "id": "calculus-entry",
+              "description": "随包 calculus.json 的单个 RipenInput(7) 初始行；这里展示 JSON 解码后的参数。",
+              "value": [
+                {
+                  "table": "RipenInput",
+                  "values": [
+                    {
+                      "sort": "i64",
+                      "value": 7
+                    },
+                    {
+                      "eq": "Value(0)",
+                      "sort": "Math"
+                    }
+                  ],
+                  "subsumed": false
+                }
+              ]
+            },
+            {
+              "id": "two-run-capture",
+              "description": "随包 calculus.json 的默认初始行。下列字段摘自通过独立命名重放的原生 capture；changed 的最后一项为终止 Run。",
+              "value": {
+                "requests": [
+                  {
+                    "parents": [
+                      {
+                        "address": {
+                          "op": 0,
+                          "token": -3
+                        },
+                        "version": 0
+                      },
+                      {
+                        "address": {
+                          "op": 0,
+                          "token": -1
+                        },
+                        "version": 0
+                      }
+                    ],
+                    "rule": 1,
+                    "run": 1,
+                    "token": 1
+                  },
+                  {
+                    "parents": [
+                      {
+                        "address": {
+                          "op": 0,
+                          "token": -9
+                        },
+                        "version": 0
+                      },
+                      {
+                        "address": {
+                          "op": 3,
+                          "token": 1
+                        },
+                        "version": 1
+                      }
+                    ],
+                    "rule": 2,
+                    "run": 2,
+                    "token": 2
+                  }
+                ],
+                "changed": [
+                  true,
+                  true,
+                  false
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "propose",
+          "title": "Apply named requests at a native boundary",
+          "description": "以 --propose 打开的 worker：一行完整 packet 产生一行核验结果。",
+          "inputs": [
+            {
+              "name": "packet_json",
+              "type": "JSON object (one JSON line on stdin)",
+              "description": "必须包含 initial 数组和 requests 数组；through 为可选非负 Run 计数，audit_next 为离线探针。",
+              "required": true
+            }
+          ],
+          "outputs": [
+            {
+              "name": "result_json",
+              "type": "JSON object (one stdout line)",
+              "description": "返回的键及其原生语义见下列约束。",
+              "required": true
+            }
+          ],
+          "semantics": [
+            {
+              "id": "address",
+              "description": "完整调用使用具名 token、run、rule 和保序的 parents；每个父项携带 address.token、address.op 和 version；初始对象的 owner token 可以为负数。"
+            },
+            {
+              "id": "execution",
+              "description": "从 initial 重建原生状态并依序执行给出的完整请求。普通生成只读取已发布的具名端口。"
+            },
+            {
+              "id": "result",
+              "description": "每次成功执行返回 counts、unused、final、credit；合法调用的接受情况与实际新增操作分别读取 counts 和 credit。"
+            },
+            {
+              "id": "boundary",
+              "description": "through 要求恰好提交指定数量的 Run 且无剩余请求，返回 committed_runs 与 last_run_changed（零 Run 时为 null）。普通窗口可在返回边界结果后导出下一次决策帧。"
+            },
+            {
+              "id": "audit",
+              "description": "audit_next=true 配合显式 through 使用。offline_next 是一次性离线审计的下一步证据；自主执行只能读取正常发布的状态。"
+            }
+          ],
+          "examples": [
+            {
+              "id": "zero-run-boundary",
+              "description": "真实调用格式。以 RipenInput(7) 重放空请求带，指定 0 个已提交 Run；示例为解码后的 packet。",
+              "value": {
+                "initial": [
+                  {
+                    "table": "RipenInput",
+                    "values": [
+                      {
+                        "sort": "i64",
+                        "value": 7
+                      },
+                      {
+                        "eq": "Value(0)",
+                        "sort": "Math"
+                      }
+                    ],
+                    "subsumed": false
+                  }
+                ],
+                "requests": [],
+                "through": 0
+              }
+            },
+            {
+              "id": "full-receipt",
+              "description": "默认初图的完整两请求带。第二个请求读取第一个请求发布的具名端口 (1,3,1)。展示回执中实际测得的计数。",
+              "value": {
+                "counts": {
+                  "accepted": 2,
+                  "calls": 15,
+                  "duplicates": 0,
+                  "reads": 4,
+                  "reads_by_kind": {
+                    "generated": 1,
+                    "initial": 3
+                  },
+                  "rejected": {}
+                }
+              }
+            },
+            {
+              "id": "stale-receipt",
+              "description": "仅将该端口改为过期版本 (1,3,0) 重放。第二个请求因版本检查被拒绝。展示回执中实际测得的计数。",
+              "value": {
+                "counts": {
+                  "accepted": 1,
+                  "calls": 13,
+                  "duplicates": 0,
+                  "reads": 4,
+                  "reads_by_kind": {
+                    "generated": 1,
+                    "initial": 3
+                  },
+                  "rejected": {
+                    "version": 1
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

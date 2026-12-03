@@ -16,4 +16,8 @@ For performance comparisons, run the same artifact with `--lane baseline`, `--la
 
 The [research snapshot](https://github.com/MilkBlock/fractal_egraph/tree/bf5b4539d09ad96473e40875868a8f4f02d6add5) contains the Metal engine, Python compiler and experimental benchmarks.
 
+## Python native execution
+
+The [Python / PyO3 ABI](docs/abi-contracts/python-native.json) describes the compiled program, teacher capture, named-request packets, Run boundaries and published frames. In `aidedoc`, select **python-native** to compare `0.3.0-pyo3` with `0.2.1-worker`. The draft uses `eggfuse._native.NativeProgram`; an explicit `worker=` or `RIPSAT_WORKER` selects the external executable. A macOS arm64 wheel reproduced the independent worker’s captures, Run-boundary receipts, published frames and stale-reference rejection on CPython 3.12, 3.13 and 3.14.
+
 The [EggFuse Python package](benchmarks/ripsat-cell-completion/PACKAGE.md) provides PyTorch Cell Completion, dataset collection, native evaluation and graph comparisons.
