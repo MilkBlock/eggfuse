@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-nus-sys--nutcracker",
+  "title": "nus-sys/nutcracker",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 8203815d8cf37753d90553e540423d0053b75e91 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "deps/mapper/examples/ddos.egg …",
+          "description": "- [`deps/mapper/examples/ddos.egg`](https://github.com/nus-sys/nutcracker/blob/8203815d8cf37753d90553e540423d0053b75e91/deps/mapper/examples/ddos.egg) · 文本命令命中 · 35100 B · `c786b3452a0c`\n- [`deps/mapper/examples/diamond.egg`](https://github.com/nus-sys/nutcracker/blob/8203815d8cf37753d90553e540423d0053b75e91/deps/mapper/examples/diamond.egg) · 文本命令命中 · 2511 B · `65a136c268c5`\n- [`deps/mapper/examples/ingressINT.egg`](https://github.com/nus-sys/nutcracker/blob/8203815d8cf37753d90553e540423d0053b75e91/deps/mapper/examples/ingressINT.egg) · 文本命令命中 · 57139 B · `a3d231e16586`\n- [`deps/mapper/examples/mazunat.egg`](https://github.com/nus-sys/nutcracker/blob/8203815d8cf37753d90553e540423d0053b75e91/deps/mapper/examples/mazunat.egg) · 文本命令命中 · 38264 B · `edd7812de59d`\n- [`deps/mapper/examples/meter.egg`](https://github.com/nus-sys/nutcracker/blob/8203815d8cf37753d90553e540423d0053b75e91/deps/mapper/examples/meter.egg) · 文本命令命中 · 26797 B · `b85a483295c6`\n- [`deps/mapper/examples/router.egg`](https://github.com/nus-sys/nutcracker/blob/8203815d8cf37753d90553e540423d0053b75e91/deps/mapper/examples/router.egg) · 文本命令命中 · 47452 B · `a31bd933bf01`\n- [`deps/mapper/examples/simple.egg`](https://github.com/nus-sys/nutcracker/blob/8203815d8cf37753d90553e540423d0053b75e91/deps/mapper/examples/simple.egg) · 文本命令命中 · 1995 B · `6bdfb975501b`\n- [`deps/mapper/examples/syn_flood.egg`](https://github.com/nus-sys/nutcracker/blob/8203815d8cf37753d90553e540423d0053b75e91/deps/mapper/examples/syn_flood.egg) · 文本命令命中 · 175117 B · `462fb794101e`\n- [`deps/mapper/examples/test.egg`](https://github.com/nus-sys/nutcracker/blob/8203815d8cf37753d90553e540423d0053b75e91/deps/mapper/examples/test.egg) · 文本命令命中 · 1259 B · `379cf713e7c8`\n- [`egglog_rules/base.egg`](https://github.com/nus-sys/nutcracker/blob/8203815d8cf37753d90553e540423d0053b75e91/egglog_rules/base.egg) · 文本命令命中 · 2352 B · `147ede443def`\n- [`egglog_rules/vdpp_to_bf3dpa.egg`](https://github.com/nus-sys/nutcracker/blob/8203815d8cf37753d90553e540423d0053b75e91/egglog_rules/vdpp_to_bf3dpa.egg) · 文本命令命中 · 6408 B · `f4c7a7f7b4e4`\n- [`egglog_rules/vdrmt_to_bf2drmt.egg`](https://github.com/nus-sys/nutcracker/blob/8203815d8cf37753d90553e540423d0053b75e91/egglog_rules/vdrmt_to_bf2drmt.egg) · 文本命令命中 · 15305 B · `2bbde82f8524`\n- [`egglog_rules/vdrmt_to_bf3drmt.egg`](https://github.com/nus-sys/nutcracker/blob/8203815d8cf37753d90553e540423d0053b75e91/egglog_rules/vdrmt_to_bf3drmt.egg) · 文本命令命中 · 19886 B · `33aa9f9e4c78`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-oflatt--talks",
+  "title": "oflatt/talks",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 4c7441885c94abf3e7cd77895ed3637405bed786 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "egglog-herbie/example.egg …",
+          "description": "- [`egglog-herbie/example.egg`](https://github.com/oflatt/talks/blob/4c7441885c94abf3e7cd77895ed3637405bed786/egglog-herbie/example.egg) · 文本命令命中 · 268 B · `5ce90d4ccb17`\n- [`egglog-herbie/herbie-tutorial.egg`](https://github.com/oflatt/talks/blob/4c7441885c94abf3e7cd77895ed3637405bed786/egglog-herbie/herbie-tutorial.egg) · 文本命令命中 · 2067 B · `59e2cab88ea8`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

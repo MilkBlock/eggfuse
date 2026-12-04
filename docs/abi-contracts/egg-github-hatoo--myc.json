@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-hatoo--myc",
+  "title": "hatoo/myc",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit d11a37baa31cf57ccb327478206b229a7476cf16 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "src/optimize_tacky/prelude.egg …",
+          "description": "- [`src/optimize_tacky/prelude.egg`](https://github.com/hatoo/myc/blob/d11a37baa31cf57ccb327478206b229a7476cf16/src/optimize_tacky/prelude.egg) · 文本命令命中 · 2797 B · `7907749bd9f3`\n- [`ssa.egg`](https://github.com/hatoo/myc/blob/d11a37baa31cf57ccb327478206b229a7476cf16/ssa.egg) · 文本命令命中 · 1587 B · `795a64e4299e`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-hatoo--brilt",
+  "title": "hatoo/brilt",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 2bf03909e47389c461dc519a7871323766d34157 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "schema.egg …",
+          "description": "- [`schema.egg`](https://github.com/hatoo/brilt/blob/2bf03909e47389c461dc519a7871323766d34157/schema.egg) · 文本命令命中 · 8856 B · `b6df4eea1527`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

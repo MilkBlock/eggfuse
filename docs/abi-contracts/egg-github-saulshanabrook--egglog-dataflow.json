@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-saulshanabrook--egglog-dataflow",
+  "title": "saulshanabrook/egglog-dataflow",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit e65ab6efcbf26051b7562ec736be1db9ed91c8b3 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "code/minimal-dd-trial/fixtures/path-reachability.egg …",
+          "description": "- [`code/minimal-dd-trial/fixtures/path-reachability.egg`](https://github.com/saulshanabrook/egglog-dataflow/blob/e65ab6efcbf26051b7562ec736be1db9ed91c8b3/code/minimal-dd-trial/fixtures/path-reachability.egg) · 文本命令命中 · 185 B · `dbeed20b52a3`\n- [`code/minimal-dd-trial/fixtures/repeated-variable.egg`](https://github.com/saulshanabrook/egglog-dataflow/blob/e65ab6efcbf26051b7562ec736be1db9ed91c8b3/code/minimal-dd-trial/fixtures/repeated-variable.egg) · 文本命令命中 · 128 B · `1a13adb196ba`\n- [`code/minimal-dd-trial/fixtures/three-way-join.egg`](https://github.com/saulshanabrook/egglog-dataflow/blob/e65ab6efcbf26051b7562ec736be1db9ed91c8b3/code/minimal-dd-trial/fixtures/three-way-join.egg) · 文本命令命中 · 219 B · `d2825c187c13`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-riscinside--egraph-smt-bv",
+  "title": "RiscInside/egraph-smt-bv",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 4a7b29fc5acc6f916ceb3c49fe52e1e0ba6ce8c3 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "src/prelude/add.egg …",
+          "description": "- [`src/prelude/add.egg`](https://github.com/RiscInside/egraph-smt-bv/blob/4a7b29fc5acc6f916ceb3c49fe52e1e0ba6ce8c3/src/prelude/add.egg) · 文本命令命中 · 1898 B · `adcabe96c49c`\n- [`src/prelude/bitwise.egg`](https://github.com/RiscInside/egraph-smt-bv/blob/4a7b29fc5acc6f916ceb3c49fe52e1e0ba6ce8c3/src/prelude/bitwise.egg) · 文本命令命中 · 4414 B · `ba1c7fdc656b`\n- [`src/prelude/bpnf.egg`](https://github.com/RiscInside/egraph-smt-bv/blob/4a7b29fc5acc6f916ceb3c49fe52e1e0ba6ce8c3/src/prelude/bpnf.egg) · 文本命令命中 · 5674 B · `3c0027f6bdfe`\n- [`src/prelude/comparisons.egg`](https://github.com/RiscInside/egraph-smt-bv/blob/4a7b29fc5acc6f916ceb3c49fe52e1e0ba6ce8c3/src/prelude/comparisons.egg) · 文本命令命中 · 856 B · `cd5659538df4`\n- [`src/prelude/div.egg`](https://github.com/RiscInside/egraph-smt-bv/blob/4a7b29fc5acc6f916ceb3c49fe52e1e0ba6ce8c3/src/prelude/div.egg) · 文本命令命中 · 937 B · `506327f70b9b`\n- [`src/prelude/eq.egg`](https://github.com/RiscInside/egraph-smt-bv/blob/4a7b29fc5acc6f916ceb3c49fe52e1e0ba6ce8c3/src/prelude/eq.egg) · 文本命令命中 · 2282 B · `eaeed391bcc6`\n- [`src/prelude/implications.egg`](https://github.com/RiscInside/egraph-smt-bv/blob/4a7b29fc5acc6f916ceb3c49fe52e1e0ba6ce8c3/src/prelude/implications.egg) · 文本命令命中 · 2408 B · `5a5f0d9fb6a5`\n- [`src/prelude/ite.egg`](https://github.com/RiscInside/egraph-smt-bv/blob/4a7b29fc5acc6f916ceb3c49fe52e1e0ba6ce8c3/src/prelude/ite.egg) · 文本命令命中 · 13884 B · `2f7a88b0c682`\n- [`src/prelude/mul.egg`](https://github.com/RiscInside/egraph-smt-bv/blob/4a7b29fc5acc6f916ceb3c49fe52e1e0ba6ce8c3/src/prelude/mul.egg) · 文本命令命中 · 2324 B · `306510581720`\n- [`src/prelude/operators.egg`](https://github.com/RiscInside/egraph-smt-bv/blob/4a7b29fc5acc6f916ceb3c49fe52e1e0ba6ce8c3/src/prelude/operators.egg) · 文本命令命中 · 7363 B · `61db54fa508b`\n- [`src/prelude/prelude.egg`](https://github.com/RiscInside/egraph-smt-bv/blob/4a7b29fc5acc6f916ceb3c49fe52e1e0ba6ce8c3/src/prelude/prelude.egg) · 文本命令命中 · 3598 B · `1ba656b75eb7`\n- [`src/prelude/propositional.egg`](https://github.com/RiscInside/egraph-smt-bv/blob/4a7b29fc5acc6f916ceb3c49fe52e1e0ba6ce8c3/src/prelude/propositional.egg) · 文本命令命中 · 229 B · `537e9d33810b`\n- [`src/prelude/ranges.egg`](https://github.com/RiscInside/egraph-smt-bv/blob/4a7b29fc5acc6f916ceb3c49fe52e1e0ba6ce8c3/src/prelude/ranges.egg) · 文本命令命中 · 3911 B · `5eec3f317f3c`\n- [`src/prelude/solvers.egg`](https://github.com/RiscInside/egraph-smt-bv/blob/4a7b29fc5acc6f916ceb3c49fe52e1e0ba6ce8c3/src/prelude/solvers.egg) · 文本命令命中 · 3678 B · `b13fcc46b68a`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-josefs--egglog",
+  "title": "josefs/egglog",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit e9d1c6ff93b1aec45030e5b036bde5c1751503c2 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "angle.egg …",
+          "description": "- [`angle.egg`](https://github.com/josefs/egglog/blob/e9d1c6ff93b1aec45030e5b036bde5c1751503c2/angle.egg) · 文本命令命中 · 968 B · `5a2bef95f904`\n- [`tutorial/chapter1.egg`](https://github.com/josefs/egglog/blob/e9d1c6ff93b1aec45030e5b036bde5c1751503c2/tutorial/chapter1.egg) · 文本命令命中 · 1372 B · `10cb1cceada0`\n- [`tutorial/chapter2.egg`](https://github.com/josefs/egglog/blob/e9d1c6ff93b1aec45030e5b036bde5c1751503c2/tutorial/chapter2.egg) · 文本命令命中 · 2579 B · `3863a2dad3c1`\n- [`tutorial/chapter3.egg`](https://github.com/josefs/egglog/blob/e9d1c6ff93b1aec45030e5b036bde5c1751503c2/tutorial/chapter3.egg) · 文本命令命中 · 3802 B · `84230d94241a`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

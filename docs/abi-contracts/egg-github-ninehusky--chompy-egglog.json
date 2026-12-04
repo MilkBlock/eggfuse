@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-ninehusky--chompy-egglog",
+  "title": "ninehusky/chompy-egglog",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit e5d666a683065b91c47281291215075747e1d618 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "tests/egglog/halide.egg …",
+          "description": "- [`tests/egglog/halide.egg`](https://github.com/ninehusky/chompy-egglog/blob/e5d666a683065b91c47281291215075747e1d618/tests/egglog/halide.egg) · 文本命令命中 · 1644 B · `9f80e2729cdf`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

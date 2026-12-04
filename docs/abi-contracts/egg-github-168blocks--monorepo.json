@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-168blocks--monorepo",
+  "title": "168blocks/monorepo",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit cc4db9e61379bff0768d24a3a4383b4aa520fcac 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "libs/pgecs-eqsat/src/test/resources/join-reorder.egg …",
+          "description": "- [`libs/pgecs-eqsat/src/test/resources/join-reorder.egg`](https://github.com/168blocks/monorepo/blob/cc4db9e61379bff0768d24a3a4383b4aa520fcac/libs/pgecs-eqsat/src/test/resources/join-reorder.egg) · 文本命令命中 · 1650 B · `f81351d84bb6`\n- [`libs/pgecs-query/src/main/resources/dev/vxcc/alexs168/pgecs/query/opt/core.egg`](https://github.com/168blocks/monorepo/blob/cc4db9e61379bff0768d24a3a4383b4aa520fcac/libs/pgecs-query/src/main/resources/dev/vxcc/alexs168/pgecs/query/opt/core.egg) · 文本命令命中 · 4183 B · `63ef7d23b8de`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

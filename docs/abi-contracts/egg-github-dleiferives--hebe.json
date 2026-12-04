@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-dleiferives--hebe",
+  "title": "dleiferives/Hebe",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit c026211216cdf98085942d7b03ffe97c7e493a7f 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "src/hebe/egraph/rules/control_domain.egg …",
+          "description": "- [`src/hebe/egraph/rules/control_domain.egg`](https://github.com/dleiferives/Hebe/blob/c026211216cdf98085942d7b03ffe97c7e493a7f/src/hebe/egraph/rules/control_domain.egg) · 文本命令命中 · 1248 B · `5b6078620ea5`\n- [`src/hebe/egraph/rules/layernorm_retention.egg`](https://github.com/dleiferives/Hebe/blob/c026211216cdf98085942d7b03ffe97c7e493a7f/src/hebe/egraph/rules/layernorm_retention.egg) · 文本命令命中 · 2076 B · `697341b6d39f`\n- [`src/hebe/egraph/rules/layout_rematerialization.egg`](https://github.com/dleiferives/Hebe/blob/c026211216cdf98085942d7b03ffe97c7e493a7f/src/hebe/egraph/rules/layout_rematerialization.egg) · 文本命令命中 · 1114 B · `c2d26556dbf8`\n- [`src/hebe/egraph/rules/program_materialization.egg`](https://github.com/dleiferives/Hebe/blob/c026211216cdf98085942d7b03ffe97c7e493a7f/src/hebe/egraph/rules/program_materialization.egg) · 文本命令命中 · 1323 B · `a65ab04484a7`\n- [`src/hebe/egraph/rules/softmax_materialization.egg`](https://github.com/dleiferives/Hebe/blob/c026211216cdf98085942d7b03ffe97c7e493a7f/src/hebe/egraph/rules/softmax_materialization.egg) · 文本命令命中 · 1657 B · `dfb4a7aabfcc`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

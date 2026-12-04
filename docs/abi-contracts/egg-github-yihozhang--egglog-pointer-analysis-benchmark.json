@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-yihozhang--egglog-pointer-analysis-benchmark",
+  "title": "yihozhang/egglog-pointer-analysis-benchmark",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit c0c562af19335d591f2d852dc4bd8aadcd16cd0b 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "main.egg …",
+          "description": "- [`main.egg`](https://github.com/yihozhang/egglog-pointer-analysis-benchmark/blob/c0c562af19335d591f2d852dc4bd8aadcd16cd0b/main.egg) · 文本命令命中 · 5366 B · `960d91ecbf28`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

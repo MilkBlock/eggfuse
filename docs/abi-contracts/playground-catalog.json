@@ -3,6 +3,79 @@
   "title": "Playground · 目录与参数复用机会",
   "versions": [
     {
+      "version": "inventory-2",
+      "status": "recorded",
+      "summary": "原生核验的 Partial Binding 阶梯、自然轨迹、候选源程序及 EggCC 全目录。",
+      "source": "eggfuse_data 2026-12-03 / 2026-12-04 releases; EggFuse c309653c; reusable-bindings/hole/pass3.json",
+      "interfaces": [
+        {
+          "id": "egg-index",
+          "title": "全部 .egg 路径与 GitHub 来源",
+          "description": "[打开逐文件索引：GitHub 仓库、EggFuse 各版本和工作树生成文件](/reference?page=egg-source-index&review=off)。公开文件链接固定到具体 commit。已有原生回执的训练阶梯仍由下方 calculus 清单登记。\n\n值得提取共享绑定的上游输入：\n\n- [Andersen points-to](https://github.com/yihozhang/egglog-benchmarks/blob/3398305fc4109ca9fef8ed80692efe5b50609413/benchmarks/datalog/andersen.egg) 的 Load / Store 规则各有三个前提，适合查同一 Load、同一前缀下多个 PointsTo 见证；需要配套 TSV。\n- [egglog path](https://github.com/egraphs-good/egglog/blob/d89bc58adc9b9a87a8f571c5b9ad75d686d226e6/tests/web-demo/path.egg) 是带 check 的小型可达性样例。原例仅有一条链；扩出多个共享中间点的出边后才形成扇出。\n- [DialEgg 3mm](https://github.com/AzizZayed/DialEgg/blob/b7baff36d0f43e931e43f6c0730c565fb8a36613/test/3mm/3mm.egg) 依赖 base.egg 与其方言环境；需独立验收，不能沿用本库 EggCC 3mm 的回执或压缩比例。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "calculus",
+          "title": "首选：八规则 calculus 的共享 Add",
+          "description": "R0 的多个 Diff 使用同一个 Add 端口，各有不同的第二父。用不可变 P = R0(a, HOLE) 降为原始具名请求，滑过从不划算到划算的边界。\n\n|用途|不同调用|初图行|终图行|完整 / Partial Token|净省|新增操作|\n|---|---:|---:|---:|---:|---:|---:|\n|DL|1|5|8|4 / 7|-3|3|\n|RL|2|7|13|8 / 10|-2|6|\n|RL|3|9|18|12 / 13|-1|9|\n|RL|4|11|23|16 / 16|0|12|\n|RL|5|13|28|20 / 19|1|15|\n|RL|6|15|33|24 / 22|2|18|\n\n[数据包、加载方法与原生核验入口](https://github.com/MilkBlock/eggfuse_data/blob/0759309db6384c66b3f677ebe235d7076b3536ef/playgrounds/2026-12-04-advanced-features/README.md)。整包有 5 个 feature 核心和 13 个 RL playground，跨 feature 合计 12 张不同初图。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "scope",
+              "description": "1 个 DL 核心和 5 个 RL 起点均有脚本回执。自主创建、复用和难度未测，六个阶段均为训练夹具。净省只计调用 Token。"
+            }
+          ],
+          "examples": []
+        },
+        {
+          "id": "sources",
+          "title": "可扩张的 .egg 源程序",
+          "description": "首选 tools/cell-compiler/tests/fixtures/marker-bindings.egg 的 consumer：固定 F 和 G 两个见证，同一 x 下 Edge 的 n 不同。源文件已有 n=11、12 两个输出，可设计只增加 Edge 的一事实扩张。其次是 egglog/tests/web-demo/path.egg：固定 path(x,y)，让多个 edge(y,z) 扇出。原例为链，需要增加出边。benchmarks/cell-unification/context-branches.egg 有删除 Edge 和延迟增加 Tail 的分阶段调度，可用于退休引用和跨 Run 压力测试。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "scope",
+              "description": "源代码观察，版本为 EggFuse 工作树 c309653c。训练前需确认实际 Recipe 外部槽、共享的精确具名 REF 与版本、每条调用的正贡献及两种表达的相同终图；这些候选尚未认证为 Partial RL playground。"
+            }
+          ],
+          "examples": []
+        },
+        {
+          "id": "natural",
+          "title": "自然负载：Pass 3 历史重编码",
+          "description": "|Pass 3 轨迹|具名请求|原调用 Token|净省 Token|同 Run 复用间隔 / 全部选中间隔|\n|---|---:|---:|---:|---:|\n|sum-bits|7265|29973|991|1118 / 1355|\n|dot-product|6704|28985|1761|1121 / 1825|\n|3mm|294917|1279905|180400|67538 / 147586|\n\n归档：/Volumes/EggFuseOutputs/research/reusable-bindings/hole/pass3.json。优先考察 sum-bits、dot-product 的短间隔窗口；保留 3mm 的测试隔离。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "scope",
+              "description": "这些是完整历史请求重编码的净节省。间隔按历史 Run 定义，与模型 Page 并非一一对应。截窗训练还需要原生恢复、当前策略可解性以及生产性复用核验。"
+            }
+          ],
+          "examples": []
+        },
+        {
+          "id": "catalog",
+          "title": "已有 playground 与难度口径",
+          "description": "[20 个 EggCC 配置的原始清单及回执](https://github.com/MilkBlock/eggfuse_data/blob/669c1eb67a2757ea563acc83b2fec8e8cd8e5e52/playgrounds/2026-12-03/README.md)。历史难度 = 1 − 四次自主运行合并 Coverage，wide_t10 读出、两个训练种子 × 两个生成种子、每条最多 256 枚付费请求。\n\n|程序 / 调度|归档角色|终图行|参考 Run|历史难度|精确终图 / 4|\n|---|---|---:|---:|---:|---:|\n|adi|additional-capture|39378|806|0.960|0/4|\n|atax|rl-held|24880|547|0.955|0/4|\n|bicg|rl-transfer|24939|645|0.953|0/4|\n|conjugate-gradient|rl-train|32600|777|0.952|0/4|\n|deriche|additional-capture|17294|18|0.808|0/4|\n|deriche-prefix|additional-capture|88785|1429|0.964|0/4|\n|dot|additional-local|4257|1535|0.949|0/4|\n|durbin|rl-held|13904|571|0.949|0/4|\n|fact|rl-train|1249|634|0.917|0/4|\n|floyd-warshall|addressing-holdout|37866|2161|0.982|0/4|\n|gemver|rl-transfer|41865|1016|0.956|0/4|\n|gesummv|additional-capture|21757|679|0.948|0/4|\n|jacobi-1d|addressing-holdout|20670|1990|0.973|0/4|\n|loopfact|rl-development|1241|618|0.933|0/4|\n|mvt|additional-capture|24979|707|0.953|0/4|\n|nussinov|addressing-holdout|52067|2636|0.981|0/4|\n|raytrace|addressing-holdout|295452|2102|0.957|0/4|\n|sum|additional-local|4045|1428|0.970|0/4|\n|sum-divisors|additional-local|8257|1644|0.974|0/4|\n|test-3mm|addressing-holdout|119947|4260|0.974|0/4|\n\n[普通 calculus full lesson](https://github.com/MilkBlock/eggfuse_data/blob/0759309db6384c66b3f677ebe235d7076b3536ef/playgrounds/2026-12-04-full-lesson/README.md) 含宽度与依赖两种四级阶梯，共用 16 个训练、8 个开发、16 个留出核心；另有 donor 插值。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "scope",
+              "description": "程序数、调度数、阶段数和初图数分开统计。历史难度仅适用于所列策略和预算，不衡量 Partial Binding 能力。"
+            }
+          ],
+          "examples": []
+        }
+      ]
+    },
+    {
       "version": "inventory-1",
       "status": "recorded",
       "summary": "原生核验的 Partial Binding 阶梯、自然轨迹、候选源程序及 EggCC 全目录。",

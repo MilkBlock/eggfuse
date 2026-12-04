@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-pbonh--syndex",
+  "title": "pbonh/syndex",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 46b907ffb400dc687fb8a2a54f0a508fdc395ad5 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "resources/egglog/bdd_example.egg …",
+          "description": "- [`resources/egglog/bdd_example.egg`](https://github.com/pbonh/syndex/blob/46b907ffb400dc687fb8a2a54f0a508fdc395ad5/resources/egglog/bdd_example.egg) · 文本命令命中 · 2840 B · `6d5534766bd1`\n- [`resources/egglog/llhd_demorgans_theorem.egg`](https://github.com/pbonh/syndex/blob/46b907ffb400dc687fb8a2a54f0a508fdc395ad5/resources/egglog/llhd_demorgans_theorem.egg) · 文本命令命中 · 203 B · `f8db2bea379d`\n- [`resources/egglog/llhd_dfg_div_extract_w_placement.egg`](https://github.com/pbonh/syndex/blob/46b907ffb400dc687fb8a2a54f0a508fdc395ad5/resources/egglog/llhd_dfg_div_extract_w_placement.egg) · 文本命令命中 · 1425 B · `e35882ce1628`\n- [`resources/egglog/llhd_dfg_example1.egg`](https://github.com/pbonh/syndex/blob/46b907ffb400dc687fb8a2a54f0a508fdc395ad5/resources/egglog/llhd_dfg_example1.egg) · 文本命令命中 · 1986 B · `155508980af7`\n- [`resources/egglog/llhd_dfg_example2.egg`](https://github.com/pbonh/syndex/blob/46b907ffb400dc687fb8a2a54f0a508fdc395ad5/resources/egglog/llhd_dfg_example2.egg) · 文本命令命中 · 2595 B · `40e669b43fde`\n- [`resources/egglog/llhd_dfg_example2_facts.egg`](https://github.com/pbonh/syndex/blob/46b907ffb400dc687fb8a2a54f0a508fdc395ad5/resources/egglog/llhd_dfg_example2_facts.egg) · 文本命令命中 · 269 B · `d3f8cb81832a`\n- [`resources/egglog/llhd_dfg_example2_rules.egg`](https://github.com/pbonh/syndex/blob/46b907ffb400dc687fb8a2a54f0a508fdc395ad5/resources/egglog/llhd_dfg_example2_rules.egg) · 文本命令命中 · 116 B · `d4f86d084fbf`\n- [`resources/egglog/llhd_dfg_example2_rules_updated.egg`](https://github.com/pbonh/syndex/blob/46b907ffb400dc687fb8a2a54f0a508fdc395ad5/resources/egglog/llhd_dfg_example2_rules_updated.egg) · 文本命令命中 · 178 B · `5a3f10f8bac4`\n- [`resources/egglog/llhd_dfg_example2_schedule.egg`](https://github.com/pbonh/syndex/blob/46b907ffb400dc687fb8a2a54f0a508fdc395ad5/resources/egglog/llhd_dfg_example2_schedule.egg) · 文本命令命中 · 34 B · `bb1667abeeb2`\n- [`resources/egglog/llhd_dfg_example2_schedule_updated.egg`](https://github.com/pbonh/syndex/blob/46b907ffb400dc687fb8a2a54f0a508fdc395ad5/resources/egglog/llhd_dfg_example2_schedule_updated.egg) · 文本命令命中 · 37 B · `9eadcfea2ba7`\n- [`resources/egglog/llhd_dfg_example2_sorts.egg`](https://github.com/pbonh/syndex/blob/46b907ffb400dc687fb8a2a54f0a508fdc395ad5/resources/egglog/llhd_dfg_example2_sorts.egg) · 文本命令命中 · 1951 B · `ef5adb602101`\n- [`resources/egglog/llhd_dfg_example2_sorts_updated.egg`](https://github.com/pbonh/syndex/blob/46b907ffb400dc687fb8a2a54f0a508fdc395ad5/resources/egglog/llhd_dfg_example2_sorts_updated.egg) · 文本命令命中 · 128 B · `b6048d08391a`\n- [`resources/egglog/llhd_dfg_nested_expr.egg`](https://github.com/pbonh/syndex/blob/46b907ffb400dc687fb8a2a54f0a508fdc395ad5/resources/egglog/llhd_dfg_nested_expr.egg) · 文本命令命中 · 1336 B · `6c4f9702fc1a`\n- [`resources/egglog/llhd_dfg_sort.egg`](https://github.com/pbonh/syndex/blob/46b907ffb400dc687fb8a2a54f0a508fdc395ad5/resources/egglog/llhd_dfg_sort.egg) · 文本命令命中 · 3194 B · `cc7b9136e04c`\n- [`resources/egglog/llhd_div_extract.egg`](https://github.com/pbonh/syndex/blob/46b907ffb400dc687fb8a2a54f0a508fdc395ad5/resources/egglog/llhd_div_extract.egg) · 文本命令命中 · 185 B · `6230dc44e524`\n- [`resources/egglog/llhd_div_extract_schedule.egg`](https://github.com/pbonh/syndex/blob/46b907ffb400dc687fb8a2a54f0a508fdc395ad5/resources/egglog/llhd_div_extract_schedule.egg) · 文本命令命中 · 198 B · `1bb94f25797f`\n- [`resources/egglog/math_example.egg`](https://github.com/pbonh/syndex/blob/46b907ffb400dc687fb8a2a54f0a508fdc395ad5/resources/egglog/math_example.egg) · 文本命令命中 · 4954 B · `6999323c9b0e`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

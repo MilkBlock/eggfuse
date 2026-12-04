@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-vishalseeni-108--hardware-decomp-egglog-research",
+  "title": "VishalSeeni-108/Hardware-Decomp-Egglog-Research",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "egglog/alu-small.egg …",
+          "description": "- [`egglog/alu-small.egg`](https://github.com/VishalSeeni-108/Hardware-Decomp-Egglog-Research/blob/345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c/egglog/alu-small.egg) · 文本命令命中 · 5936 B · `95e6601bab27`\n- [`egglog/alu.egg`](https://github.com/VishalSeeni-108/Hardware-Decomp-Egglog-Research/blob/345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c/egglog/alu.egg) · 文本命令命中 · 17947 B · `7cca4af424f7`\n- [`egglog/alu_mem_tmp114.egg`](https://github.com/VishalSeeni-108/Hardware-Decomp-Egglog-Research/blob/345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c/egglog/alu_mem_tmp114.egg) · 文本命令命中 · 18145 B · `c2db324acc2c`\n- [`egglog/churchroad.egg`](https://github.com/VishalSeeni-108/Hardware-Decomp-Egglog-Research/blob/345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c/egglog/churchroad.egg) · 文本命令命中 · 10460 B · `4445815bdd2c`\n- [`egglog/elephant.egg`](https://github.com/VishalSeeni-108/Hardware-Decomp-Egglog-Research/blob/345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c/egglog/elephant.egg) · 文本命令命中 · 4278 B · `9a539ff7e419`\n- [`egglog/mem2.egg`](https://github.com/VishalSeeni-108/Hardware-Decomp-Egglog-Research/blob/345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c/egglog/mem2.egg) · 文本命令命中 · 4650 B · `6c3e2c5efb36`\n- [`egglog/mem3.egg`](https://github.com/VishalSeeni-108/Hardware-Decomp-Egglog-Research/blob/345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c/egglog/mem3.egg) · 文本命令命中 · 4006 B · `bdec4f98ccbd`\n- [`egglog/mux-test.egg`](https://github.com/VishalSeeni-108/Hardware-Decomp-Egglog-Research/blob/345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c/egglog/mux-test.egg) · 文本命令命中 · 3273 B · `f260fe896463`\n- [`egglog/netlist/mux-example.egg`](https://github.com/VishalSeeni-108/Hardware-Decomp-Egglog-Research/blob/345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c/egglog/netlist/mux-example.egg) · 文本命令命中 · 2172 B · `885a1880452b`\n- [`egglog/netlist/netlist.egg`](https://github.com/VishalSeeni-108/Hardware-Decomp-Egglog-Research/blob/345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c/egglog/netlist/netlist.egg) · 文本命令命中 · 2309 B · `0f57d7190bdc`\n- [`egglog/netlist_h4_w4_1r1w_mem_openram_h4_w4_1r1w_wen.egg`](https://github.com/VishalSeeni-108/Hardware-Decomp-Egglog-Research/blob/345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c/egglog/netlist_h4_w4_1r1w_mem_openram_h4_w4_1r1w_wen.egg) · 文本命令命中 · 13963 B · `09352a82ea02`\n- [`egglog/test.egg`](https://github.com/VishalSeeni-108/Hardware-Decomp-Egglog-Research/blob/345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c/egglog/test.egg) · 文本命令命中 · 2094 B · `bac4d3bca28a`\n- [`egglog/test_2.egg`](https://github.com/VishalSeeni-108/Hardware-Decomp-Egglog-Research/blob/345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c/egglog/test_2.egg) · 文本命令命中 · 1275 B · `bacebba9812a`\n- [`memory-decomp/eval/pyrtl/alu_mem_tmp1634.egg`](https://github.com/VishalSeeni-108/Hardware-Decomp-Egglog-Research/blob/345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c/memory-decomp/eval/pyrtl/alu_mem_tmp1634.egg) · 文本命令命中 · 394734 B · `c71a68b795c6`\n- [`memory-decomp/test/alu-small_mem_tmp57.egg`](https://github.com/VishalSeeni-108/Hardware-Decomp-Egglog-Research/blob/345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c/memory-decomp/test/alu-small_mem_tmp57.egg) · 文本命令命中 · 14542 B · `d983f1d3a4e8`\n- [`memory-decomp/test/alu_mem_tmp114.egg`](https://github.com/VishalSeeni-108/Hardware-Decomp-Egglog-Research/blob/345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c/memory-decomp/test/alu_mem_tmp114.egg) · 文本命令命中 · 17549 B · `c86e495d9841`\n- [`memory-decomp/test/netlist_h2_w2_1r1w_mem_openram_h2_w2_1r1w_wen.egg`](https://github.com/VishalSeeni-108/Hardware-Decomp-Egglog-Research/blob/345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c/memory-decomp/test/netlist_h2_w2_1r1w_mem_openram_h2_w2_1r1w_wen.egg) · 文本命令命中 · 4460 B · `73b222464740`\n- [`memory-decomp/test/netlist_h4_w4_1r1w_mem_openram_h4_w4_1r1w_wen.egg`](https://github.com/VishalSeeni-108/Hardware-Decomp-Egglog-Research/blob/345ef10ea0fbdcd7732feb9cd892ab8ba0c9b04c/memory-decomp/test/netlist_h4_w4_1r1w_mem_openram_h4_w4_1r1w_wen.egg) · 文本命令命中 · 13947 B · `d398a48c37e5`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

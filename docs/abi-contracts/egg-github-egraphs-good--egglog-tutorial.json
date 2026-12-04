@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-egraphs-good--egglog-tutorial",
+  "title": "egraphs-good/egglog-tutorial",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 3b1d858cbde093cbccd76ed02192021248112cad 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "01-basics.egg …",
+          "description": "- [`01-basics.egg`](https://github.com/egraphs-good/egglog-tutorial/blob/3b1d858cbde093cbccd76ed02192021248112cad/01-basics.egg) · 文本命令命中 · 5437 B · `fdfea6aa7de9`\n- [`02-datalog.egg`](https://github.com/egraphs-good/egglog-tutorial/blob/3b1d858cbde093cbccd76ed02192021248112cad/02-datalog.egg) · 文本命令命中 · 11046 B · `11423c3874e3`\n- [`03-analysis.egg`](https://github.com/egraphs-good/egglog-tutorial/blob/3b1d858cbde093cbccd76ed02192021248112cad/03-analysis.egg) · 文本命令命中 · 7646 B · `d61a2987c3bf`\n- [`04-scheduling.egg`](https://github.com/egraphs-good/egglog-tutorial/blob/3b1d858cbde093cbccd76ed02192021248112cad/04-scheduling.egg) · 文本命令命中 · 10610 B · `44d66a0a5fad`\n- [`05-cost-model-and-extraction.egg`](https://github.com/egraphs-good/egglog-tutorial/blob/3b1d858cbde093cbccd76ed02192021248112cad/05-cost-model-and-extraction.egg) · 文本命令命中 · 4547 B · `3a44ec966fb0`\n- [`06-case-study.egg`](https://github.com/egraphs-good/egglog-tutorial/blob/3b1d858cbde093cbccd76ed02192021248112cad/06-case-study.egg) · 前缀未命中 · 4740 B · `dea2de9d9b4b`\n- [`case-study-linear-algebra-compiler/src/defn.egg`](https://github.com/egraphs-good/egglog-tutorial/blob/3b1d858cbde093cbccd76ed02192021248112cad/case-study-linear-algebra-compiler/src/defn.egg) · 文本命令命中 · 2202 B · `1a18f3f05f27`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

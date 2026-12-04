@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-lczielinski--eggshel",
+  "title": "lczielinski/eggshel",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit ba61d46b4d5993cb2df27a95a2c70612dcd65534 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "lib/context.egg …",
+          "description": "- [`lib/context.egg`](https://github.com/lczielinski/eggshel/blob/ba61d46b4d5993cb2df27a95a2c70612dcd65534/lib/context.egg) · 文本命令命中 · 561 B · `4e5c7dd204f8`\n- [`lib/definitions.egg`](https://github.com/lczielinski/eggshel/blob/ba61d46b4d5993cb2df27a95a2c70612dcd65534/lib/definitions.egg) · 文本命令命中 · 1079 B · `7d7456293df7`\n- [`lib/operations.egg`](https://github.com/lczielinski/eggshel/blob/ba61d46b4d5993cb2df27a95a2c70612dcd65534/lib/operations.egg) · 文本命令命中 · 2656 B · `d7e14db37d94`\n- [`lib/share.egg`](https://github.com/lczielinski/eggshel/blob/ba61d46b4d5993cb2df27a95a2c70612dcd65534/lib/share.egg) · 文本命令命中 · 1562 B · `8f158a1487eb`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

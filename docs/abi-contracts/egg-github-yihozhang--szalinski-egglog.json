@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-yihozhang--szalinski-egglog",
+  "title": "yihozhang/szalinski-egglog",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit a221cb9767206de047c6e60ed545ff65277e1467 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "egglog_src/analysis.egg …",
+          "description": "- [`egglog_src/analysis.egg`](https://github.com/yihozhang/szalinski-egglog/blob/a221cb9767206de047c6e60ed545ff65277e1467/egglog_src/analysis.egg) · 文本命令命中 · 60 B · `582f410dc7cc`\n- [`egglog_src/datatype.egg`](https://github.com/yihozhang/szalinski-egglog/blob/a221cb9767206de047c6e60ed545ff65277e1467/egglog_src/datatype.egg) · 文本命令命中 · 1338 B · `24c5f011ec97`\n- [`egglog_src/main.egg`](https://github.com/yihozhang/szalinski-egglog/blob/a221cb9767206de047c6e60ed545ff65277e1467/egglog_src/main.egg) · 文本命令命中 · 270 B · `b217de8ad6d4`\n- [`egglog_src/rules/base.egg`](https://github.com/yihozhang/szalinski-egglog/blob/a221cb9767206de047c6e60ed545ff65277e1467/egglog_src/rules/base.egg) · 文本命令命中 · 1272 B · `c70c46f280f5`\n- [`egglog_src/rules/cad.egg`](https://github.com/yihozhang/szalinski-egglog/blob/a221cb9767206de047c6e60ed545ff65277e1467/egglog_src/rules/cad.egg) · 文本命令命中 · 2733 B · `7a45cfeaa2ab`\n- [`egglog_src/rules/inv-trans.egg`](https://github.com/yihozhang/szalinski-egglog/blob/a221cb9767206de047c6e60ed545ff65277e1467/egglog_src/rules/inv-trans.egg) · 文本命令命中 · 1211 B · `2229b6cb3ea6`\n- [`egglog_src/rules/math.egg`](https://github.com/yihozhang/szalinski-egglog/blob/a221cb9767206de047c6e60ed545ff65277e1467/egglog_src/rules/math.egg) · 文本命令命中 · 409 B · `e6c87a2f1244`\n- [`egglog_src/rules/prerules.egg`](https://github.com/yihozhang/szalinski-egglog/blob/a221cb9767206de047c6e60ed545ff65277e1467/egglog_src/rules/prerules.egg) · 文本命令命中 · 487 B · `63f644dcc4e8`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

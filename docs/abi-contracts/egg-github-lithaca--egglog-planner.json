@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-lithaca--egglog-planner",
+  "title": "Lithaca/egglog-planner",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 6d739a8e680e6a51cbdfdd3719f1fe628a371af8 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "rules/planner.egg …",
+          "description": "- [`rules/planner.egg`](https://github.com/Lithaca/egglog-planner/blob/6d739a8e680e6a51cbdfdd3719f1fe628a371af8/rules/planner.egg) · 文本命令命中 · 557 B · `9aa837d42520`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

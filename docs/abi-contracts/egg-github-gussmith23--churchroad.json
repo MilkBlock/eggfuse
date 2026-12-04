@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-gussmith23--churchroad",
+  "title": "gussmith23/churchroad",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit fc426a7ee19471bab2ada0ea174f024c6f3db204 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "egglog_src/churchroad.egg …",
+          "description": "- [`egglog_src/churchroad.egg`](https://github.com/gussmith23/churchroad/blob/fc426a7ee19471bab2ada0ea174f024c6f3db204/egglog_src/churchroad.egg) · 文本命令命中 · 9216 B · `183fb07af22a`\n- [`egglog_src/module_enumeration_rewrites.egg`](https://github.com/gussmith23/churchroad/blob/fc426a7ee19471bab2ada0ea174f024c6f3db204/egglog_src/module_enumeration_rewrites.egg) · 文本命令命中 · 4722 B · `29e9b1bb1dd5`\n- [`tests/egglog_tests/agilex_alm.egg`](https://github.com/gussmith23/churchroad/blob/fc426a7ee19471bab2ada0ea174f024c6f3db204/tests/egglog_tests/agilex_alm.egg) · 文本命令命中 · 3927 B · `b2c20f4579ea`\n- [`tests/egglog_tests/construct_sequential_cycle.egg`](https://github.com/gussmith23/churchroad/blob/fc426a7ee19471bab2ada0ea174f024c6f3db204/tests/egglog_tests/construct_sequential_cycle.egg) · 文本命令命中 · 2133 B · `c9b03501bf57`\n- [`tests/egglog_tests/counter_typing.egg`](https://github.com/gussmith23/churchroad/blob/fc426a7ee19471bab2ada0ea174f024c6f3db204/tests/egglog_tests/counter_typing.egg) · 文本命令命中 · 693 B · `34cd3e0b1b3f`\n- [`tests/egglog_tests/half_adder.egg`](https://github.com/gussmith23/churchroad/blob/fc426a7ee19471bab2ada0ea174f024c6f3db204/tests/egglog_tests/half_adder.egg) · 文本命令命中 · 758 B · `d9bb430bc754`\n- [`tests/egglog_tests/permuter.egg`](https://github.com/gussmith23/churchroad/blob/fc426a7ee19471bab2ada0ea174f024c6f3db204/tests/egglog_tests/permuter.egg) · 文本命令命中 · 2002 B · `caddc1df886f`\n- [`tests/egglog_tests/typing.egg`](https://github.com/gussmith23/churchroad/blob/fc426a7ee19471bab2ada0ea174f024c6f3db204/tests/egglog_tests/typing.egg) · 文本命令命中 · 358 B · `1c24caf8c5b3`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

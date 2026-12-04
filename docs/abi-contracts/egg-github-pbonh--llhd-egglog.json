@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-pbonh--llhd-egglog",
+  "title": "pbonh/llhd-egglog",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 8bd57182c0c2d83e65be204f6bfa3900e84cc5fa 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "tests/llhd_div_extract.egg …",
+          "description": "- [`tests/llhd_div_extract.egg`](https://github.com/pbonh/llhd-egglog/blob/8bd57182c0c2d83e65be204f6bfa3900e84cc5fa/tests/llhd_div_extract.egg) · 文本命令命中 · 116 B · `d4f86d084fbf`\n- [`tests/llhd_div_extract_schedule.egg`](https://github.com/pbonh/llhd-egglog/blob/8bd57182c0c2d83e65be204f6bfa3900e84cc5fa/tests/llhd_div_extract_schedule.egg) · 文本命令命中 · 52 B · `7ad4da10df6f`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

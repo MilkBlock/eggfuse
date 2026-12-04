@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-marceline-cramer--saturn-v",
+  "title": "marceline-cramer/saturn-v",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 94eef736fe458040efd60e8a9b9e5b323cc3a720 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "crates/lower/src/lower.egg …",
+          "description": "- [`crates/lower/src/lower.egg`](https://github.com/marceline-cramer/saturn-v/blob/94eef736fe458040efd60e8a9b9e5b323cc3a720/crates/lower/src/lower.egg) · 文本命令命中 · 10871 B · `fb14db9981ca`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

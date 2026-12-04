@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-lczielinski--milo",
+  "title": "lczielinski/milo",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 9adb170b8361d92c2bf32cab006238be9471ed3e 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "milo/egg/analysis.egg …",
+          "description": "- [`milo/egg/analysis.egg`](https://github.com/lczielinski/milo/blob/9adb170b8361d92c2bf32cab006238be9471ed3e/milo/egg/analysis.egg) · 文本命令命中 · 6284 B · `4e20d4117a54`\n- [`milo/egg/branch.egg`](https://github.com/lczielinski/milo/blob/9adb170b8361d92c2bf32cab006238be9471ed3e/milo/egg/branch.egg) · 文本命令命中 · 2003 B · `c997c9c9b490`\n- [`milo/egg/rules.egg`](https://github.com/lczielinski/milo/blob/9adb170b8361d92c2bf32cab006238be9471ed3e/milo/egg/rules.egg) · 文本命令命中 · 7591 B · `12eb0ca499bf`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

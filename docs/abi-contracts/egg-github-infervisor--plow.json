@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-infervisor--plow",
+  "title": "infervisor/plow",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit f07d16d813bf4120a6993f4a704fa157d021bece 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "crates/rewrite/src/egl/rules.egg …",
+          "description": "- [`crates/rewrite/src/egl/rules.egg`](https://github.com/infervisor/plow/blob/f07d16d813bf4120a6993f4a704fa157d021bece/crates/rewrite/src/egl/rules.egg) · 文本命令命中 · 13261 B · `9da8b2675218`\n- [`crates/rewrite/src/egl/schema.egg`](https://github.com/infervisor/plow/blob/f07d16d813bf4120a6993f4a704fa157d021bece/crates/rewrite/src/egl/schema.egg) · 文本命令命中 · 12150 B · `b8e0195974a7`\n- [`crates/rewrite/src/egl/tile.egg`](https://github.com/infervisor/plow/blob/f07d16d813bf4120a6993f4a704fa157d021bece/crates/rewrite/src/egl/tile.egg) · 文本命令命中 · 3192 B · `d2999e9b5766`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

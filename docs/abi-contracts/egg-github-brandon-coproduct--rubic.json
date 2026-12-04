@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-brandon-coproduct--rubic",
+  "title": "brandon-coproduct/rubic",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 5213cb3bf17350dc967c0aa8ced266e4b417b1da 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "examples/rules.egg …",
+          "description": "- [`examples/rules.egg`](https://github.com/brandon-coproduct/rubic/blob/5213cb3bf17350dc967c0aa8ced266e4b417b1da/examples/rules.egg) · 文本命令命中 · 496 B · `20cfd69f292e`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-yihan1998--tangram-compiler",
+  "title": "yihan1998/tangram-compiler",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit f3aee106b75939bc2497a8a453c915138a772ff2 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "base.egg …",
+          "description": "- [`base.egg`](https://github.com/yihan1998/tangram-compiler/blob/f3aee106b75939bc2497a8a453c915138a772ff2/base.egg) · 文本命令命中 · 2352 B · `147ede443def`\n- [`bench/hash/hash.egg`](https://github.com/yihan1998/tangram-compiler/blob/f3aee106b75939bc2497a8a453c915138a772ff2/bench/hash/hash.egg) · 文本命令命中 · 3921 B · `9458cd0cd337`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

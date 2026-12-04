@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-sergei-romanenko--julia-samples",
+  "title": "sergei-romanenko/julia-samples",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 1152a87143279ddd0950b006f4fb5c45e52b980e 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "JulogPlayground/src/stlc.egg …",
+          "description": "- [`JulogPlayground/src/stlc.egg`](https://github.com/sergei-romanenko/julia-samples/blob/1152a87143279ddd0950b006f4fb5c45e52b980e/JulogPlayground/src/stlc.egg) · 文本命令命中 · 2348 B · `564b69dc01ad`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

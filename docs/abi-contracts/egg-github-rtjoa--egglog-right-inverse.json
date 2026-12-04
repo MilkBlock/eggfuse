@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-rtjoa--egglog-right-inverse",
+  "title": "rtjoa/egglog-right-inverse",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit fb191f4fc661e601d46c37a51a7c074c838e6154 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "proof.egg …",
+          "description": "- [`proof.egg`](https://github.com/rtjoa/egglog-right-inverse/blob/fb191f4fc661e601d46c37a51a7c074c838e6154/proof.egg) · 文本命令命中 · 1033 B · `03a4e1a39bce`\n- [`prove.egg`](https://github.com/rtjoa/egglog-right-inverse/blob/fb191f4fc661e601d46c37a51a7c074c838e6154/prove.egg) · 文本命令命中 · 958 B · `38525da4483a`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

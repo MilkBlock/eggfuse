@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-r2u2--r2u2",
+  "title": "R2U2/r2u2",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 601f9931890d5409557d27a9a3c2027220c34821 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "compiler/c2po/egglog/const_folding.egg …",
+          "description": "- [`compiler/c2po/egglog/const_folding.egg`](https://github.com/R2U2/r2u2/blob/601f9931890d5409557d27a9a3c2027220c34821/compiler/c2po/egglog/const_folding.egg) · 文本命令命中 · 1310 B · `f952f9c02ab6`\n- [`compiler/c2po/egglog/extended.egg`](https://github.com/R2U2/r2u2/blob/601f9931890d5409557d27a9a3c2027220c34821/compiler/c2po/egglog/extended.egg) · 文本命令命中 · 6140 B · `bf245d42650e`\n- [`compiler/c2po/egglog/greedy/bpd.egg`](https://github.com/R2U2/r2u2/blob/601f9931890d5409557d27a9a3c2027220c34821/compiler/c2po/egglog/greedy/bpd.egg) · 文本命令命中 · 2394 B · `96e2359563cc`\n- [`compiler/c2po/egglog/greedy/cost.egg`](https://github.com/R2U2/r2u2/blob/601f9931890d5409557d27a9a3c2027220c34821/compiler/c2po/egglog/greedy/cost.egg) · 文本命令命中 · 2751 B · `a3a1b7fdee1c`\n- [`compiler/c2po/egglog/greedy/cost_extended.egg`](https://github.com/R2U2/r2u2/blob/601f9931890d5409557d27a9a3c2027220c34821/compiler/c2po/egglog/greedy/cost_extended.egg) · 文本命令命中 · 3631 B · `5febf20d1e6d`\n- [`compiler/c2po/egglog/greedy/mltl.egg`](https://github.com/R2U2/r2u2/blob/601f9931890d5409557d27a9a3c2027220c34821/compiler/c2po/egglog/greedy/mltl.egg) · 文本命令命中 · 559 B · `70ea527097e5`\n- [`compiler/c2po/egglog/greedy/wpd.egg`](https://github.com/R2U2/r2u2/blob/601f9931890d5409557d27a9a3c2027220c34821/compiler/c2po/egglog/greedy/wpd.egg) · 文本命令命中 · 2394 B · `28e7e06591ef`\n- [`compiler/c2po/egglog/ilp/mltl.egg`](https://github.com/R2U2/r2u2/blob/601f9931890d5409557d27a9a3c2027220c34821/compiler/c2po/egglog/ilp/mltl.egg) · 文本命令命中 · 483 B · `63037fda5dbb`\n- [`compiler/c2po/egglog/rewrites/associative.egg`](https://github.com/R2U2/r2u2/blob/601f9931890d5409557d27a9a3c2027220c34821/compiler/c2po/egglog/rewrites/associative.egg) · 文本命令命中 · 172 B · `04169c0e67ff`\n- [`compiler/c2po/egglog/rewrites/commutative.egg`](https://github.com/R2U2/r2u2/blob/601f9931890d5409557d27a9a3c2027220c34821/compiler/c2po/egglog/rewrites/commutative.egg) · 文本命令命中 · 316 B · `83ef13e867cc`\n- [`compiler/c2po/egglog/rewrites/const_folding.egg`](https://github.com/R2U2/r2u2/blob/601f9931890d5409557d27a9a3c2027220c34821/compiler/c2po/egglog/rewrites/const_folding.egg) · 文本命令命中 · 1310 B · `f952f9c02ab6`\n- [`compiler/c2po/egglog/rewrites/multi_arity.egg`](https://github.com/R2U2/r2u2/blob/601f9931890d5409557d27a9a3c2027220c34821/compiler/c2po/egglog/rewrites/multi_arity.egg) · 文本命令命中 · 1913 B · `96a8272649d5`\n- [`compiler/c2po/egglog/rewrites/temporal.egg`](https://github.com/R2U2/r2u2/blob/601f9931890d5409557d27a9a3c2027220c34821/compiler/c2po/egglog/rewrites/temporal.egg) · 文本命令命中 · 6405 B · `62b77cb780bc`\n- [`compiler/c2po/egglog/temporal.egg`](https://github.com/R2U2/r2u2/blob/601f9931890d5409557d27a9a3c2027220c34821/compiler/c2po/egglog/temporal.egg) · 文本命令命中 · 1987 B · `6ece3bcbd74b`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

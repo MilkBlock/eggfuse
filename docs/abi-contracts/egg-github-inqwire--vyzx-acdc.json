@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-inqwire--vyzx-acdc",
+  "title": "inQWIRE/vyzx-acdc",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit b8078bab8fdd22d19379be5e3549dacb009e63d8 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "dim-proof.egg …",
+          "description": "- [`dim-proof.egg`](https://github.com/inQWIRE/vyzx-acdc/blob/b8078bab8fdd22d19379be5e3549dacb009e63d8/dim-proof.egg) · 文本命令命中 · 1918 B · `2b6cd6896249`\n- [`dim-test.egg`](https://github.com/inQWIRE/vyzx-acdc/blob/b8078bab8fdd22d19379be5e3549dacb009e63d8/dim-test.egg) · 文本命令命中 · 2033 B · `c06a6aa19316`\n- [`dim.egg`](https://github.com/inQWIRE/vyzx-acdc/blob/b8078bab8fdd22d19379be5e3549dacb009e63d8/dim.egg) · 文本命令命中 · 338 B · `e4982feab5df`\n- [`zx.egg`](https://github.com/inQWIRE/vyzx-acdc/blob/b8078bab8fdd22d19379be5e3549dacb009e63d8/zx.egg) · 文本命令命中 · 3752 B · `1088dbfb3500`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

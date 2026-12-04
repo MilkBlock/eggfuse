@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-lithaca--egglog-helper",
+  "title": "Lithaca/egglog-helper",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit d17ab2c6bbd4812eae4fbf3695e73fdec368671d 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "rules/bool.egg …",
+          "description": "- [`rules/bool.egg`](https://github.com/Lithaca/egglog-helper/blob/d17ab2c6bbd4812eae4fbf3695e73fdec368671d/rules/bool.egg) · 文本命令命中 · 618 B · `1afce6c8db65`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

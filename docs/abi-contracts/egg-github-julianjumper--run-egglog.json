@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-julianjumper--run-egglog",
+  "title": "julianjumper/run_egglog",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 07532ff5d36bc1784e7a053503a4b7f5c53e71ff 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "tests/_wont_be_tested.egg …",
+          "description": "- [`tests/_wont_be_tested.egg`](https://github.com/julianjumper/run_egglog/blob/07532ff5d36bc1784e7a053503a4b7f5c53e71ff/tests/_wont_be_tested.egg) · 文本命令命中 · 101 B · `93a1650dad85`\n- [`tests/basic.egg`](https://github.com/julianjumper/run_egglog/blob/07532ff5d36bc1784e7a053503a4b7f5c53e71ff/tests/basic.egg) · 文本命令命中 · 1971 B · `afc540cfb722`\n- [`tests/fib_function.egg`](https://github.com/julianjumper/run_egglog/blob/07532ff5d36bc1784e7a053503a4b7f5c53e71ff/tests/fib_function.egg) · 文本命令命中 · 726 B · `af5ca23ac2e7`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

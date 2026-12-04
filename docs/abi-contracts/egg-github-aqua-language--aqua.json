@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-aqua-language--aqua",
+  "title": "aqua-language/aqua",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit e2228fc47580501c96808bde74cced9e265d5c6f 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "crates/compiler/src/opt/free.egg …",
+          "description": "- [`crates/compiler/src/opt/free.egg`](https://github.com/aqua-language/aqua/blob/e2228fc47580501c96808bde74cced9e265d5c6f/crates/compiler/src/opt/free.egg) · 文本命令命中 · 1432 B · `2b5a8484b579`\n- [`crates/compiler/src/opt/lib.egg`](https://github.com/aqua-language/aqua/blob/e2228fc47580501c96808bde74cced9e265d5c6f/crates/compiler/src/opt/lib.egg) · 文本命令命中 · 1578 B · `5998b11d9367`\n- [`crates/compiler/src/opt/sugar.egg`](https://github.com/aqua-language/aqua/blob/e2228fc47580501c96808bde74cced9e265d5c6f/crates/compiler/src/opt/sugar.egg) · 文本命令命中 · 430 B · `e09d7c906a39`\n- [`crates/compiler/src/opt/typeof.egg`](https://github.com/aqua-language/aqua/blob/e2228fc47580501c96808bde74cced9e265d5c6f/crates/compiler/src/opt/typeof.egg) · 文本命令命中 · 569 B · `0b5ea5a00fb0`\n- [`crates/compiler/tests/opt.egg`](https://github.com/aqua-language/aqua/blob/e2228fc47580501c96808bde74cced9e265d5c6f/crates/compiler/tests/opt.egg) · 空文件 · 0 B · `e69de29bb2d1`\n- [`crates/compiler/tests/optimiser.egg`](https://github.com/aqua-language/aqua/blob/e2228fc47580501c96808bde74cced9e265d5c6f/crates/compiler/tests/optimiser.egg) · 文本命令命中 · 332 B · `b3ee137abd1d`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

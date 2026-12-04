@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-refcell--edge-rs",
+  "title": "refcell/edge-rs",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit ec40aa3803b78d2543014d1534881997d04ed89f 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "crates/ir/src/optimizations/arithmetic.egg …",
+          "description": "- [`crates/ir/src/optimizations/arithmetic.egg`](https://github.com/refcell/edge-rs/blob/ec40aa3803b78d2543014d1534881997d04ed89f/crates/ir/src/optimizations/arithmetic.egg) · 文本命令命中 · 5356 B · `6a75d90b23ac`\n- [`crates/ir/src/optimizations/checked_arithmetic.egg`](https://github.com/refcell/edge-rs/blob/ec40aa3803b78d2543014d1534881997d04ed89f/crates/ir/src/optimizations/checked_arithmetic.egg) · 文本命令命中 · 7223 B · `3ff6895bcd16`\n- [`crates/ir/src/optimizations/const_prop.egg`](https://github.com/refcell/edge-rs/blob/ec40aa3803b78d2543014d1534881997d04ed89f/crates/ir/src/optimizations/const_prop.egg) · 文本命令命中 · 1510 B · `116af170257f`\n- [`crates/ir/src/optimizations/cse.egg`](https://github.com/refcell/edge-rs/blob/ec40aa3803b78d2543014d1534881997d04ed89f/crates/ir/src/optimizations/cse.egg) · 前缀未命中 · 530 B · `4cf32b7e3838`\n- [`crates/ir/src/optimizations/dead_code.egg`](https://github.com/refcell/edge-rs/blob/ec40aa3803b78d2543014d1534881997d04ed89f/crates/ir/src/optimizations/dead_code.egg) · 文本命令命中 · 6623 B · `bc7a6ffa3a53`\n- [`crates/ir/src/optimizations/inline.egg`](https://github.com/refcell/edge-rs/blob/ec40aa3803b78d2543014d1534881997d04ed89f/crates/ir/src/optimizations/inline.egg) · 文本命令命中 · 746 B · `8e867523fc24`\n- [`crates/ir/src/optimizations/memory.egg`](https://github.com/refcell/edge-rs/blob/ec40aa3803b78d2543014d1534881997d04ed89f/crates/ir/src/optimizations/memory.egg) · 文本命令命中 · 4732 B · `a5e74d5b57ff`\n- [`crates/ir/src/optimizations/peepholes.egg`](https://github.com/refcell/edge-rs/blob/ec40aa3803b78d2543014d1534881997d04ed89f/crates/ir/src/optimizations/peepholes.egg) · 文本命令命中 · 9802 B · `05d5c18dffba`\n- [`crates/ir/src/optimizations/range_analysis.egg`](https://github.com/refcell/edge-rs/blob/ec40aa3803b78d2543014d1534881997d04ed89f/crates/ir/src/optimizations/range_analysis.egg) · 文本命令命中 · 17579 B · `4e922bb1e3bd`\n- [`crates/ir/src/optimizations/region_memory.egg`](https://github.com/refcell/edge-rs/blob/ec40aa3803b78d2543014d1534881997d04ed89f/crates/ir/src/optimizations/region_memory.egg) · 前缀未命中 · 1913 B · `ef1a3db3a414`\n- [`crates/ir/src/optimizations/storage.egg`](https://github.com/refcell/edge-rs/blob/ec40aa3803b78d2543014d1534881997d04ed89f/crates/ir/src/optimizations/storage.egg) · 文本命令命中 · 5648 B · `e85edc501643`\n- [`crates/ir/src/optimizations/type_propagation.egg`](https://github.com/refcell/edge-rs/blob/ec40aa3803b78d2543014d1534881997d04ed89f/crates/ir/src/optimizations/type_propagation.egg) · 文本命令命中 · 7417 B · `bcdab7074386`\n- [`crates/ir/src/optimizations/u256_const_fold.egg`](https://github.com/refcell/edge-rs/blob/ec40aa3803b78d2543014d1534881997d04ed89f/crates/ir/src/optimizations/u256_const_fold.egg) · 文本命令命中 · 9759 B · `e1240b8ece0b`\n- [`crates/ir/src/schema.egg`](https://github.com/refcell/edge-rs/blob/ec40aa3803b78d2543014d1534881997d04ed89f/crates/ir/src/schema.egg) · 文本命令命中 · 10893 B · `a6f0e1e75083`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

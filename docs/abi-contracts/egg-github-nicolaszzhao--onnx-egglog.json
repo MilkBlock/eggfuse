@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-nicolaszzhao--onnx-egglog",
+  "title": "nicolaszzhao/onnx_egglog",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 4dcaadcc9a0cd02e0c6267444db0437a81fc6f68 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "onnx_egglog/rules.egg …",
+          "description": "- [`onnx_egglog/rules.egg`](https://github.com/nicolaszzhao/onnx_egglog/blob/4dcaadcc9a0cd02e0c6267444db0437a81fc6f68/onnx_egglog/rules.egg) · 文本命令命中 · 18538 B · `04f3b0c9dc5f`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

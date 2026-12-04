@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-philzook58--lambda-egglog",
+  "title": "philzook58/lambda-egglog",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit b2a43af57db640030fa1eced2a3b2cfabc1b4553 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "test/addbasic.egg …",
+          "description": "- [`test/addbasic.egg`](https://github.com/philzook58/lambda-egglog/blob/b2a43af57db640030fa1eced2a3b2cfabc1b4553/test/addbasic.egg) · 文本命令命中 · 495 B · `5ec15bb3f66a`\n- [`test/old/test/add.egg`](https://github.com/philzook58/lambda-egglog/blob/b2a43af57db640030fa1eced2a3b2cfabc1b4553/test/old/test/add.egg) · 文本命令命中 · 623 B · `040a063c5255`\n- [`test/old/test/add2.egg`](https://github.com/philzook58/lambda-egglog/blob/b2a43af57db640030fa1eced2a3b2cfabc1b4553/test/old/test/add2.egg) · 文本命令命中 · 402 B · `320b034c0481`\n- [`test/old/test/addbasic.egg`](https://github.com/philzook58/lambda-egglog/blob/b2a43af57db640030fa1eced2a3b2cfabc1b4553/test/old/test/addbasic.egg) · 文本命令命中 · 495 B · `5ec15bb3f66a`\n- [`test/old/test/path.egg`](https://github.com/philzook58/lambda-egglog/blob/b2a43af57db640030fa1eced2a3b2cfabc1b4553/test/old/test/path.egg) · 文本命令命中 · 534 B · `c4966cc1c99f`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

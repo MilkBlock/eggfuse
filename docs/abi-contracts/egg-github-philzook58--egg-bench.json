@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-philzook58--egg-bench",
+  "title": "philzook58/egg-bench",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 239b40e2c88eac35271ce35366db38188eed0e52 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "benchmarks/group/a4-kbmag.egg …",
+          "description": "- [`benchmarks/group/a4-kbmag.egg`](https://github.com/philzook58/egg-bench/blob/239b40e2c88eac35271ce35366db38188eed0e52/benchmarks/group/a4-kbmag.egg) · 文本命令命中 · 1470 B · `fc35f8f1cd20`\n- [`benchmarks/group/group-axioms.egg`](https://github.com/philzook58/egg-bench/blob/239b40e2c88eac35271ce35366db38188eed0e52/benchmarks/group/group-axioms.egg) · 文本命令命中 · 1117 B · `037784059dd9`\n- [`benchmarks/group/heisenberg.egg`](https://github.com/philzook58/egg-bench/blob/239b40e2c88eac35271ce35366db38188eed0e52/benchmarks/group/heisenberg.egg) · 文本命令命中 · 2026 B · `4be951c0433a`\n- [`benchmarks/mba/mba-deobfuscation.egg`](https://github.com/philzook58/egg-bench/blob/239b40e2c88eac35271ce35366db38188eed0e52/benchmarks/mba/mba-deobfuscation.egg) · 文本命令命中 · 4285 B · `0dd1cb39f03d`\n- [`benchmarks/seventrees/01_seven_trees.egg`](https://github.com/philzook58/egg-bench/blob/239b40e2c88eac35271ce35366db38188eed0e52/benchmarks/seventrees/01_seven_trees.egg) · 文本命令命中 · 593 B · `bc129631927b`\n- [`benchmarks/seventrees/02_five_trees.egg`](https://github.com/philzook58/egg-bench/blob/239b40e2c88eac35271ce35366db38188eed0e52/benchmarks/seventrees/02_five_trees.egg) · 文本命令命中 · 587 B · `ddf5a89a4960`\n- [`benchmarks/seventrees/03_four_trees.egg`](https://github.com/philzook58/egg-bench/blob/239b40e2c88eac35271ce35366db38188eed0e52/benchmarks/seventrees/03_four_trees.egg) · 文本命令命中 · 586 B · `9e6bd98462c7`\n- [`benchmarks/seventrees/04_quadratic_n4.egg`](https://github.com/philzook58/egg-bench/blob/239b40e2c88eac35271ce35366db38188eed0e52/benchmarks/seventrees/04_quadratic_n4.egg) · 文本命令命中 · 764 B · `c510c3eae7ec`\n- [`benchmarks/seventrees/05_cyclotomic_c3.egg`](https://github.com/philzook58/egg-bench/blob/239b40e2c88eac35271ce35366db38188eed0e52/benchmarks/seventrees/05_cyclotomic_c3.egg) · 文本命令命中 · 844 B · `0d3cb7f270ef`\n- [`benchmarks/seventrees/06_quadratic_2_3.egg`](https://github.com/philzook58/egg-bench/blob/239b40e2c88eac35271ce35366db38188eed0e52/benchmarks/seventrees/06_quadratic_2_3.egg) · 文本命令命中 · 756 B · `7a984e03af5d`\n- [`benchmarks/seventrees/07_cubic_n4.egg`](https://github.com/philzook58/egg-bench/blob/239b40e2c88eac35271ce35366db38188eed0e52/benchmarks/seventrees/07_cubic_n4.egg) · 文本命令命中 · 753 B · `fde502fa6684`\n- [`benchmarks/seventrees/08_cubic_phi4.egg`](https://github.com/philzook58/egg-bench/blob/239b40e2c88eac35271ce35366db38188eed0e52/benchmarks/seventrees/08_cubic_phi4.egg) · 文本命令命中 · 656 B · `eb6ccedccdd5`\n- [`benchmarks/seventrees/09_cubic_mixed.egg`](https://github.com/philzook58/egg-bench/blob/239b40e2c88eac35271ce35366db38188eed0e52/benchmarks/seventrees/09_cubic_mixed.egg) · 文本命令命中 · 732 B · `3df6f2a43509`\n- [`benchmarks/seventrees/10_cubic_candidate1.egg`](https://github.com/philzook58/egg-bench/blob/239b40e2c88eac35271ce35366db38188eed0e52/benchmarks/seventrees/10_cubic_candidate1.egg) · 文本命令命中 · 836 B · `0d9706e8bd61`\n- [`benchmarks/seventrees/11_cubic_candidate2_hard.egg`](https://github.com/philzook58/egg-bench/blob/239b40e2c88eac35271ce35366db38188eed0e52/benchmarks/seventrees/11_cubic_candidate2_hard.egg) · 文本命令命中 · 938 B · `d7bcb6c20a46`\n- [`benchmarks/seventrees/12_symbolic_phi6.egg`](https://github.com/philzook58/egg-bench/blob/239b40e2c88eac35271ce35366db38188eed0e52/benchmarks/seventrees/12_symbolic_phi6.egg) · 文本命令命中 · 810 B · `18afbbc673e9`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

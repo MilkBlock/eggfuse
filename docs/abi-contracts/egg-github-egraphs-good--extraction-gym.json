@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-egraphs-good--extraction-gym",
+  "title": "egraphs-good/extraction-gym",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 903ba0f818b50608fe20ae9e0f03c35cb27bc50a 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "data/dummy_examples/ab_add.egg …",
+          "description": "- [`data/dummy_examples/ab_add.egg`](https://github.com/egraphs-good/extraction-gym/blob/903ba0f818b50608fe20ae9e0f03c35cb27bc50a/data/dummy_examples/ab_add.egg) · 文本命令命中 · 508 B · `1b42c7295dd3`\n- [`data/dummy_examples/choice.egg`](https://github.com/egraphs-good/extraction-gym/blob/903ba0f818b50608fe20ae9e0f03c35cb27bc50a/data/dummy_examples/choice.egg) · 文本命令命中 · 831 B · `ea48c775905a`\n- [`data/dummy_examples/loop.egg`](https://github.com/egraphs-good/extraction-gym/blob/903ba0f818b50608fe20ae9e0f03c35cb27bc50a/data/dummy_examples/loop.egg) · 文本命令命中 · 285 B · `709ba50fe7b9`\n- [`test_data/crafted/lots_of_paths_through_cycle.egg`](https://github.com/egraphs-good/extraction-gym/blob/903ba0f818b50608fe20ae9e0f03c35cb27bc50a/test_data/crafted/lots_of_paths_through_cycle.egg) · 文本命令命中 · 387 B · `a702ea793af8`\n- [`test_data/crafted/paths.egg`](https://github.com/egraphs-good/extraction-gym/blob/903ba0f818b50608fe20ae9e0f03c35cb27bc50a/test_data/crafted/paths.egg) · 文本命令命中 · 340 B · `770ace36bfa9`\n- [`test_data/crafted/tree.egg`](https://github.com/egraphs-good/extraction-gym/blob/903ba0f818b50608fe20ae9e0f03c35cb27bc50a/test_data/crafted/tree.egg) · 文本命令命中 · 327 B · `25ac310adce6`\n- [`test_data/crafted/tree_with_cycles.egg`](https://github.com/egraphs-good/extraction-gym/blob/903ba0f818b50608fe20ae9e0f03c35cb27bc50a/test_data/crafted/tree_with_cycles.egg) · 文本命令命中 · 370 B · `f50e7b0bd8eb`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

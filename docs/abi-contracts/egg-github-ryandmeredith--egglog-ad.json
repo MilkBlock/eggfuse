@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-ryandmeredith--egglog-ad",
+  "title": "ryandmeredith/egglog-ad",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit a8fd156d16e550d5c7dc4d3c65676e62f642a80f 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "src/deriv.egg …",
+          "description": "- [`src/deriv.egg`](https://github.com/ryandmeredith/egglog-ad/blob/a8fd156d16e550d5c7dc4d3c65676e62f642a80f/src/deriv.egg) · 文本命令命中 · 973 B · `372a87ee3eee`\n- [`src/f-smooth.egg`](https://github.com/ryandmeredith/egglog-ad/blob/a8fd156d16e550d5c7dc4d3c65676e62f642a80f/src/f-smooth.egg) · 文本命令命中 · 291 B · `68ec9c90e1a6`\n- [`src/optim.egg`](https://github.com/ryandmeredith/egglog-ad/blob/a8fd156d16e550d5c7dc4d3c65676e62f642a80f/src/optim.egg) · 文本命令命中 · 2036 B · `d5652c0fdce6`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

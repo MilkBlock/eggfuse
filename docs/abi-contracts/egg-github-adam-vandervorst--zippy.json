@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-adam-vandervorst--zippy",
+  "title": "Adam-Vandervorst/Zippy",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 8cd36b969004412a3ebe19c43e09d779abc3f649 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "formal.egg …",
+          "description": "- [`formal.egg`](https://github.com/Adam-Vandervorst/Zippy/blob/8cd36b969004412a3ebe19c43e09d779abc3f649/formal.egg) · 文本命令命中 · 4463 B · `ec8ccb0e3856`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

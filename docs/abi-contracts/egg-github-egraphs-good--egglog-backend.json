@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-egraphs-good--egglog-backend",
+  "title": "egraphs-good/egglog-backend",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 78878f5a75bf741a35fa5aaaeecbc40bf3f5377b 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "egglog-bridge/examples/math.egg …",
+          "description": "- [`egglog-bridge/examples/math.egg`](https://github.com/egraphs-good/egglog-backend/blob/78878f5a75bf741a35fa5aaaeecbc40bf3f5377b/egglog-bridge/examples/math.egg) · 文本命令命中 · 4462 B · `0909458fbcaf`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

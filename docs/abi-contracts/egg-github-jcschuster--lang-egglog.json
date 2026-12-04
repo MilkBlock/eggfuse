@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-jcschuster--lang-egglog",
+  "title": "jcschuster/lang-egglog",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit c6acbe3d30d7b6cc85cfee37e118393ec6a3af6e 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "fixtures/math.egg …",
+          "description": "- [`fixtures/math.egg`](https://github.com/jcschuster/lang-egglog/blob/c6acbe3d30d7b6cc85cfee37e118393ec6a3af6e/fixtures/math.egg) · 文本命令命中 · 854 B · `8f155877aba6`\n- [`fixtures/reachability.egg`](https://github.com/jcschuster/lang-egglog/blob/c6acbe3d30d7b6cc85cfee37e118393ec6a3af6e/fixtures/reachability.egg) · 文本命令命中 · 471 B · `c130a66ffcb6`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

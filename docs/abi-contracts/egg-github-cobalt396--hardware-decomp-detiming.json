@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-cobalt396--hardware-decomp-detiming",
+  "title": "Cobalt396/hardware-decomp-detiming",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit cd8b83b71aa917a1b238d5911ea0376065e77836 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "detimeFunc-v1.egg …",
+          "description": "- [`detimeFunc-v1.egg`](https://github.com/Cobalt396/hardware-decomp-detiming/blob/cd8b83b71aa917a1b238d5911ea0376065e77836/detimeFunc-v1.egg) · 文本命令命中 · 2028 B · `5497ed7f7706`\n- [`detimeFunc-v2.egg`](https://github.com/Cobalt396/hardware-decomp-detiming/blob/cd8b83b71aa917a1b238d5911ea0376065e77836/detimeFunc-v2.egg) · 文本命令命中 · 2881 B · `d49a5481cdda`\n- [`detimeFunc-v3.egg`](https://github.com/Cobalt396/hardware-decomp-detiming/blob/cd8b83b71aa917a1b238d5911ea0376065e77836/detimeFunc-v3.egg) · 文本命令命中 · 3074 B · `06cc143c8430`\n- [`rewriteRules-v0.egg`](https://github.com/Cobalt396/hardware-decomp-detiming/blob/cd8b83b71aa917a1b238d5911ea0376065e77836/rewriteRules-v0.egg) · 文本命令命中 · 3319 B · `2ff2c76af55f`\n- [`rewriteRules-v1.egg`](https://github.com/Cobalt396/hardware-decomp-detiming/blob/cd8b83b71aa917a1b238d5911ea0376065e77836/rewriteRules-v1.egg) · 文本命令命中 · 1463 B · `c4121263b25d`\n- [`rewriteRules-v2.egg`](https://github.com/Cobalt396/hardware-decomp-detiming/blob/cd8b83b71aa917a1b238d5911ea0376065e77836/rewriteRules-v2.egg) · 文本命令命中 · 1477 B · `949144f65437`\n- [`test-circuits.egg`](https://github.com/Cobalt396/hardware-decomp-detiming/blob/cd8b83b71aa917a1b238d5911ea0376065e77836/test-circuits.egg) · 文本命令命中 · 2535 B · `7954ea0ee4d0`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

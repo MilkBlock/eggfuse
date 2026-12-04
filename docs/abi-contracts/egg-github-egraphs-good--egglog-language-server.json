@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-egraphs-good--egglog-language-server",
+  "title": "egraphs-good/egglog-language-server",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit c6fd9fca1b2f1a42c9d38869eb56d89333301033 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "examples/path.egg …",
+          "description": "- [`examples/path.egg`](https://github.com/egraphs-good/egglog-language-server/blob/c6fd9fca1b2f1a42c9d38869eb56d89333301033/examples/path.egg) · 文本命令命中 · 296 B · `2d3dd9ceef86`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

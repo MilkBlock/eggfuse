@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-saulshanabrook--egglog-repro",
+  "title": "saulshanabrook/egglog_repro",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 7fb0194812b5b11e41a286d8b55e48e3b0bfcd66 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "gemma.egg …",
+          "description": "- [`gemma.egg`](https://github.com/saulshanabrook/egglog_repro/blob/7fb0194812b5b11e41a286d8b55e48e3b0bfcd66/gemma.egg) · 文本命令命中 · 938493 B · `c7d8765ecfc0`\n- [`gemma4_moe.egg`](https://github.com/saulshanabrook/egglog_repro/blob/7fb0194812b5b11e41a286d8b55e48e3b0bfcd66/gemma4_moe.egg) · 文本命令命中 · 1425921 B · `778aaebafe86`\n- [`llama.egg`](https://github.com/saulshanabrook/egglog_repro/blob/7fb0194812b5b11e41a286d8b55e48e3b0bfcd66/llama.egg) · 文本命令命中 · 455550 B · `f7602e870084`\n- [`paged_llama.egg`](https://github.com/saulshanabrook/egglog_repro/blob/7fb0194812b5b11e41a286d8b55e48e3b0bfcd66/paged_llama.egg) · 文本命令命中 · 447082 B · `15638694ea0c`\n- [`qwen.egg`](https://github.com/saulshanabrook/egglog_repro/blob/7fb0194812b5b11e41a286d8b55e48e3b0bfcd66/qwen.egg) · 文本命令命中 · 485336 B · `3718ffd6f690`\n- [`qwen3_moe.egg`](https://github.com/saulshanabrook/egglog_repro/blob/7fb0194812b5b11e41a286d8b55e48e3b0bfcd66/qwen3_moe.egg) · 文本命令命中 · 536357 B · `5ed7dbca54ee`\n- [`whisper.egg`](https://github.com/saulshanabrook/egglog_repro/blob/7fb0194812b5b11e41a286d8b55e48e3b0bfcd66/whisper.egg) · 文本命令命中 · 489486 B · `e97f9b44d13e`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

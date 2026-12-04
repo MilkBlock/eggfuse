@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-jonathanvdc--foresight-comparison",
+  "title": "jonathanvdc/foresight-comparison",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit ccec8a511848a3a523417d5c45888b4b46f52be8 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "egglog/10mm.egg …",
+          "description": "- [`egglog/10mm.egg`](https://github.com/jonathanvdc/foresight-comparison/blob/ccec8a511848a3a523417d5c45888b4b46f52be8/egglog/10mm.egg) · 文本命令命中 · 1116 B · `6d9f5102a380`\n- [`egglog/20mm.egg`](https://github.com/jonathanvdc/foresight-comparison/blob/ccec8a511848a3a523417d5c45888b4b46f52be8/egglog/20mm.egg) · 文本命令命中 · 1616 B · `6d909fddd600`\n- [`egglog/3mm.egg`](https://github.com/jonathanvdc/foresight-comparison/blob/ccec8a511848a3a523417d5c45888b4b46f52be8/egglog/3mm.egg) · 文本命令命中 · 792 B · `aa8b0b6df477`\n- [`egglog/40mm.egg`](https://github.com/jonathanvdc/foresight-comparison/blob/ccec8a511848a3a523417d5c45888b4b46f52be8/egglog/40mm.egg) · 文本命令命中 · 2616 B · `6532b23b66ff`\n- [`egglog/5mm.egg`](https://github.com/jonathanvdc/foresight-comparison/blob/ccec8a511848a3a523417d5c45888b4b46f52be8/egglog/5mm.egg) · 文本命令命中 · 884 B · `fde1090e4424`\n- [`egglog/80mm.egg`](https://github.com/jonathanvdc/foresight-comparison/blob/ccec8a511848a3a523417d5c45888b4b46f52be8/egglog/80mm.egg) · 文本命令命中 · 4616 B · `cc70767e6be9`\n- [`egglog/mm.egg`](https://github.com/jonathanvdc/foresight-comparison/blob/ccec8a511848a3a523417d5c45888b4b46f52be8/egglog/mm.egg) · 文本命令命中 · 791 B · `e0371c365ceb`\n- [`egglog/poly5.egg`](https://github.com/jonathanvdc/foresight-comparison/blob/ccec8a511848a3a523417d5c45888b4b46f52be8/egglog/poly5.egg) · 文本命令命中 · 1302 B · `cc59a5401964`\n- [`egglog/poly6.egg`](https://github.com/jonathanvdc/foresight-comparison/blob/ccec8a511848a3a523417d5c45888b4b46f52be8/egglog/poly6.egg) · 文本命令命中 · 1338 B · `51918d44e4f1`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

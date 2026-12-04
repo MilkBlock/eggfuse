@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-flowlog-rs--flowlog-bench",
+  "title": "flowlog-rs/flowlog-bench",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit 0e5e2a4e6c9a0e259dd07fd43a8268892c815cdf 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "programs/oracle/egglog/andersen.egg …",
+          "description": "- [`programs/oracle/egglog/andersen.egg`](https://github.com/flowlog-rs/flowlog-bench/blob/0e5e2a4e6c9a0e259dd07fd43a8268892c815cdf/programs/oracle/egglog/andersen.egg) · 文本命令命中 · 637 B · `76950c880923`\n- [`programs/oracle/egglog/bipartite.egg`](https://github.com/flowlog-rs/flowlog-bench/blob/0e5e2a4e6c9a0e259dd07fd43a8268892c815cdf/programs/oracle/egglog/bipartite.egg) · 文本命令命中 · 652 B · `b068f470013f`\n- [`programs/oracle/egglog/cc.egg`](https://github.com/flowlog-rs/flowlog-bench/blob/0e5e2a4e6c9a0e259dd07fd43a8268892c815cdf/programs/oracle/egglog/cc.egg) · 文本命令命中 · 369 B · `960d64dfaa01`\n- [`programs/oracle/egglog/csda.egg`](https://github.com/flowlog-rs/flowlog-bench/blob/0e5e2a4e6c9a0e259dd07fd43a8268892c815cdf/programs/oracle/egglog/csda.egg) · 文本命令命中 · 380 B · `6d2b3e6dc2db`\n- [`programs/oracle/egglog/cspa.egg`](https://github.com/flowlog-rs/flowlog-bench/blob/0e5e2a4e6c9a0e259dd07fd43a8268892c815cdf/programs/oracle/egglog/cspa.egg) · 文本命令命中 · 1018 B · `e25c9cb86775`\n- [`programs/oracle/egglog/dyck.egg`](https://github.com/flowlog-rs/flowlog-bench/blob/0e5e2a4e6c9a0e259dd07fd43a8268892c815cdf/programs/oracle/egglog/dyck.egg) · 文本命令命中 · 648 B · `fad29da30674`\n- [`programs/oracle/egglog/galen.egg`](https://github.com/flowlog-rs/flowlog-bench/blob/0e5e2a4e6c9a0e259dd07fd43a8268892c815cdf/programs/oracle/egglog/galen.egg) · 文本命令命中 · 680 B · `72d68998060f`\n- [`programs/oracle/egglog/pointsto.egg`](https://github.com/flowlog-rs/flowlog-bench/blob/0e5e2a4e6c9a0e259dd07fd43a8268892c815cdf/programs/oracle/egglog/pointsto.egg) · 文本命令命中 · 920 B · `504d56add842`\n- [`programs/oracle/egglog/reach.egg`](https://github.com/flowlog-rs/flowlog-bench/blob/0e5e2a4e6c9a0e259dd07fd43a8268892c815cdf/programs/oracle/egglog/reach.egg) · 文本命令命中 · 332 B · `32196691038a`\n- [`programs/oracle/egglog/sg.egg`](https://github.com/flowlog-rs/flowlog-bench/blob/0e5e2a4e6c9a0e259dd07fd43a8268892c815cdf/programs/oracle/egglog/sg.egg) · 文本命令命中 · 300 B · `3a7fb53734fc`\n- [`programs/oracle/egglog/sssp.egg`](https://github.com/flowlog-rs/flowlog-bench/blob/0e5e2a4e6c9a0e259dd07fd43a8268892c815cdf/programs/oracle/egglog/sssp.egg) · 文本命令命中 · 377 B · `a876bafd59a8`\n- [`programs/oracle/egglog/tc.egg`](https://github.com/flowlog-rs/flowlog-bench/blob/0e5e2a4e6c9a0e259dd07fd43a8268892c815cdf/programs/oracle/egglog/tc.egg) · 文本命令命中 · 410 B · `585c5b3e48a8`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

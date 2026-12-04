@@ -1,0 +1,23 @@
+{
+  "id": "egg-github-azizzayed--dialegg",
+  "title": "AzizZayed/DialEgg",
+  "versions": [
+    {
+      "version": "2026-12-04",
+      "status": "recorded",
+      "source": "EggFuse worktrees, Git refs and public GitHub default-branch trees; survey 2026-12-04.",
+      "summary": "GitHub 公开仓库。以固定 commit b7baff36d0f43e931e43f6c0730c565fb8a36613 逐文件列出。命令命中仅指文件前 32 KiB 含常见 egglog 形式。",
+      "interfaces": [
+        {
+          "id": "files-0",
+          "title": "src/base.egg …",
+          "description": "- [`src/base.egg`](https://github.com/AzizZayed/DialEgg/blob/b7baff36d0f43e931e43f6c0730c565fb8a36613/src/base.egg) · 文本命令命中 · 2383 B · `00f5efa77b60`\n- [`test/2mm/2mm.egg`](https://github.com/AzizZayed/DialEgg/blob/b7baff36d0f43e931e43f6c0730c565fb8a36613/test/2mm/2mm.egg) · 文本命令命中 · 1290 B · `9c8e810be60c`\n- [`test/3mm/3mm.egg`](https://github.com/AzizZayed/DialEgg/blob/b7baff36d0f43e931e43f6c0730c565fb8a36613/test/3mm/3mm.egg) · 文本命令命中 · 1290 B · `9c8e810be60c`\n- [`test/classic/classic.egg`](https://github.com/AzizZayed/DialEgg/blob/b7baff36d0f43e931e43f6c0730c565fb8a36613/test/classic/classic.egg) · 文本命令命中 · 912 B · `e91dc375b472`\n- [`test/constant_folding/constant_folding.egg`](https://github.com/AzizZayed/DialEgg/blob/b7baff36d0f43e931e43f6c0730c565fb8a36613/test/constant_folding/constant_folding.egg) · 文本命令命中 · 568 B · `520a68dc5721`\n- [`test/image_conversion/image_conversion.egg`](https://github.com/AzizZayed/DialEgg/blob/b7baff36d0f43e931e43f6c0730c565fb8a36613/test/image_conversion/image_conversion.egg) · 文本命令命中 · 698 B · `ae6d7883d038`\n- [`test/nmm/nmm.egg`](https://github.com/AzizZayed/DialEgg/blob/b7baff36d0f43e931e43f6c0730c565fb8a36613/test/nmm/nmm.egg) · 文本命令命中 · 1281 B · `7079d4a142c0`\n- [`test/polynomial/polynomial.egg`](https://github.com/AzizZayed/DialEgg/blob/b7baff36d0f43e931e43f6c0730c565fb8a36613/test/polynomial/polynomial.egg) · 文本命令命中 · 1912 B · `2709d5590b86`\n- [`test/scf/scf_if.egg`](https://github.com/AzizZayed/DialEgg/blob/b7baff36d0f43e931e43f6c0730c565fb8a36613/test/scf/scf_if.egg) · 文本命令命中 · 530 B · `17b87049d8b5`\n- [`test/stablehlo/tests.egg`](https://github.com/AzizZayed/DialEgg/blob/b7baff36d0f43e931e43f6c0730c565fb8a36613/test/stablehlo/tests.egg) · 文本命令命中 · 5757 B · `5a58435bdb5d`\n- [`test/stablehlo_benchmarks/stablehlo.egg`](https://github.com/AzizZayed/DialEgg/blob/b7baff36d0f43e931e43f6c0730c565fb8a36613/test/stablehlo_benchmarks/stablehlo.egg) · 文本命令命中 · 3316 B · `1c4815ebc446`\n- [`test/stablehlo_benchmarks/stablehlo.min.egg`](https://github.com/AzizZayed/DialEgg/blob/b7baff36d0f43e931e43f6c0730c565fb8a36613/test/stablehlo_benchmarks/stablehlo.min.egg) · 文本命令命中 · 2616 B · `6642ac809792`\n- [`test/vector_norm/vector_norm.egg`](https://github.com/AzizZayed/DialEgg/blob/b7baff36d0f43e931e43f6c0730c565fb8a36613/test/vector_norm/vector_norm.egg) · 文本命令命中 · 907 B · `fc7658edf444`",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}
