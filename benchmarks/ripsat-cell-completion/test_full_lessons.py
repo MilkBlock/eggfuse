@@ -1,7 +1,7 @@
 import unittest
 
 from eggfuse.ripsat.data import initial_rows
-from eggfuse.ripsat.lessons import NoProductiveCore, build_full_lesson, repair_demonstrations
+from eggfuse.ripsat.lessons import NoProductiveCore, build_full_lesson, repair_demonstrations, draft_restarts
 
 
 class FullLessonTests(unittest.TestCase):
@@ -19,6 +19,12 @@ class FullLessonTests(unittest.TestCase):
             self.assertEqual(len(prev["initial"]) + 1, len(stage["initial"]))
             self.assertEqual(playground, {"uid": stage["uid"], "initial": stage["initial"]})
         q = stages[-1]["requests"][0]
+        draw = dict(q, symbols=4)
+        checkpoints = draft_restarts(stages[-1], [draw, draw])
+        self.assertEqual(checkpoints[0]["offline"]["remaining"], 2)
+        self.assertEqual(checkpoints[-1]["playground"]["consumed_draws"], 1)
+        self.assertEqual(checkpoints[-1]["offline"]["remaining"], 1)
+        self.assertNotIn("completion", checkpoints[-1]["playground"])
         bad = dict(q, parents=list(reversed(q["parents"])))
         repairs = repair_demonstrations(rows, [bad])
         self.assertTrue(repairs)

@@ -168,3 +168,61 @@ def repair_demonstrations(initial, sampled_page, *, prior=(), program=None):
                     results.append(dict(run=run, draft=draft, frames=public, original=old,
                                         target=target, gain=gain, effective_ops=scores[i], slot=i))
         return sorted(results, key=lambda e: (-e["gain"], e["slot"]))
+
+
+def draft_restarts(stage, draws, *, page_width=8, program=None):
+    """Verify first-page RL restarts from a model's ordered complete Cell draws.
+
+    Each draw supplies rule, parents and the measured number of generated symbols.
+    Pass complete draws before END/SUBMIT. Repeated calls count toward neural
+    budgets and disappear from the signed draft. Results separate policy input
+    from the offline recovery witness. Returns only still-incomplete prefixes.
+    """
+    draws = list(draws)
+    if page_width < 1 or len(draws) > page_width:
+        raise ValueError("First-page draws exceed the configured capacity")
+    program = Path(program) if program is not None else ASSETS / "calculus.json"
+    initial = stage["initial"]
+    first = [q for q in stage["requests"] if q["run"] == 1]
+    results = []
+    draft = []
+    consumed_symbols = 0
+    seen = set()
+    with receiver(None, program) as (execute, frames):
+        for n in range(len(draws)+1):
+            if n:
+                q = draws[n-1]
+                if type(q["symbols"]) is not int or q["symbols"] <= 0:
+                    raise ValueError("A complete draw must report a positive symbol count")
+                consumed_symbols += q["symbols"]
+                key = (q["rule"], json.dumps(q["parents"], sort_keys=True))
+                if key in seen:
+                    continue
+                seen.add(key)
+                draft.append(dict(rule=q["rule"], parents=q["parents"], run=1, token=len(draft)+1))
+            missing = [q for q in first if (q["rule"], json.dumps(q["parents"], sort_keys=True)) not in seen]
+            if not missing or n+len(missing) > page_width:
+                continue
+            rest = [dict(q, token=len(draft)+j+1) for j, q in enumerate(missing)]
+            tape = draft + rest
+            run = 1
+            # The original schedule determines when the native continuation closes.
+            while True:
+                state = execute(initial, tape, through=run)
+                if state["unused"]:
+                    raise ValueError("Unconsumed native restart witness")
+                last = json.loads(frames.read_text().splitlines()[-1])
+                if last["run"] <= run:
+                    break
+                next_page = execute(initial, tape, through=run, audit_next=True)["offline_next"]
+                if not next_page:
+                    break
+                tape.extend(next_page)
+                run += 1
+            cold = execute(initial, tape)
+            if not cold["unused"] and _digest(cold["final"]) == stage["oid"]:
+                public = dict(uid=stage["uid"], initial=initial, draft=list(draft), page_width=page_width,
+                              consumed_draws=n, consumed_symbols=consumed_symbols)
+                results.append(dict(playground=public, offline=dict(remaining=len(missing),
+                                    completion=tape[len(draft):], terminal_uid=stage["oid"])))
+    return results
