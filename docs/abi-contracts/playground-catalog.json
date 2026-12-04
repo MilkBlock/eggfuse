@@ -18,6 +18,15 @@
           "examples": []
         },
         {
+          "id": "playground-admission",
+          "title": "从规则集到可验收的 playground",
+          "description": "同一规则集可以配多张初图。目录分开登记数据加载要求与运行时语义要求。\n\n| 登记项 | Andersen 规则集候选 |\n|---|---|\n| 数据加载要求 | 固定 `andersen.egg` 的提交，为 `addressOf.tsv`、`assign.tsv`、`load.tsv`、`store.tsv` 分别记录来源与版本或内容摘要。创建 playground 时将四张表一次性导入对应的二元关系。 |\n| 运行时语义要求 | 二元 i64 关系、规则前提中的共享变量、迭代至饱和。参考执行需导出最终 PointsTo 关系，供逐事实比较。 |\n| 当前状态 | 已定位规则文件。本目录尚未登记一组具体输入及其原生执行回执，可用 playground 计数增加 0。 |\n\n每一级 playground 关联输入版本、初图、调度、Runtime 版本和原生回执。另记 CEM 自主选择具名父引用的完整调用接受率，以及自主计算与参考闭包的差异。上游最后打印的 PointsTo 行数可用于初查；精确验收比较关系内容。\n\n建立 RL 难度阶梯时可保持规则不变，逐级增加同一指针相关的事实。每级记录初始行数、扇出、参考终图和自主成绩，以实测结果评定难度。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
           "id": "calculus",
           "title": "首选：八规则 calculus 的共享 Add",
           "description": "R0 的多个 Diff 使用同一个 Add 端口，各有不同的第二父。用不可变 P = R0(a, HOLE) 降为原始具名请求，滑过从不划算到划算的边界。\n\n|用途|不同调用|初图行|终图行|完整 / Partial Token|净省|新增操作|\n|---|---:|---:|---:|---:|---:|---:|\n|DL|1|5|8|4 / 7|-3|3|\n|RL|2|7|13|8 / 10|-2|6|\n|RL|3|9|18|12 / 13|-1|9|\n|RL|4|11|23|16 / 16|0|12|\n|RL|5|13|28|20 / 19|1|15|\n|RL|6|15|33|24 / 22|2|18|\n\n[数据包、加载方法与原生核验入口](https://github.com/MilkBlock/eggfuse_data/blob/0759309db6384c66b3f677ebe235d7076b3536ef/playgrounds/2026-12-04-advanced-features/README.md)。整包有 5 个 feature 核心和 13 个 RL playground，跨 feature 合计 12 张不同初图。",
