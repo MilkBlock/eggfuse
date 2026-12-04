@@ -3,6 +3,145 @@
   "title": "RipSat · 浏览器 WASM 实时推理",
   "versions": [
     {
+      "version": "2",
+      "status": "implemented",
+      "summary": "逐请求回执、公开快照与可保存的浏览器运行记录。",
+      "source": "demos/ripsat/README.md · wasm32-wasip1 · native 505a8a8f · 权重 e40bf696164453db6a87bdda4731bc87bbe20ecd63441a74f9df4b86a061e93b",
+      "interfaces": [
+        {
+          "id": "live",
+          "title": "浏览器逐 Run 推理",
+          "description": "点击加载后，模型从初始公开图选择具名请求。每次点击推进一个决策窗口。\n\n```ripsat-live\ncalculus-v3\n```\n\n初始消息携带 manifest 与初图。后续窗口包含 requests、verdicts、counts、ops、match、reason、stopped。match 表示规范终图摘要一致；reason 描述停止原因。\n\n保存格式 eggfuse.browser-run.v1 按顺序记录 worker 消息；打开文件回看记录，无须重新采样。",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "frame",
+              "type": "PublicGraph",
+              "required": true,
+              "description": "演示组件使用相同的端口和 e-class 关系生成表达式或 DOT。每枚请求的 Token 框回看签发之前的公开状态。"
+            },
+            {
+              "name": "verdicts",
+              "type": "RequestVerdict[]",
+              "required": true,
+              "description": "决策窗口按 token 关联。accepted 来自原生发布的具名接受记录；其余请求仅在本页计数增量只有一种原因时显示该原因，多种可能时为 unresolved。"
+            },
+            {
+              "name": "ops",
+              "type": "integer",
+              "required": true,
+              "description": "原生累计 signed_external；同页各请求共享发布快照，不能按请求分摊。"
+            },
+            {
+              "name": "coverage",
+              "type": "number",
+              "description": "本演示 Coverage 按固定原生导出格式对参考终图去重行求交集，再除以参考行数。包含初始行；依赖本夹具的行身份。",
+              "required": true
+            },
+            {
+              "name": "paid",
+              "type": "integer",
+              "description": "累计签发的完整具名请求数，含拒绝。",
+              "required": true
+            },
+            {
+              "name": "initialOps",
+              "type": "integer",
+              "description": "初始化 signed_external 基数；初始化后新增量为 ops − initialOps。",
+              "required": true
+            }
+          ],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "policy",
+          "title": "公开状态 → 神经提案",
+          "description": "固定八规则、32 个公开端口上限、每个 Recipe 两个父引用。模型只读取当前公开行与字段。冻结 Recipe 编码，使用原 v3 模型的 Memory 与 Causal Decoder；页内并行提案共享空草稿。",
+          "inputs": [
+            {
+              "name": "table / links",
+              "type": "int64",
+              "required": true,
+              "description": "表类型、具名端口、来源和字段相等身份。"
+            },
+            {
+              "name": "ident / numbers",
+              "type": "float32",
+              "required": true,
+              "description": "公开身份的位编码、原生数值与版本。"
+            },
+            {
+              "name": "prev / selected",
+              "type": "int64",
+              "required": true,
+              "description": "当前模型前缀与所选 Recipe；输出连续位置的完整动态词表 logits。"
+            }
+          ],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "runtime",
+          "title": "具名请求 → WASI 发布",
+          "description": "专用 Web Worker 内，每次以新实例重放完整前缀，保持原生 Run 边界、版本检查、去重与拒绝语义。WASI 内存文件承载公开帧。",
+          "inputs": [
+            {
+              "name": "initial / requests / through",
+              "type": "native proposal packet",
+              "required": true,
+              "description": "同一初图、有序具名请求和本次提交边界。"
+            }
+          ],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "evaluation",
+          "title": "饱和核验与停止",
+          "description": "首个 start 消息返回初图。step 返回 round、requests、frame、累计 counts、ops、match、stopped 和 reason。match 仅比较此夹具原生 final 导出的 SHA-256。stopped 独立取决于 END、调度关闭或八轮预算。丢失模型资源、越界或 WASI 失败单独报告。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": [
+            {
+              "id": "chromium-seed71",
+              "description": "真实 Chromium + WASM，所有提案由独立 macOS receiver 再次重放。初始化 5 个端口。",
+              "value": [
+                {
+                  "run": 1,
+                  "issued": 1,
+                  "accepted_total": 1,
+                  "ops_total": 5,
+                  "ports": 10,
+                  "match": false
+                },
+                {
+                  "run": 2,
+                  "issued": 2,
+                  "accepted_total": 2,
+                  "rejected_total": {
+                    "type": 1
+                  },
+                  "ops_total": 6,
+                  "ports": 11,
+                  "match": true
+                },
+                {
+                  "event": "END",
+                  "issued": 0,
+                  "committed_runs": 2,
+                  "match": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1",
       "status": "implemented",
       "summary": "545,952 参数的 v3 模型自主提出请求，Rust WASM 当场执行并逐轮发布公开 E-graph。",

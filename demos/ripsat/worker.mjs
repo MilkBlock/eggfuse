@@ -4,6 +4,7 @@ ort.env.wasm.numThreads=1
 ort.env.wasm.wasmPaths=new URL('./',import.meta.url).href
 const enc=new TextEncoder(), dec=new TextDecoder()
 let program, programBytes, runtime, policy, meta, tape=[], round=0, state, stopped=false
+let referenceRows,initialOps
 let randomState=71
 function random(){randomState^=randomState<<13;randomState^=randomState>>>17;randomState^=randomState<<5;return (randomState>>>0)/4294967296}
 async function replay(){
@@ -15,15 +16,17 @@ async function replay(){
   const instance=await WebAssembly.instantiate(runtime,{wasi_snapshot_preview1:wasi.wasiImport})
   if(wasi.start(instance)!==0)throw Error(dec.decode(err.data))
   const receipt=JSON.parse(dec.decode(out.data)), rows=new Map()
+  const accepted=new Set()
   let last=0
   for(const f of dec.decode(frames.data).trim().split('\n').filter(Boolean).map(JSON.parse)){
     last=f.run
+    for(const request of f.accepted)accepted.add(request.token)
     const key=a=>a.token+':'+a.op
     for(const a of f.retired)rows.delete(key(a))
     for(const [a,p] of f.updates)rows.set(key(a),{a,p})
     for(const [a,v,fields] of f.observed_fields){const r=rows.get(key(a));if(v!==r.p.version)throw Error('版本不一致');r.fields=fields}
   }
-  return {receipt,rows:[...rows.values()],last}
+  return {accepted,receipt,rows:[...rows.values()],last}
 }
 function features(rows){
   const n=meta.maxPorts
@@ -82,7 +85,11 @@ self.onmessage=async e=>{
   runtime=await WebAssembly.compile(await (await fetch('./runtime.wasm')).arrayBuffer())
   policy=await ort.InferenceSession.create('./policy.onnx',{executionProviders:['wasm']})
   state=await replay()
-  postMessage({frame:publicGraph(),parameters:meta.parameters,round});return
+  const reference=await (await fetch('./reference-rows.json')).json()
+  if(await digest(reference)!==meta.referenceDigest)throw Error('参考终图摘要不一致')
+  referenceRows=new Set(reference.map(row=>JSON.stringify(row)))
+  initialOps=state.receipt.credit.signed_external.reduce((a,b)=>a+b,0)
+  postMessage({frame:publicGraph(),parameters:meta.parameters,manifest:{policy:meta,programDigest:await digest(program),initial:program.initial,seed:71,proposalsPerRun:12,maxRuns:8},round});return
  }
  if(stopped)return
  const inputs=features(state.rows),seen=new Set(),requests=[]
@@ -92,10 +99,15 @@ self.onmessage=async e=>{
   const key=JSON.stringify(q)
   if(!seen.has(key)){seen.add(key);requests.push({...q,token:tape.length+requests.length+1,run:round+1})}
  }
+ const before=state.receipt.counts
  if(requests.length){tape.push(...requests);round++;state=await replay()}
  const closed=state.last<=round
  const match=await digest(state.receipt.final)===meta.referenceDigest
  stopped=closed||!requests.length||round>=8
- postMessage({frame:publicGraph(),requests,round,counts:state.receipt.counts,ops:state.receipt.credit.signed_external.reduce((a,b)=>a+b,0),stopped,match,reason:closed?'原生调度关闭':!requests.length?'模型 END':round>=8?'预算耗尽':'继续'})
+ const after=state.receipt.counts
+ const reasons=Object.entries(after.rejected).filter(([k,v])=>v>(before.rejected[k]||0)).map(([k])=>k)
+ if(after.duplicates>before.duplicates)reasons.push('duplicate')
+ const verdicts=requests.map(q=>({token:q.token,outcome:state.accepted.has(q.token)?'accepted':reasons.length===1?reasons[0]:'unresolved'}))
+ postMessage({frame:publicGraph(),requests,verdicts,round,paid:tape.length,initialOps,coverage:[...new Set(state.receipt.final.map(row=>JSON.stringify(row)))].filter(row=>referenceRows.has(row)).length/referenceRows.size,counts:state.receipt.counts,ops:state.receipt.credit.signed_external.reduce((a,b)=>a+b,0),stopped,match,reason:closed?'原生调度关闭':!requests.length?'模型 END':round>=8?'预算耗尽':'继续'})
  }catch(err){stopped=true;postMessage({error:String(err.message||err)})}
 }

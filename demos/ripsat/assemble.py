@@ -7,6 +7,7 @@ args=p.parse_args();root=Path(__file__).parent;out=args.output;out.mkdir(parents
 for source,name in [(args.wasm,'runtime.wasm'),(args.program,'program.json'),(args.export/'policy.onnx','policy.onnx'),(root/'worker.mjs','worker.mjs')]:shutil.copyfile(source,out/name)
 meta=json.loads((args.export/'policy.json').read_text())
 rows=json.loads(args.reference.read_text())['final']
+(out/'reference-rows.json').write_text(json.dumps(rows,separators=(',',':'),ensure_ascii=False))
 meta['referenceDigest']=hashlib.sha256(json.dumps(rows,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
 (out/'policy.json').write_text(json.dumps(meta))
 mods=root/'node_modules'
