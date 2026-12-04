@@ -3,6 +3,309 @@
   "title": "Token · 统一调用与抽象（合成草案）",
   "versions": [
     {
+      "version": "proposal-4",
+      "status": "draft",
+      "summary": "Thinking → BAKE 的 DL / RL 决策记录：按 Page 重放公开前缀与真实 Token，分别核验结构预测、编译注册和后续复用。",
+      "source": "token-page · token-native · token-relative · token-partial · token-speculative · token-bake · token-higher",
+      "interfaces": [
+        {
+          "id": "apply",
+          "title": "一次描述调用，共享 APPLY 与 REF",
+          "description": "P、X、Y、Z 是按当前作用域内创建顺序标注的阅读句柄。图开始只公开 a、b₁、b₂、c。每个大框是一段调用或页边界，小框是逻辑 Token。\n\n```token-sequence\n[[\"建立模板 P\", [[\"recipe\", \"f\"], [\"ref\", \"REF(a)\"], [\"hole\", \"HOLE\"], [\"control\", \"APPLY\"]], \"保留原槽 1。此时没有新增事实。\"], [\"第一次实例化 X\", [[\"recipe\", \"P\"], [\"ref\", \"REF(b₁)\"], [\"control\", \"APPLY\"]], \"形成 f(a,b₁) 草稿，声明 X.out0。\"], [\"消费者 Y\", [[\"recipe\", \"g\"], [\"ref\", \"REF(X.out0)\"], [\"ref\", \"REF(c)\"], [\"control\", \"APPLY\"]], \"绑定同一页内 X 的声明输出，此时其实际值尚不可见。\"], [\"第二次实例化 Z\", [[\"recipe\", \"P\"], [\"ref\", \"REF(b₂)\"], [\"control\", \"APPLY\"]], \"Z 有独立见证，Y 的父仍为 X。\"], [\"提交本页\", [[\"control\", \"SUBMIT\"]], \"若 X 失败，Y 不生效；无依赖的 Z 按原生调度独立核验。下一公开快照只包含实际发布的结果。\"]]\n```\n\n**三参数例子**　以下 f₃ 有三个外部槽。\n\n```token-sequence\n[[\"显式尾槽\", [[\"recipe\", \"f₃\"], [\"ref\", \"REF(a)\"], [\"ref\", \"REF(b)\"], [\"hole\", \"HOLE\"], [\"control\", \"APPLY\"]], \"建立 P = f₃(a,b,?)。\"], [\"显式中间槽\", [[\"recipe\", \"f₃\"], [\"ref\", \"REF(a)\"], [\"hole\", \"HOLE\"], [\"ref\", \"REF(c)\"], [\"control\", \"APPLY\"]], \"建立 Q = f₃(a,?,c)。\"], [\"提前结束：拒绝\", [[\"recipe\", \"f₃\"], [\"ref\", \"REF(a)\"], [\"ref\", \"REF(b)\"], [\"control\", \"APPLY\"]], \"第 3 槽缺少操作数，不能建立模板或签发调用。\"], [\"复用 P\", [[\"recipe\", \"P\"], [\"ref\", \"REF(c₁)\"], [\"control\", \"APPLY\"]], \"P 只有一个待绑定槽，得到完整请求 f₃(a,b,c₁)。\"]]\n```",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "explicit-operands",
+              "description": "普通 Page 与 Thinking 使用同一条固定元数语法。若当前 Recipe 或模板有 k 个待绑定槽，按规范槽序恰好读取 k 个操作数，每个为一个 REF 或一个显式 HOLE，再读取 APPLY。零父调用 k=0。缺槽时遇到 APPLY、SUBMIT 或作用域结束，拒绝该不完整序列；末尾 COARSE 不是合法的省略记号。"
+            },
+            {
+              "id": "holes",
+              "description": "HOLE 可位于任意原槽。调用模板时只按规范顺序遍历剩余槽；仍有空槽且新增绑定则产生不可变新模板，全留空返回原模板。零父 Recipe 直接形成完整调用。"
+            },
+            {
+              "id": "refs",
+              "description": "一次动态选择保留引用类别和身份。公开 PORT_REF 精确到 (owner,op,version)；CELL_REF 经 Recipe 固定相对路径降为精确端口。模板输入端口保留原槽号，符号输出保留作用域、调用实例和声明输出位置。同一实例的多个消费者共享见证。"
+            },
+            {
+              "id": "visibility",
+              "description": "页内草稿条目随可见前缀加入本地寻址空间；页初公开 Memory 和已注册 Recipe 的快照固定。真实 REF 在签发及执行时沿用版本、Union、Repair 和可见性检查。退役或缺失的依赖按原生规则处理，禁止替换生产者。"
+            }
+          ],
+          "examples": []
+        },
+        {
+          "id": "thinking",
+          "title": "Thinking 作用域与签发",
+          "description": "每个 Page 从 PAGE 模式开始。以下两页使用完全相同的三个调用；X、Y、Z 是图注里的实例名。\n\n**有思考边界：只签发 Z。**\n\n```token-sequence\n[[\"进入思考\", [[\"control\", \"THINKING\"]], \"PAGE → THINKING。\"], [\"调用 X\", [[\"recipe\", \"f\"], [\"ref\", \"REF(a)\"], [\"ref\", \"REF(b)\"], [\"control\", \"APPLY\"]], \"保存思考实例 X。\"], [\"调用 Y\", [[\"recipe\", \"g\"], [\"ref\", \"REF(X.out0)\"], [\"ref\", \"REF(c)\"], [\"control\", \"APPLY\"]], \"思考实例 Y 引用 X 的声明输出。\"], [\"退出思考\", [[\"control\", \"END_THINKING\"]], \"回到 PAGE，签发草稿中仍无 X、Y。\"], [\"普通调用 Z\", [[\"recipe\", \"h\"], [\"ref\", \"REF(a)\"], [\"ref\", \"REF(d)\"], [\"control\", \"APPLY\"]], \"Z 进入待签发草稿。\"], [\"提交\", [[\"control\", \"SUBMIT\"]], \"交给 Runtime 的请求只有 Z。\"]]\n```\n\n**去掉两个边界：签发 X、Y、Z。**\n\n```token-sequence\n[[\"调用 X\", [[\"recipe\", \"f\"], [\"ref\", \"REF(a)\"], [\"ref\", \"REF(b)\"], [\"control\", \"APPLY\"]], \"X 进入待签发草稿。\"], [\"调用 Y\", [[\"recipe\", \"g\"], [\"ref\", \"REF(X.out0)\"], [\"ref\", \"REF(c)\"], [\"control\", \"APPLY\"]], \"Y 进入草稿，依赖 X 的真实见证。\"], [\"普通调用 Z\", [[\"recipe\", \"h\"], [\"ref\", \"REF(a)\"], [\"ref\", \"REF(d)\"], [\"control\", \"APPLY\"]], \"Z 进入待签发草稿。\"], [\"提交\", [[\"control\", \"SUBMIT\"]], \"若 X 失败，依赖它的 Y 不能生效；独立的 Z 按原生调度核验。\"]]\n```",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "boundaries",
+              "description": "THINKING 与 END_THINKING 是显式逻辑控制 Token。仅可在调用边界切换，包括页首。禁止嵌套、在 PAGE 中退出 Thinking、在调用中途切换，或让 SUBMIT / END 隐式关闭 Thinking。HOLE 与绑定完整性均不改变模式。"
+            },
+            {
+              "id": "visibility",
+              "description": "每个实例记录作用域及实例身份。退出后思考序列仍可作为 causal 上下文读取，预测结果不会自动发布或付费。普通草稿若采用思考实例，必须显式选入具备完整绑定的调用和所需依赖；选取动作的整数编码仍待确定。"
+            },
+            {
+              "id": "replay-scope",
+              "description": "两个标记都保留在逻辑序列、自注意力 KV 前缀及 RL 概率回放中。采样、Teacher Forcing 与回放按相同前缀重建模式及合法动作域。"
+            },
+            {
+              "id": "issue",
+              "description": "只允许显式选中的完整实例签发。若只选 Y 且 X 尚未发布或签发，依赖不成立。Runtime 不补选 X。重复选取沿用现行页内去重。"
+            },
+            {
+              "id": "scope",
+              "description": "Thinking 中可用同一模板输入端口共享未知量；一个实例内的共享未知量只能取得一个一致绑定。未解析的 HOLE 或越界符号不得成为真实父引用。BAKE Thinking 的预测仍单独记账。"
+            }
+          ],
+          "examples": []
+        },
+        {
+          "id": "bake",
+          "title": "BAKE：显式编译，页边界注册",
+          "description": "先等前页的原生回执确认实例，再提交编译请求。现有实验菜单用 BAKE/{arity}/v1；本草案让 APPLY 结束变长列表。\n\n```token-sequence\n[[\"选择已验证的生产者与消费者\", [[\"recipe\", \"BAKE\"], [\"ref\", \"CELL_REF(C_X)\"], [\"ref\", \"CELL_REF(C_Y)\"], [\"control\", \"APPLY\"]], \"C_X、C_Y 是已执行的实例。编译器只取显式边界，记录编译和核验回执。\"], [\"发布边界\", [[\"control\", \"SUBMIT\"]], \"成功核验的新 Higher 在下一页目录可见。\"], [\"下一页正常调用\", [[\"recipe\", \"RECIPE(H)\"], [\"ref\", \"REF(a)\"], [\"ref\", \"REF(b₁)\"], [\"ref\", \"REF(c)\"], [\"control\", \"APPLY\"]], \"示例假设 H 声明三个外部槽；实际以编译接口为准。\"]]\n```",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "compile",
+              "description": "已有 Higher 的已验证实例也可作为 BAKE 输入。局部 Saturation 只在明确的编译阶段发生；预算耗尽的部分闭包须标注。编译失败不注册，注册不产生计算收益。"
+            },
+            {
+              "id": "replay",
+              "description": "旧页的目录、公开 REF 映射、草稿前缀、回滚位置和语法约束用于概率回放。下一页登记新目录版本。SUBMIT 请求页反馈，END 结束整图生成。"
+            }
+          ],
+          "examples": []
+        },
+        {
+          "id": "thinking-bake-record",
+          "title": "Thinking → BAKE：决策数据与证据",
+          "description": "一个样本对应一次决策，从公开前缀开始，直到选择 BAKE 边界、放弃或提交。下例采用本草案的变长 BAKE；旧入口保留实际生成的 BAKE/2/v1 和原 ABI 版本。\n\n```token-sequence\n[[\"进入思考\", [[\"control\", \"THINKING\"]], \"本页可读取 C4、C7、C8 等全部公开实例。\"], [\"预测调用 X\", [[\"recipe\", \"f\"], [\"ref\", \"REF(a)\"], [\"ref\", \"REF(b)\"], [\"control\", \"APPLY\"]], \"X 为本作用域的调用句柄。\"], [\"预测调用 Y\", [[\"recipe\", \"g\"], [\"ref\", \"REF(X.out0)\"], [\"ref\", \"REF(c)\"], [\"control\", \"APPLY\"]], \"显式预测 Y 消费 X 的输出。\"], [\"返回普通页\", [[\"control\", \"END_THINKING\"]], \"X 和 Y 仍为预测。\"], [\"选择实际编译边界\", [[\"recipe\", \"BAKE\"], [\"ref\", \"CELL_REF(C4)\"], [\"ref\", \"CELL_REF(C8)\"], [\"control\", \"APPLY\"]], \"编译输入来自这里明确选中的已验证实例。\"], [\"提交\", [[\"control\", \"SUBMIT\"]], \"在发布边界核验注册结果。\"]]\n```",
+          "inputs": [
+            {
+              "name": "context",
+              "type": "snapshot references",
+              "description": "程序与规则指纹、图、Run、Page、公开快照和已有草稿前缀、当页词表及 Token ABI 版本。",
+              "required": true
+            },
+            {
+              "name": "trace",
+              "type": "ordered token events",
+              "description": "保存逐步实际 Token 和来源 model_sampled / teacher / deterministic；训练或回放 RL 时保留采样策略版本与可复现的采样约束。",
+              "required": true
+            }
+          ],
+          "outputs": [
+            {
+              "name": "proposal",
+              "type": "derived selection | null",
+              "description": "按原词表解码 BAKE 选材及其零基半开 Token 区间。未提出 BAKE 时为 null。",
+              "required": true
+            },
+            {
+              "name": "verification",
+              "type": "evidence record",
+              "description": "核验状态、输入边界、编译器版本、证书、拒绝原因、完整或部分闭包、注册回执和生效 Page。",
+              "required": true
+            },
+            {
+              "name": "outcome",
+              "type": "observation record",
+              "description": "记录观察预算、后续自主调用的原生回执、新增操作、逻辑 Token、付费 Cell、编译与运行墙钟；标明是否已观察。",
+              "required": true
+            }
+          ],
+          "semantics": [
+            {
+              "id": "visibility",
+              "description": "预测第 t 个 Token 时只读公开 context 和 trace[:t]。自主选材看到完整公开历史；禁止将 Teacher 最终边界提前筛入上下文。证书和未来复用回执仅作事后证据。"
+            },
+            {
+              "id": "source",
+              "description": "trace 是行为的唯一来源，proposal 必须能由该轨迹重建。存储真实本地 Token 值和原始映射；调用句柄按创建前缀解析。下方示意的工件名与数字仅用于解释格式。"
+            },
+            {
+              "id": "provenance",
+              "description": "DL 由证书构造的示范标记 teacher_from_certificate。RL 保存实际采样，包括直接 BAKE、放弃、错误和编译失败；仅对真实采样决策使用策略概率。"
+            },
+            {
+              "id": "evidence",
+              "description": "逐条主张标记 supported / contradicted / unverified。仅对轨迹明确表达且证书可对齐的主张评分。若 X 与 C4 的对应未显式表达，不得事后猜测；编译边界未覆盖的 C7 主张通常为 unverified。编译成功不证明整段 Thinking 正确。"
+            },
+            {
+              "id": "modes",
+              "description": "固定边界实验记录 supplied_boundary 并仅衡量结构预测；自由选材时该项为空，衡量选材及后续复用。各自保留直接 BAKE 的等总神经 Token 预算对照。"
+            },
+            {
+              "id": "utility",
+              "description": "区分尚未观察和在给定预算内观察到零次复用。只有真实发布后才更新目录；回放旧决策使用原快照。"
+            }
+          ],
+          "examples": [
+            {
+              "id": "autonomous-example",
+              "description": "自主选材的假设样本。token_map 是该示例快照及草稿扩展的解码摘录。真实记录从工件恢复完整词表。",
+              "value": {
+                "mode": "autonomous_boundary",
+                "supplied_boundary": null,
+                "origin": "rollout",
+                "context": {
+                  "program": "program@demo",
+                  "rules": "rules@demo",
+                  "graph": "graph-7",
+                  "run": 3,
+                  "page": 4,
+                  "public_snapshot": "memory@4",
+                  "draft_prefix": "draft@4-start",
+                  "vocabulary": "vocab@4",
+                  "token_abi": "proposal-4"
+                },
+                "token_map": {
+                  "1": "THINKING",
+                  "2": "f",
+                  "3": "REF(a)",
+                  "4": "REF(b)",
+                  "5": "APPLY",
+                  "6": "g",
+                  "7": "REF(X.out0)",
+                  "8": "REF(c)",
+                  "9": "END_THINKING",
+                  "10": "BAKE",
+                  "11": "CELL_REF(C4)",
+                  "12": "CELL_REF(C8)",
+                  "13": "SUBMIT"
+                },
+                "trace": [
+                  {
+                    "token": 1,
+                    "source": "model_sampled"
+                  },
+                  {
+                    "token": 2,
+                    "source": "model_sampled"
+                  },
+                  {
+                    "token": 3,
+                    "source": "model_sampled"
+                  },
+                  {
+                    "token": 4,
+                    "source": "model_sampled"
+                  },
+                  {
+                    "token": 5,
+                    "source": "deterministic"
+                  },
+                  {
+                    "token": 6,
+                    "source": "model_sampled"
+                  },
+                  {
+                    "token": 7,
+                    "source": "model_sampled"
+                  },
+                  {
+                    "token": 8,
+                    "source": "model_sampled"
+                  },
+                  {
+                    "token": 5,
+                    "source": "deterministic"
+                  },
+                  {
+                    "token": 9,
+                    "source": "model_sampled"
+                  },
+                  {
+                    "token": 10,
+                    "source": "model_sampled"
+                  },
+                  {
+                    "token": 11,
+                    "source": "model_sampled"
+                  },
+                  {
+                    "token": 12,
+                    "source": "model_sampled"
+                  },
+                  {
+                    "token": 5,
+                    "source": "model_sampled"
+                  },
+                  {
+                    "token": 13,
+                    "source": "model_sampled"
+                  }
+                ],
+                "policy": "checkpoint@demo",
+                "sampling": "sampling-config@demo",
+                "proposal": {
+                  "span": [
+                    10,
+                    14
+                  ],
+                  "owners": [
+                    "C4",
+                    "C8"
+                  ]
+                },
+                "verification": {
+                  "status": "verified",
+                  "compiler": "compiler@demo",
+                  "boundary": [
+                    "C4",
+                    "C8"
+                  ],
+                  "closure": "partial",
+                  "certificate": "certificate@demo",
+                  "registration": "registration@demo",
+                  "effective_page": 5,
+                  "claims": [
+                    {
+                      "claim": "Y consumes X.out0, mapped to the selected instances",
+                      "status": "unverified",
+                      "reason": "缺少 X、Y 到 C4、C8 的显式对应"
+                    }
+                  ]
+                },
+                "outcome": {
+                  "status": "not_observed",
+                  "observation_budget": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "cost",
+          "title": "确定性 Token 和验收",
+          "description": "本草案不引入选序 Token 或结构化 Key 所依赖的线格式。四项 feature 可同时启用，调用方可直接使用普通完整绑定。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "cost",
+              "description": "固定元数调用若 APPLY 是唯一合法动作，其条件概率为 1，允许确定性追加。逻辑前缀、位置与 KV 仍消费 APPLY；是否节省 decoder forward 需实测。变长 BAKE 的 APPLY 与继续选实例竞争，必须保留其概率。"
+            },
+            {
+              "id": "acceptance",
+              "description": "验收需对齐 Teacher Forcing、缓存采样与 RL 回放的完整概率，核对规范具名请求、付费数、逐请求 credit 和终图。分别报告逻辑 Token、神经决策、实际 forward 次数及墙钟。覆盖跨作用域拒绝、重复回滚、过期版本、生产者失败但独立分支成功、注册后旧页回放。"
+            },
+            {
+              "id": "reuse-cost",
+              "description": "四次完整三参数调用共 4 × 5 = 20 个逻辑 Token。创建 P 用 5 个，四次补尾槽各用 3 个，共 17 个，净省 3 个（15%）。此例只计调用序列，页边界另计。"
+            }
+          ],
+          "examples": []
+        }
+      ]
+    },
+    {
       "version": "proposal-3",
       "status": "draft",
       "summary": "显式 THINKING / END_THINKING 划定思考作用域。普通 Page 和 Thinking 共享 REF、HOLE、APPLY，完整调用按所属作用域决定是否进入待签发草稿。",
