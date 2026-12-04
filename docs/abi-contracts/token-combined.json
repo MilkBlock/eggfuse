@@ -1,0 +1,90 @@
+{
+  "id": "token-combined",
+  "title": "Token · 统一调用与抽象（合成草案）",
+  "versions": [
+    {
+      "version": "proposal-1",
+      "status": "draft",
+      "summary": "Partial Binding、Speculative、Thinking 与 BAKE 的合成调用语言。联合语义为设计草案；现行实现范围见各 feature 契约。",
+      "source": "token-page · token-native · token-relative · token-partial · token-speculative · token-bake · token-higher",
+      "interfaces": [
+        {
+          "id": "apply",
+          "title": "一次描述调用，共享 APPLY 与 REF",
+          "description": "P、X、Y、Z 是按当前作用域内创建顺序标注的阅读句柄。图开始只公开 a、b₁、b₂、c。每个大框是一段调用或页边界，小框是逻辑 Token。\n\n```token-sequence\n[[\"建立模板 P\", [[\"recipe\", \"f\"], [\"ref\", \"REF(a)\"], [\"hole\", \"HOLE\"], [\"control\", \"APPLY\"]], \"保留原槽 1。此时没有新增事实。\"], [\"第一次实例化 X\", [[\"recipe\", \"P\"], [\"ref\", \"REF(b₁)\"], [\"control\", \"APPLY\"]], \"形成 f(a,b₁) 草稿，声明 X.out0。\"], [\"消费者 Y\", [[\"recipe\", \"g\"], [\"ref\", \"REF(X.out0)\"], [\"ref\", \"REF(c)\"], [\"control\", \"APPLY\"]], \"绑定同一页内 X 的声明输出，此时其实际值尚不可见。\"], [\"第二次实例化 Z\", [[\"recipe\", \"P\"], [\"ref\", \"REF(b₂)\"], [\"control\", \"APPLY\"]], \"Z 有独立见证，Y 的父仍为 X。\"], [\"提交本页\", [[\"control\", \"SUBMIT\"]], \"若 X 失败，Y 不生效；无依赖的 Z 按原生调度独立核验。下一公开快照只包含实际发布的结果。\"]]\n```",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "holes",
+              "description": "HOLE 可位于任意原槽。调用模板时只按规范顺序遍历剩余槽；仍有空槽且新增绑定则产生不可变新模板，全留空返回原模板。零父 Recipe 直接形成完整调用。"
+            },
+            {
+              "id": "refs",
+              "description": "一次动态选择保留引用类别和身份。公开 PORT_REF 精确到 (owner,op,version)；CELL_REF 经 Recipe 固定相对路径降为精确端口。模板输入端口保留原槽号，符号输出保留作用域、调用实例和声明输出位置。同一实例的多个消费者共享见证。"
+            },
+            {
+              "id": "visibility",
+              "description": "页内草稿条目随可见前缀加入本地寻址空间；页初公开 Memory 和已注册 Recipe 的快照固定。真实 REF 在签发及执行时沿用版本、Union、Repair 和可见性检查。退役或缺失的依赖按原生规则处理，禁止替换生产者。"
+            }
+          ],
+          "examples": []
+        },
+        {
+          "id": "thinking",
+          "title": "Thinking：直接签发已写好的调用",
+          "description": "普通推测页采用上例。只有需要比较或放弃假设时进入独立 Thinking 作用域。以下用命名的草案形式表示显式选取；其整数词位和序列化仍待确定。\n\n```token-sequence\n[[\"思考作用域内预测 X\", [[\"recipe\", \"f\"], [\"ref\", \"REF(a)\"], [\"ref\", \"REF(b₁)\"], [\"control\", \"APPLY\"]], \"只保存具名绑定。\"], [\"预测 Y\", [[\"recipe\", \"g\"], [\"ref\", \"REF(X.out0)\"], [\"ref\", \"REF(c)\"], [\"control\", \"APPLY\"]], \"允许另建分支。\"], [\"回到签发草稿，显式选取\", [[\"ref\", \"调用实例 X\"], [\"ref\", \"调用实例 Y\"], [\"control\", \"SUBMIT\"]], \"复用两次调用的确切绑定；未选分支丢弃。\"]]\n```",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "issue",
+              "description": "只允许显式选中的完整实例签发。若只选 Y 且 X 尚未发布或签发，依赖不成立。Runtime 不补选 X。重复选取沿用现行页内去重。"
+            },
+            {
+              "id": "scope",
+              "description": "Thinking 中可用同一模板输入端口共享未知量；一个实例内的共享未知量只能取得一个一致绑定。未解析的 HOLE 或越界符号不得成为真实父引用。BAKE Thinking 的预测仍单独记账。"
+            }
+          ],
+          "examples": []
+        },
+        {
+          "id": "bake",
+          "title": "BAKE：显式编译，页边界注册",
+          "description": "先等前页的原生回执确认实例，再提交编译请求。现有实验菜单用 BAKE/{arity}/v1；本草案让 APPLY 结束变长列表。\n\n```token-sequence\n[[\"选择已验证的生产者与消费者\", [[\"recipe\", \"BAKE\"], [\"ref\", \"CELL_REF(C_X)\"], [\"ref\", \"CELL_REF(C_Y)\"], [\"control\", \"APPLY\"]], \"C_X、C_Y 是已执行的实例。编译器只取显式边界，记录编译和核验回执。\"], [\"发布边界\", [[\"control\", \"SUBMIT\"]], \"成功核验的新 Higher 在下一页目录可见。\"], [\"下一页正常调用\", [[\"recipe\", \"RECIPE(H)\"], [\"ref\", \"REF(a)\"], [\"ref\", \"REF(b₁)\"], [\"ref\", \"REF(c)\"], [\"control\", \"APPLY\"]], \"示例假设 H 声明三个外部槽；实际以编译接口为准。\"]]\n```",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "compile",
+              "description": "已有 Higher 的已验证实例也可作为 BAKE 输入。局部 Saturation 只在明确的编译阶段发生；预算耗尽的部分闭包须标注。编译失败不注册，注册不产生计算收益。"
+            },
+            {
+              "id": "replay",
+              "description": "旧页的目录、公开 REF 映射、草稿前缀、回滚位置和语法约束用于概率回放。下一页登记新目录版本。SUBMIT 请求页反馈，END 结束整图生成。"
+            }
+          ],
+          "examples": []
+        },
+        {
+          "id": "cost",
+          "title": "确定性 Token 和验收",
+          "description": "本草案不引入选序 Token 或结构化 Key 所依赖的线格式。四项 feature 可同时启用，调用方可直接使用普通完整绑定。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [
+            {
+              "id": "cost",
+              "description": "固定元数调用若 APPLY 是唯一合法动作，其条件概率为 1，允许确定性追加。逻辑前缀、位置与 KV 仍消费 APPLY；是否节省 decoder forward 需实测。变长 BAKE 的 APPLY 与继续选实例竞争，必须保留其概率。"
+            },
+            {
+              "id": "acceptance",
+              "description": "验收需对齐 Teacher Forcing、缓存采样与 RL 回放的完整概率，核对规范具名请求、付费数、逐请求 credit 和终图。分别报告逻辑 Token、神经决策、实际 forward 次数及墙钟。覆盖跨作用域拒绝、重复回滚、过期版本、生产者失败但独立分支成功、注册后旧页回放。"
+            }
+          ],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}
