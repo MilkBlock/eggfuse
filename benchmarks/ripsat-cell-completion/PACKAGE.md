@@ -113,3 +113,20 @@ visualize(record["world"], record["completion"], Path("saved-comparison.html"))
 对原生执行，`--policy autonomous` 允许模型 END；`fixed` 保留固定生成对照。历史无 END 权重可选 `historical-wor` 或 `historical-first`，因子化随机对照可用 `factorized-random`。预算为实际签发上限。参考终图和 Teacher 绑定始终只用于采集监督、离线比较与验收。
 
 包迁移验收使用既有 1,134,537 参数权重、生成种子 193、实付上限 64。在原 160 个留出初图上，具名请求、每窗提案、回执、原生贡献、停止原因和终图逐项复现；144 张整图饱和。研究数据与实验结论见同目录 reasoning-scaling.md。
+
+### Reading feature full lessons
+
+`eggfuse.ripsat.feature_lessons.load_feature_lessons(path)` reads a versioned
+JSON or gzip JSON document. Each lesson has one DL stage followed by its RL
+playgrounds. Each stage records ABI availability, receipt-backed execution
+opportunities and autonomous attempts and successes. An unmeasured autonomous
+result has null counts. The loader checks record consistency and preserves the
+offline evidence for the feature-specific replay tool.
+
+```python
+from eggfuse.ripsat.feature_lessons import load_feature_lessons
+
+for lesson in load_feature_lessons("feature-lessons.json.gz")["lessons"]:
+    for stage in [lesson["dl"], *lesson["playgrounds"]]:
+        print(lesson["feature"], stage["level"], stage["opportunities"], stage["autonomous"]["status"])
+```
