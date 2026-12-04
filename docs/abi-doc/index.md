@@ -6,3 +6,4 @@ Run `aidedoc` from the repository root. The versioned contracts are kept in [doc
 - [Shared execution boundary](../abi-contracts/execution-boundary.json)
 - [Native named execution](../abi-contracts/named-execution.json)
 - [统一调用与抽象：Partial、Speculative、Thinking、BAKE（草案）](../abi-contracts/token-combined.json)
+- [Playground 目录与参数复用机会](../abi-contracts/playground-catalog.json)
