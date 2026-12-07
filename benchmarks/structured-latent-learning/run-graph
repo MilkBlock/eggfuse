@@ -1,0 +1,5 @@
+#!/bin/zsh
+set -eu
+export CEM_RESULTS='/Volumes/Extreme SSD/eggfuse-experiments/differentiable-fuzzy-v1'
+export NO_PROXY=127.0.0.1,localhost
+exec /Volumes/EggFuseWorkspace/worktrees/infra-scaling-v4/cem_v11/run -c 'import sys,runpy;from pathlib import Path;p=Path(sys.argv.pop(1));sys.path.insert(0,"/Volumes/Extreme SSD/eggfuse-experiments/side-composition-learning-559e6ba");from data import codec;sys.path.pop(0);sys.path[:0]=[str(p.parent),"/Volumes/EggFuseWorkspace/experiments/massive-rloo-v1/src/autonomous_bake","/Volumes/EggFuseWorkspace/experiments/latent-throughput-v4/support"];runpy.run_path(str(p),run_name="__main__")' "$@"
