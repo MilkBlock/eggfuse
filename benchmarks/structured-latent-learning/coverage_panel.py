@@ -6,7 +6,7 @@ from pathlib import Path
 from reference_graph import reference,supported
 
 
-def evaluate(f,ckpt,split):
+def evaluate(f,ckpt,split,destination=None):
     import latent_foundation_eval as e
     import torch
     model=f.init('E')
@@ -31,6 +31,6 @@ def evaluate(f,ckpt,split):
             rows.append(dict(program=str(p),seed=x['seed'],positive=bool(x['tape']),goals=len(goals),covered=len(got),
                              complete=h==expected and r['choices'][-1][0]=='end',cross_run=consumers,
                              inference_wall=elapsed,**r['reward']))
-    out=ckpt.parent/f'coverage-{split}-{ck["cells"]}.json'
+    out=destination if destination is not None else ckpt.parent/f'coverage-{split}-{ck["cells"]}.json'
     out.write_text(json.dumps(rows))
     return rows

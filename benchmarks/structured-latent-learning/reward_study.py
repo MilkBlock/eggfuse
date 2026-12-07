@@ -20,16 +20,17 @@ def score(row):
     return admitted
 
 
-def train(out, mode):
+def train(out, mode, checkpoint=None, updates=32):
     from reference_graph import reference,supported
     from functools import lru_cache
     m.storage_check()
     torch=m.torch
     torch.set_num_threads(1)
     out=out/mode
-    out.mkdir(exist_ok=False)
+    out.mkdir(parents=True,exist_ok=False)
     net=m.ld.DeltaModel(m.donor()[0]).eval()
-    ck=torch.load(m.CK,weights_only=False)
+    origin=checkpoint or m.CK
+    ck=torch.load(origin,weights_only=False)
     net.load_state_dict(ck['model'])
     opt=torch.optim.Adam(net.parameters())
     opt.load_state_dict(ck['adam'])
@@ -55,6 +56,12 @@ def train(out, mode):
         if hits and not score(r):raise ValueError('coverage without attributed contribution')
         return hits,len(wanted)
     paid=0;start=time.monotonic()
+    (out/'protocol.json').write_text(json.dumps(dict(mode=mode,donor=str(origin),planned_updates=updates,
+          group=8,batch=32,seed=813700,lr=3e-6,public_paid_cap=16,public_page_cap=4)))
+    if updates>32:
+        mirror=out/'E';mirror.mkdir()
+        (mirror/'run-id').write_text(run)
+        (out/'representation.json').write_text(json.dumps(dict(width=128,representation='hash')))
     def log(metrics):
         m.api('runs/log-batch',dict(run_id=run,metrics=[dict(key=k,value=v,step=paid,timestamp=int(time.time()*1000)) for k,v in metrics.items()]))
     def evaluate(step):
@@ -69,7 +76,7 @@ def train(out, mode):
         log(metrics)
     evaluate(0)
     with (out/'curve.jsonl').open('w') as f:
-        for i in range(32):
+        for i in range(updates):
             tasks=[(training[(4*i+j//8)%len(training)],813700+32*i+j) for j in range(32)]
             rows=m.collect(net,tasks,str(i))
             ticks=torch.tensor([r['reward']['ticks'] for r in rows]).reshape(-1,8)
@@ -90,18 +97,33 @@ def train(out, mode):
                 loss.backward();loss_value+=loss.item()
             gn=torch.nn.utils.clip_grad_norm_(net.parameters(),1.,error_if_nonfinite=True);opt.step()
             productive=(credit.amax(1)!=credit.amin(1));raw_changes=(eff.amax(1)!=eff.amin(1));changes=(ticks.amax(1)!=ticks.amin(1))
-            paid+=sum(r['reward']['paid'] for r in rows)
+            before=paid;paid+=sum(r['reward']['paid'] for r in rows)
             metrics=dict(step=i+1,traces=(i+1)*32,paid=paid,objective=loss_value,grad=float(gn),ticks=int(ticks.sum()),
                          effective=int(eff.sum()),productive_credit=int(productive.sum()),known_coverage=int(credit.sum()),cost_only=int((~productive&~raw_changes&changes).sum()),
                          other_ops_only=int((~productive&raw_changes).sum()),
                          zero_credit=int((~productive&~raw_changes&~changes).sum()),elapsed=time.monotonic()-start)
             f.write(json.dumps(metrics)+'\n');f.flush();log(metrics)
-            if i in (7,15,31):
+            mark=i+1 in {8,16,32,128,256,512,1024,updates}
+            crossing=before//10000<paid//10000
+            if mark or crossing or (updates>32 and (i+1)%64==0):
                 tmp=out/'next.pt'
                 torch.save(dict(model=net.state_dict(),adam=opt.state_dict(),rng=torch.get_rng_state(),
-                                next_step=i+1,donor=str(m.CK),mode=mode,paid=paid),tmp)
-                tmp.replace(out/f'step-{i+1}.pt');evaluate(i+1)
+                                next_step=i+1,donor=str(origin),mode=mode,paid=paid,cells=paid),tmp)
+                file=out/f'step-{i+1}.pt'
+                tmp.replace(file)
+                if crossing and updates>32:
+                    import os
+                    os.link(file,mirror/f'mark-{paid}.pt')
+                if mark:evaluate(i+1)
     m.api('runs/update',dict(run_id=run,status='FINISHED',end_time=int(time.time()*1000)))
 
 
-if __name__=='__main__':train(Path(sys.argv[1]),sys.argv[2])
+if __name__=='__main__':
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument('out',type=Path)
+    parser.add_argument('mode',choices=('net','coverage','graph-net','graph-coverage'))
+    parser.add_argument('--checkpoint',type=Path)
+    parser.add_argument('--updates',type=int,default=32)
+    args=parser.parse_args()
+    train(args.out,args.mode,args.checkpoint,args.updates)

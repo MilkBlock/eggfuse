@@ -44,3 +44,15 @@ for mode in net coverage graph-net graph-coverage; do ./run-graph "$PWD/reward_s
 ```
 
 `figures.py STUDY` (matplotlib) and `results.py STUDY` regenerate figures, the run index and measured aggregate tables. `finalize.py` refreshes them and executes matched inference wall budgets only after all four final panels have completed. GFLOPs are calibrated from four measured training batches using `foundation.py ROOT cost 0`. Reported supervised CE, estimated neural compute, optimizer steps and actual measured wall time are separate axes. The shared physical CPU is not reserved exclusively for these experiments.
+
+## Long reward comparison
+
+After completing Hash128 at 500,002 actual Cells, both primary reward arms also start from this same newer checkpoint, optimizer and RNG. Each gets a prespecified 1,024 updates and 32,768 autonomous training trajectories. Run the following separately from the 32-update donor study.
+
+```sh
+for mode in graph-net graph-coverage; do
+    ./run-graph "$PWD/reward_study.py" "$study/post-foundation" "$mode" --updates 1024 --checkpoint "$study/E/mark-500002.pt"
+done
+```
+
+Run `rl_monitor.py "$study/post-foundation" "$PWD/run-foundation"` concurrently to evaluate actual 10K paid crossings. The 64 rollout RL panel is held out from the RL sampler; `data_scope.py` checks overlap with the prior CE sources. `heldout.py` separately evaluates sealed program families. Return, known-goal coverage, other credited operations and cost-only variation have separate ledger columns. A second graph-search run with `--checkpoint "$study/E/mark-500002.pt"` measures how Foundation learning changes the productivity of the same prefix search.
