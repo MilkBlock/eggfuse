@@ -1,0 +1,149 @@
+{
+  "columns": [
+    "cache",
+    "key",
+    "value",
+    "share",
+    "invalidation",
+    "physical_layout_autograd",
+    "source"
+  ],
+  "rows": [
+    [
+      "native_program",
+      "exact program bytes + library instance",
+      "VerifiedSource Arc, max 128",
+      "one process across worlds",
+      "LRU / library change; private graph per world",
+      "reads file bytes per open; no grads",
+      "V cohort_native/receiver.py shared_program/open_world"
+    ],
+    [
+      "syntax",
+      "lib, objects, arm",
+      "specs, padded IR, remaining roles",
+      "Snapshot dynamic callable syntax",
+      "new binding shape",
+      "Python lru_cache, no learned weights",
+      "P binding_view.py syntax"
+    ],
+    [
+      "snapshot",
+      "current public frames, catalogue, model generation",
+      "global port hidden, public bank, all candidate keys, selected IR",
+      "actor/page; compiled trainer can reuse static program",
+      "publication changes GNN/global rows; directory change rebuilds view",
+      "tensor gather/cat; training graph per forward",
+      "W ripsat_small_v4/model.py snapshot/project_cross"
+    ],
+    [
+      "features",
+      "canonical text / four-byte chunk",
+      "normalized CPU [128] / signed bucket",
+      "cross-world, cross-update",
+      "bounded LRUs 8192 and 65536; default dtype assumed stable",
+      "no graph, chunk loop; hashed features lossy",
+      "V latent_delta.py features/feature_bucket"
+    ],
+    [
+      "recipe_record",
+      "pinned native entry identity and immutable entry",
+      "canonical complete text",
+      "across worlds and updates",
+      "LRU 1024; changed object identity misses",
+      "not a tensor, different from recipe encoding",
+      "V latent_delta.py immutable_recipe_record"
+    ],
+    [
+      "event_link_tag",
+      "kind/index/identity/old-present/new-present",
+      "canonical metadata text",
+      "across worlds/updates",
+      "LRU 4096",
+      "no cached learned event",
+      "V latent_delta_run.py public_link_tag"
+    ],
+    [
+      "neural_records",
+      "complete canonical public row text in frozen engine",
+      "(embedding[d],crossKV[2d],pointer key[d])",
+      "across worlds on same engine incl siblings",
+      "params replaced/version changed -> rejection; LRU 8192 entries",
+      "unbind views keep batch backing; dedup misses per dispatch",
+      "V latent_cache_v3.py FrozenEngine.run:records"
+    ],
+    [
+      "world_writer",
+      "local (recipe/index or port/address) slot; explicit version in payload",
+      "per-world mapping, stable slot allocation; chunks of 32 live rows",
+      "across Runs; separate writers",
+      "changed/retired rows dirty containing page only, new Bank snapshots",
+      "tombstones; tuple refs retained; Python metadata O(pages)",
+      "V latent_store_v2.py Writer.publish"
+    ],
+    [
+      "cross_pages",
+      "ordered tuple of row texts in page, engine generation",
+      "[n,2d] shared immutable tensor",
+      "across World and Run",
+      "LRU; edited page -> new key",
+      "stack on miss; cross-prefill may concatenate and pad again",
+      "V latent_cache_v3.py run:bank/prefill"
+    ],
+    [
+      "candidate_store",
+      "ordered blocks of up to 32 public row texts/control labels",
+      "[n,d] tiles; per-world domain tuple -> ordered block handles",
+      "global identical tiles; private domain maps",
+      "any edit clears per-world table_cache; global LRU 8192",
+      "no fixed shared base+overlay matrix; concat logits and per-world full softmax",
+      "V latent_delta_run.py episode.pick; latent_cache_v3.py run:scores"
+    ],
+    [
+      "event",
+      "ordered public records and optional previous/current row vectors",
+      "[B,n,d] transient",
+      "batched across worlds",
+      "computed for each dispatch",
+      "no persistent Event output memo; padded rows, K/V projected by Event attention",
+      "V latent_cache_v3.py unified_events"
+    ],
+    [
+      "self_kv",
+      "policy generation, causal path, private immutable chunk refs",
+      "K,V per chunk [t,H,d/H]",
+      "across Runs; forks can pin same chunks",
+      "E appends; weight update -> new engine; A resets per publication",
+      "views of fused QKV; dense gather concatenates history and pads",
+      "V latent_pages.py Pages; latent_cache_v3.py prefill"
+    ],
+    [
+      "prefix",
+      "parent id, cross tensor objects, x.shape, dtype, contiguous x bytes",
+      "(query[d], Pages)",
+      "same engine incl unrelated worlds with identical neural input",
+      "length <=64 admitted, 128-entry LRU",
+      "key pins cross pages, cpu byte copy, distinct tensor instances miss; within-batch merge",
+      "V latent_cache_v3.py run:prefill"
+    ],
+    [
+      "compiled_tape",
+      "source hashes, native state/actions/catalogue, mask fingerprint",
+      "records, ops, blocks, domains, labels, keep",
+      "across arms and optimizer steps",
+      "ABI/source/masks/frames must match",
+      "no learned tensors persisted; CE graphs rebuilt; conditional masks can share pages",
+      "F latent_foundation_data.py prepare; V latent_delta_compile.py compile_page"
+    ],
+    [
+      "train_replay",
+      "microbatch current weights + unique row texts",
+      "current graph rows, projected keys/KV, Event graph",
+      "within same autograd graph only",
+      "discard after backward/step",
+      "gathers and indexing, gradients sum through repeats, decoder loop by trace",
+      "M massive_replay.py scores"
+    ]
+  ],
+  "unobserved": "no general asynchronous in-flight futures registry across independent engines; serial dispatcher prevents concurrent owners within it"
+}

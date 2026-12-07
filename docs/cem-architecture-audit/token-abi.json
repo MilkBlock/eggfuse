@@ -1,0 +1,1154 @@
+{
+  "columns": [
+    "producer",
+    "sampled",
+    "policy_logp",
+    "action_ce",
+    "symbol",
+    "decoder_position",
+    "self_kv",
+    "state_or_publication",
+    "validation"
+  ],
+  "tokens": [
+    [
+      "BOS",
+      "runtime",
+      0,
+      0,
+      0,
+      0,
+      "decision input",
+      "if forwarded",
+      "no",
+      "no"
+    ],
+    [
+      "recipe / higher / handle selector",
+      "policy",
+      1,
+      1,
+      1,
+      1,
+      "consumed input",
+      "if forwarded",
+      "sets callable",
+      "schedule/liveness; execution later"
+    ],
+    [
+      "REF",
+      "policy",
+      1,
+      1,
+      1,
+      1,
+      "consumed input",
+      "if forwarded",
+      "bind versioned row",
+      "on signing / native execute"
+    ],
+    [
+      "HOLE",
+      "policy in enabled Snapshot",
+      1,
+      1,
+      "if taught",
+      1,
+      "Snapshot",
+      "Snapshot",
+      "local partial binding",
+      "no invented native parent"
+    ],
+    [
+      "APPLY",
+      "grammar",
+      0,
+      0,
+      0,
+      1,
+      "yes on E retained tape",
+      "if forwarded",
+      "signed paid request or local handle on partial",
+      "native for complete request"
+    ],
+    [
+      "SUBMIT",
+      "policy",
+      1,
+      1,
+      1,
+      1,
+      "consumed input",
+      "if forwarded",
+      "finish page; callback returns queued requests",
+      "native processes page"
+    ],
+    [
+      "END",
+      "policy",
+      1,
+      1,
+      1,
+      1,
+      "retained terminal input",
+      "optional no consumer",
+      "finish episode; flush paid page",
+      "native final receipt"
+    ],
+    [
+      "BAKE / continue",
+      "General Trace research policy",
+      1,
+      1,
+      "outside Foundation",
+      "choice charged",
+      "separate draw ABI",
+      "not E token",
+      "verified scope may register Higher",
+      "compiler and native proof"
+    ],
+    [
+      "Event",
+      "runtime",
+      0,
+      0,
+      0,
+      0,
+      "B=0; C/U/E=1; D=4",
+      "yes when consumed",
+      "represents public delta or paid meter",
+      "underlying facts native"
+    ],
+    [
+      "Run / forced stop / publication",
+      "native or host",
+      0,
+      0,
+      0,
+      0,
+      "no direct position",
+      "no direct KV",
+      "publish or truncate",
+      "native"
+    ],
+    [
+      "PAD",
+      "batcher",
+      0,
+      0,
+      0,
+      0,
+      "physical padding only",
+      "not a logical key",
+      "none",
+      "none"
+    ]
+  ],
+  "ir": [
+    "RECIPE",
+    "NODE",
+    "QUERY",
+    "COPY",
+    "LET",
+    "SET",
+    "EXTERNAL",
+    "LOCAL",
+    "OUTPUT",
+    "SLOT",
+    "LITERAL"
+  ],
+  "effects": [
+    "UNION",
+    "COMPUTE",
+    "PANIC",
+    "SUBSUME"
+  ],
+  "witness": {
+    "file": "/Volumes/EggFuseWorkspace/experiments/massive-rloo-v1/b1024-v1/positive.jsonl.gz",
+    "line_1_based": 10,
+    "seed": 1000138,
+    "checkpoint": "/Volumes/EggFuseWorkspace/latent-delta-foundation-v1/E/mark-32777.pt",
+    "program": "/Volumes/EggFuseWorkspace/recursion-scaling-v1/programs/chain-1-2-0-1/compiled/program.json",
+    "positions": [
+      {
+        "position": 0,
+        "input": "event",
+        "publication": 0,
+        "slot": 0,
+        "records": [
+          [
+            "epoch",
+            1
+          ],
+          [
+            "observed_fields",
+            0,
+            [
+              {
+                "op": 0,
+                "token": -7
+              },
+              0,
+              [
+                {
+                  "Int": 477227
+                },
+                {
+                  "Eq": 4
+                }
+              ]
+            ]
+          ],
+          [
+            "observed_fields",
+            1,
+            [
+              {
+                "op": 0,
+                "token": -5
+              },
+              0,
+              [
+                {
+                  "Int": 269141
+                },
+                {
+                  "Eq": 2
+                }
+              ]
+            ]
+          ],
+          [
+            "observed_fields",
+            2,
+            [
+              {
+                "op": 0,
+                "token": -3
+              },
+              0,
+              [
+                {
+                  "Int": 9103
+                },
+                {
+                  "Eq": 1
+                }
+              ]
+            ]
+          ],
+          [
+            "observed_fields",
+            3,
+            [
+              {
+                "op": 0,
+                "token": -1
+              },
+              0,
+              [
+                {
+                  "Eq": 1
+                },
+                {
+                  "Eq": 3
+                }
+              ]
+            ]
+          ],
+          [
+            "rules",
+            0,
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            "rules",
+            1,
+            [
+              1,
+              0
+            ]
+          ],
+          [
+            "rules",
+            2,
+            [
+              2,
+              0
+            ]
+          ],
+          [
+            "rules",
+            3,
+            [
+              3,
+              0
+            ]
+          ],
+          [
+            "rules",
+            4,
+            [
+              4,
+              0
+            ]
+          ],
+          [
+            "rules",
+            5,
+            [
+              5,
+              0
+            ]
+          ],
+          [
+            "rules",
+            6,
+            [
+              6,
+              0
+            ]
+          ],
+          [
+            "rules",
+            7,
+            [
+              7,
+              0
+            ]
+          ],
+          [
+            "rules",
+            8,
+            [
+              8,
+              0
+            ]
+          ],
+          [
+            "run",
+            1
+          ],
+          [
+            "updates",
+            0,
+            [
+              {
+                "op": 0,
+                "token": -7
+              },
+              {
+                "forwarded": false,
+                "hashes": [
+                  7247024466483577501,
+                  7530568563565570143
+                ],
+                "table": 9,
+                "version": 0
+              }
+            ]
+          ],
+          [
+            "updates",
+            1,
+            [
+              {
+                "op": 0,
+                "token": -5
+              },
+              {
+                "forwarded": false,
+                "hashes": [
+                  734076696592884484,
+                  16931239362436195516
+                ],
+                "table": 9,
+                "version": 0
+              }
+            ]
+          ],
+          [
+            "updates",
+            2,
+            [
+              {
+                "op": 0,
+                "token": -3
+              },
+              {
+                "forwarded": false,
+                "hashes": [
+                  13657547144684121432,
+                  8311861578736502650
+                ],
+                "table": 9,
+                "version": 0
+              }
+            ]
+          ],
+          [
+            "updates",
+            3,
+            [
+              {
+                "op": 0,
+                "token": -1
+              },
+              {
+                "forwarded": false,
+                "hashes": [
+                  8311861578736502650,
+                  574436082528610497
+                ],
+                "table": 2,
+                "version": 0
+              }
+            ]
+          ],
+          [
+            "resources",
+            [
+              16,
+              16,
+              4,
+              4
+            ]
+          ],
+          [
+            "recipe",
+            0,
+            "[[[1,0,0,0,0],[2,0,0,0,0],[3,10,0,0,0],[11,0,0,9101,0],[10,0,1,0,0],[7,10,0,0,0],[3,3,0,1,0],[10,0,0,0,0],[10,0,1,1,0],[7,3,0,1,1],[4,0,0,0,0],[10,0,0,1,0],[10,0,1,2,0],[4,0,0,1,0],[10,0,0,0,0],[10,0,1,3,0],[5,5,0,2,0],[10,0,0,2,0],[10,0,1,3,0],[10,0,2,4,0],[9,5,0,2,0]],[10,3],[[0,0,[[-1,0],[-1,1]]]],0,null]"
+          ],
+          [
+            "recipe",
+            1,
+            "[[[1,0,0,0,0],[2,0,0,0,0],[3,10,0,0,0],[11,0,0,9102,0],[10,0,1,0,0],[7,10,0,0,0],[3,3,0,1,0],[10,0,0,0,0],[10,0,1,1,0],[7,3,0,1,1],[4,0,0,0,0],[10,0,0,1,0],[10,0,1,2,0],[4,0,0,1,0],[10,0,0,0,0],[10,0,1,3,0],[5,5,0,2,0],[10,0,0,2,0],[10,0,1,3,0],[10,0,2,4,0],[9,5,0,2,0]],[10,3],[[1,0,[[-1,0],[-1,1]]]],1,null]"
+          ],
+          [
+            "recipe",
+            2,
+            "[[[1,0,0,0,0],[2,0,0,0,0],[3,10,0,0,0],[11,0,0,9103,0],[10,0,1,0,0],[7,10,0,0,0],[3,3,0,1,0],[10,0,0,0,0],[10,0,1,1,0],[7,3,0,1,1],[4,0,0,0,0],[10,0,0,1,0],[10,0,1,2,0],[4,0,0,1,0],[10,0,0,0,0],[10,0,1,3,0],[5,5,0,2,0],[10,0,0,2,0],[10,0,1,3,0],[10,0,2,4,0],[9,5,0,2,0]],[10,3],[[2,0,[[-1,0],[-1,1]]]],2,null]"
+          ],
+          [
+            "recipe",
+            3,
+            "[[[1,0,0,0,0],[2,0,0,0,0],[3,10,0,0,0],[11,0,0,9104,0],[10,0,1,0,0],[7,10,0,0,0],[3,3,0,1,0],[10,0,0,0,0],[10,0,1,1,0],[7,3,0,1,1],[4,0,0,0,0],[10,0,0,1,0],[10,0,1,2,0],[4,0,0,1,0],[10,0,0,0,0],[10,0,1,3,0],[5,5,0,2,0],[10,0,0,2,0],[10,0,1,3,0],[10,0,2,4,0],[9,5,0,2,0]],[10,3],[[3,0,[[-1,0],[-1,1]]]],3,null]"
+          ],
+          [
+            "recipe",
+            4,
+            "[[[1,0,0,0,0],[2,0,0,0,0],[3,10,0,0,0],[11,0,0,9105,0],[10,0,1,0,0],[7,10,0,0,0],[3,3,0,1,0],[10,0,0,0,0],[10,0,1,1,0],[7,3,0,1,1],[4,0,0,0,0],[10,0,0,1,0],[10,0,1,2,0],[4,0,0,1,0],[10,0,0,0,0],[10,0,1,3,0],[5,5,0,2,0],[10,0,0,2,0],[10,0,1,3,0],[10,0,2,4,0],[9,5,0,2,0]],[10,3],[[4,0,[[-1,0],[-1,1]]]],4,null]"
+          ],
+          [
+            "recipe",
+            5,
+            "[[[1,0,0,0,0],[2,0,0,0,0],[3,10,0,0,0],[11,0,0,9106,0],[10,0,1,0,0],[7,10,0,0,0],[3,3,0,1,0],[10,0,0,0,0],[10,0,1,1,0],[7,3,0,1,1],[4,0,0,0,0],[10,0,0,1,0],[10,0,1,2,0],[4,0,0,1,0],[10,0,0,0,0],[10,0,1,3,0],[5,5,0,2,0],[10,0,0,2,0],[10,0,1,3,0],[10,0,2,4,0],[9,5,0,2,0]],[10,3],[[5,0,[[-1,0],[-1,1]]]],5,null]"
+          ],
+          [
+            "recipe",
+            6,
+            "[[[1,0,0,0,0],[2,0,0,0,0],[3,10,0,0,0],[11,0,0,9107,0],[10,0,1,0,0],[7,10,0,0,0],[3,3,0,1,0],[10,0,0,0,0],[10,0,1,1,0],[7,3,0,1,1],[4,0,0,0,0],[10,0,0,1,0],[10,0,1,2,0],[4,0,0,1,0],[10,0,0,0,0],[10,0,1,3,0],[5,5,0,2,0],[10,0,0,2,0],[10,0,1,3,0],[10,0,2,4,0],[9,5,0,2,0]],[10,3],[[6,0,[[-1,0],[-1,1]]]],6,null]"
+          ],
+          [
+            "recipe",
+            7,
+            "[[[1,0,0,0,0],[2,0,0,0,0],[3,10,0,0,0],[11,0,0,9108,0],[10,0,1,0,0],[7,10,0,0,0],[3,3,0,1,0],[10,0,0,0,0],[10,0,1,1,0],[7,3,0,1,1],[4,0,0,0,0],[10,0,0,1,0],[10,0,1,2,0],[4,0,0,1,0],[10,0,0,0,0],[10,0,1,3,0],[5,5,0,2,0],[10,0,0,2,0],[10,0,1,3,0],[10,0,2,4,0],[9,5,0,2,0]],[10,3],[[7,0,[[-1,0],[-1,1]]]],7,null]"
+          ],
+          [
+            "recipe",
+            8,
+            "[[[1,0,0,0,0],[2,0,0,0,0],[3,5,0,0,0],[10,0,0,0,0],[10,0,1,1,0],[10,0,2,2,0],[7,5,0,0,0],[4,0,0,0,0],[10,0,0,2,0],[10,0,1,3,0],[5,1,0,1,0],[10,0,0,3,0],[10,0,1,1,0],[10,0,2,4,0],[9,1,0,1,0]],[5],[[8,0,[[-1,0]]]],8,null]"
+          ]
+        ]
+      },
+      {
+        "position": 1,
+        "input": "input",
+        "choice": [
+          "recipe",
+          2
+        ],
+        "logp": -1.1514592170715332,
+        "domain_rows": 11
+      },
+      {
+        "position": 2,
+        "input": "input",
+        "choice": [
+          "port",
+          [
+            -3,
+            0,
+            0
+          ]
+        ],
+        "logp": -0.0023396043106913567,
+        "domain_rows": 4
+      },
+      {
+        "position": 3,
+        "input": "input",
+        "choice": [
+          "port",
+          [
+            -1,
+            0,
+            0
+          ]
+        ],
+        "logp": -4.005352093372494e-05,
+        "domain_rows": 4
+      },
+      {
+        "position": 4,
+        "input": "input"
+      },
+      {
+        "position": 5,
+        "input": "input"
+      },
+      {
+        "position": 6,
+        "input": "event",
+        "publication": 1,
+        "slot": 0,
+        "records": [
+          [
+            "resources",
+            [
+              16,
+              15,
+              4,
+              3
+            ]
+          ]
+        ]
+      },
+      {
+        "position": 7,
+        "input": "input",
+        "choice": [
+          "submit",
+          0
+        ],
+        "logp": -0.0016106502152979374,
+        "domain_rows": 11
+      },
+      {
+        "position": 8,
+        "input": "input"
+      },
+      {
+        "position": 9,
+        "input": "event",
+        "publication": 2,
+        "slot": 0,
+        "records": [
+          [
+            "accepted",
+            0,
+            {
+              "parents": [
+                {
+                  "address": {
+                    "op": 0,
+                    "token": -3
+                  },
+                  "version": 0
+                },
+                {
+                  "address": {
+                    "op": 0,
+                    "token": -1
+                  },
+                  "version": 0
+                }
+              ],
+              "rule": 2,
+              "run": 1,
+              "token": 1
+            }
+          ],
+          [
+            "epoch",
+            2
+          ],
+          [
+            "observed_fields",
+            0,
+            [
+              {
+                "op": 2,
+                "token": 1
+              },
+              1,
+              [
+                {
+                  "Eq": 3
+                },
+                {
+                  "Eq": 1
+                },
+                {
+                  "Eq": 21474836485
+                }
+              ]
+            ]
+          ],
+          [
+            "rules",
+            0,
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            "rules",
+            1,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            "rules",
+            2,
+            [
+              2,
+              1
+            ]
+          ],
+          [
+            "rules",
+            3,
+            [
+              3,
+              1
+            ]
+          ],
+          [
+            "rules",
+            4,
+            [
+              4,
+              1
+            ]
+          ],
+          [
+            "rules",
+            5,
+            [
+              5,
+              1
+            ]
+          ],
+          [
+            "rules",
+            6,
+            [
+              6,
+              1
+            ]
+          ],
+          [
+            "rules",
+            7,
+            [
+              7,
+              1
+            ]
+          ],
+          [
+            "rules",
+            8,
+            [
+              8,
+              1
+            ]
+          ],
+          [
+            "run",
+            2
+          ],
+          [
+            "updates",
+            0,
+            [
+              {
+                "op": 2,
+                "token": 1
+              },
+              {
+                "forwarded": false,
+                "hashes": [
+                  574436082528610497,
+                  8311861578736502650,
+                  16593566988382074420
+                ],
+                "table": 4,
+                "version": 1
+              }
+            ]
+          ],
+          [
+            "resources",
+            [
+              16,
+              15,
+              4,
+              4
+            ]
+          ]
+        ]
+      },
+      {
+        "position": 10,
+        "input": "input",
+        "choice": [
+          "recipe",
+          8
+        ],
+        "logp": -2.5629668016335927e-05,
+        "domain_rows": 11
+      },
+      {
+        "position": 11,
+        "input": "input",
+        "choice": [
+          "port",
+          [
+            1,
+            2,
+            1
+          ]
+        ],
+        "logp": -1.0728830375228426e-06,
+        "domain_rows": 5
+      },
+      {
+        "position": 12,
+        "input": "input"
+      },
+      {
+        "position": 13,
+        "input": "input"
+      },
+      {
+        "position": 14,
+        "input": "event",
+        "publication": 3,
+        "slot": 0,
+        "records": [
+          [
+            "resources",
+            [
+              16,
+              14,
+              4,
+              3
+            ]
+          ]
+        ]
+      },
+      {
+        "position": 15,
+        "input": "input",
+        "choice": [
+          "submit",
+          0
+        ],
+        "logp": -0.0006492413813248277,
+        "domain_rows": 11
+      },
+      {
+        "position": 16,
+        "input": "input"
+      },
+      {
+        "position": 17,
+        "input": "event",
+        "publication": 4,
+        "slot": 0,
+        "records": [
+          [
+            "accepted",
+            0,
+            {
+              "parents": [
+                {
+                  "address": {
+                    "op": 2,
+                    "token": 1
+                  },
+                  "version": 1
+                }
+              ],
+              "rule": 8,
+              "run": 2,
+              "token": 2
+            }
+          ],
+          [
+            "epoch",
+            3
+          ],
+          [
+            "observed_fields",
+            0,
+            [
+              {
+                "op": 1,
+                "token": 2
+              },
+              2,
+              [
+                {
+                  "Eq": 21474836485
+                },
+                {
+                  "Eq": 1
+                },
+                {
+                  "Eq": 25769803781
+                }
+              ]
+            ]
+          ],
+          [
+            "rules",
+            0,
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            "rules",
+            1,
+            [
+              1,
+              2
+            ]
+          ],
+          [
+            "rules",
+            2,
+            [
+              2,
+              2
+            ]
+          ],
+          [
+            "rules",
+            3,
+            [
+              3,
+              2
+            ]
+          ],
+          [
+            "rules",
+            4,
+            [
+              4,
+              2
+            ]
+          ],
+          [
+            "rules",
+            5,
+            [
+              5,
+              2
+            ]
+          ],
+          [
+            "rules",
+            6,
+            [
+              6,
+              2
+            ]
+          ],
+          [
+            "rules",
+            7,
+            [
+              7,
+              2
+            ]
+          ],
+          [
+            "rules",
+            8,
+            [
+              8,
+              2
+            ]
+          ],
+          [
+            "run",
+            3
+          ],
+          [
+            "updates",
+            0,
+            [
+              {
+                "op": 1,
+                "token": 2
+              },
+              {
+                "forwarded": false,
+                "hashes": [
+                  16593566988382074420,
+                  8311861578736502650,
+                  6274041588123246764
+                ],
+                "table": 0,
+                "version": 2
+              }
+            ]
+          ],
+          [
+            "resources",
+            [
+              16,
+              14,
+              4,
+              4
+            ]
+          ]
+        ]
+      },
+      {
+        "position": 18,
+        "input": "input",
+        "choice": [
+          "end",
+          0
+        ],
+        "logp": -0.0003895000845659524,
+        "domain_rows": 11
+      },
+      {
+        "position": 19,
+        "input": "input"
+      }
+    ],
+    "requests": [
+      {
+        "token": 1,
+        "run": 1,
+        "rule": 2,
+        "parents": [
+          {
+            "address": {
+              "token": -3,
+              "op": 0
+            },
+            "version": 0
+          },
+          {
+            "address": {
+              "token": -1,
+              "op": 0
+            },
+            "version": 0
+          }
+        ]
+      },
+      {
+        "token": 2,
+        "run": 2,
+        "rule": 8,
+        "parents": [
+          {
+            "address": {
+              "token": 1,
+              "op": 2
+            },
+            "version": 1
+          }
+        ]
+      }
+    ],
+    "receipt": {
+      "compile_s": 6.25e-07,
+      "counts": {
+        "accepted": 2,
+        "calls": 10,
+        "duplicates": 0,
+        "reads": 3,
+        "reads_by_kind": {
+          "generated": 1,
+          "initial": 2
+        },
+        "rejected": {}
+      },
+      "credit": {
+        "kinds": [
+          "visible_birth",
+          "function_write",
+          "effective_union",
+          "visibility_change"
+        ],
+        "ledger_sha256": "af374de6852d9e78c8b54c12c28fdbde01ff9f5dc52393e0b40de38cb48d36fd",
+        "origins": [
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "runs": 3,
+        "signed_external": [
+          2,
+          0,
+          0,
+          0
+        ],
+        "signed_internal": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "uncredited": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "final": [
+        {
+          "subsumed": false,
+          "table": "Add",
+          "values": [
+            {
+              "eq": "Cell(21474836485)",
+              "sort": "Math"
+            },
+            {
+              "eq": "Cell(1)",
+              "sort": "Math"
+            },
+            {
+              "eq": "Cell(25769803781)",
+              "sort": "Math"
+            }
+          ]
+        },
+        {
+          "subsumed": false,
+          "table": "Cos",
+          "values": [
+            {
+              "eq": "Cell(1)",
+              "sort": "Math"
+            },
+            {
+              "eq": "Cell(3)",
+              "sort": "Math"
+            }
+          ]
+        },
+        {
+          "subsumed": false,
+          "table": "Div",
+          "values": [
+            {
+              "eq": "Cell(3)",
+              "sort": "Math"
+            },
+            {
+              "eq": "Cell(1)",
+              "sort": "Math"
+            },
+            {
+              "eq": "Cell(21474836485)",
+              "sort": "Math"
+            }
+          ]
+        },
+        {
+          "subsumed": false,
+          "table": "RipenInput",
+          "values": [
+            {
+              "sort": "i64",
+              "value": 9103
+            },
+            {
+              "eq": "Cell(1)",
+              "sort": "Math"
+            }
+          ]
+        },
+        {
+          "subsumed": false,
+          "table": "RipenInput",
+          "values": [
+            {
+              "sort": "i64",
+              "value": 269141
+            },
+            {
+              "eq": "Cell(2)",
+              "sort": "Math"
+            }
+          ]
+        },
+        {
+          "subsumed": false,
+          "table": "RipenInput",
+          "values": [
+            {
+              "sort": "i64",
+              "value": 477227
+            },
+            {
+              "eq": "Cell(4)",
+              "sort": "Math"
+            }
+          ]
+        }
+      ],
+      "layout": {
+        "counts": {
+          "absent_returns": 0,
+          "accepted_steps": 0,
+          "attached_roots": 0,
+          "boundary_reads": 0,
+          "completed_layouts": {},
+          "completed_sizes": {},
+          "invalid_boundary": 0,
+          "issued_layouts": {},
+          "issued_steps": 0,
+          "missing_returns": 0,
+          "rejected_groups": 0,
+          "retired_returns": 0,
+          "signed_layouts": 0
+        },
+        "outstanding": 0
+      },
+      "runtime_s": 3.1161905,
+      "unused": 0
+    },
+    "reward": {
+      "effective": 2,
+      "native": 2,
+      "paid": 2,
+      "symbols": 10,
+      "ticks": 1980
+    }
+  }
+}

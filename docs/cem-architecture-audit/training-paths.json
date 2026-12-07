@@ -1,0 +1,72 @@
+{
+  "integration": {
+    "revision": "61af565",
+    "entry": "cem_v11/__main__.py COMMANDS -> flow.py / adapters.py: Foundation, Ordinary, Exploration (see source symbols)",
+    "selected_by": "explicit config"
+  },
+  "ce_foundation": {
+    "revision": "c379c48",
+    "entry": "latent_foundation_train.train",
+    "scope": "WF",
+    "lr": 0.0003,
+    "adam": true,
+    "clip": 1,
+    "examples_per_update": 16,
+    "actions_per_update": "sum kept stochastic labels; variable",
+    "cells_per_update": "sum complete supervised paid calls; variable",
+    "accumulation": "one backward on joint scalar; Delta loops over examples",
+    "objective": "-sum(logp[target]*keep)/sum(keep)",
+    "dataset": "14560 supported base + 4712 masks on 1064 pages",
+    "rejected": "72 structured fuzzy base; 5 additional handle cuts"
+  },
+  "ce_width": {
+    "entry": "large_device_train; large_width.compile_batch",
+    "set_loss": "logsumexp(full logits)-logsumexp(allowed targets); masked positions per sample then sample mean in large_width.measure",
+    "separate_from_foundation": true
+  },
+  "rl_v2": {
+    "revision": "cab562a",
+    "entry": "latent_delta_v2_rl.main",
+    "group": 8,
+    "batch": 8,
+    "lr": 3e-05,
+    "trajectory_loss": "-mean(A_i*sum(logp_i))",
+    "replay": "reruns native receiver for each trace then replay"
+  },
+  "rl_e": {
+    "revision": "7fabc0f",
+    "entry": "massive_train.train, massive_replay.scores",
+    "groups_of": 8,
+    "batch": [
+      8,
+      32,
+      128,
+      256,
+      1024
+    ],
+    "states": 496,
+    "heldout": 32,
+    "lr": 3e-06,
+    "clip": 1,
+    "optimizer": "warm Foundation Adam",
+    "forward": "record rows + event pooling joint per 8, decode per trace, group positions by domain within trace",
+    "grad": "sum per-trajectory terms divided by GLOBAL batch; backward each eight, one step",
+    "reference": "old lp checked abs error <3e-5, each sampled batch used once"
+  },
+  "historical_general_trace": {
+    "revision": "dcb122a",
+    "entry": "discovery/overnight_margin.py and discovery/general_objectives.py",
+    "batch": 16,
+    "group": 8,
+    "lr": 3e-05,
+    "clip_ratio": [
+      0.8,
+      1.2
+    ],
+    "fresh_rloo": "trajectory-summed action logp",
+    "reuse": "per-token exp(new_logp-old_logp), fixed sampled advantages",
+    "native": "trajectory/signature/receipt checked",
+    "critic": false
+  },
+  "access": "See architecture-variants.json for pinned sources and line ranges. Non-identical task and reward-accounting variants."
+}

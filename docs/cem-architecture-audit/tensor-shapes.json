@@ -1,0 +1,63 @@
+{
+  "Snapshot: native batch": [
+    "integer port rows [B,N,10+5], object codes [B,O], public update flags [B,N,3]",
+    "read five code vectors of 32 bits per port -> [B,N,160]; numeric [B,N,323]",
+    "scatter [B,5N,d] -> [B,O,d], gather five -> [B,N,5d]; global [B,N+1,d]",
+    "IR [R,L,5] -> [R,L,d], validity [R,L]",
+    "common cross [B,N+1+R,2d]; selected instructions drawn from [R,L,2d]",
+    "decoder q [B,H,T,d/H]; combined syntax and pointer logits [B,T,V_world]"
+  ],
+  "E: compiled and online": [
+    "record features [u,128]; encoder [u,1,128] -> z [u,128]",
+    "key [u,128], crossKV [u,256]",
+    "published event padded [B,m_max,128], query [B,1,128] -> [B,1,128]",
+    "self fused projection [B,T,384] -> Q,K,V [B,4,T,32]; cross Q [B,T,4,32]",
+    "FFN [B,T,128] -> [B,T,256] -> [B,T,128]; read query [B,T,128]",
+    "each score tile [g,128] @ [128,n<=32]; concatenate per world then exact log_softmax",
+    "each historical teacher plan has a list of ragged domains and cross-bank versions"
+  ],
+  "width_probe": [
+    "d",
+    "heads",
+    "head_dim",
+    "ffn",
+    "base_params"
+  ],
+  "width_values": {
+    "128": [
+      128,
+      4,
+      32,
+      256,
+      792064
+    ],
+    "192": [
+      192,
+      4,
+      48,
+      384,
+      1679616
+    ],
+    "256": [
+      256,
+      4,
+      64,
+      512,
+      2894848
+    ],
+    "384": [
+      384,
+      4,
+      96,
+      768,
+      6308352
+    ],
+    "512": [
+      512,
+      4,
+      128,
+      1024,
+      11032576
+    ]
+  }
+}

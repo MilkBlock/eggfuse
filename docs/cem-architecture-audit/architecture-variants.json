@@ -1,0 +1,2063 @@
+{
+  "variants": {
+    "production": "v4.1 kernel; integration P dispatches Snapshot training adapters; no deployment/current live weights inferred",
+    "A": "matched Foundation Snapshot, SC + FieldPolicy/S2 + other encoder + task_resources",
+    "B": "Delta, zero event slots",
+    "C": "Delta, one original full-context event",
+    "D": "Delta, four original full-context event queries",
+    "U": "Delta, shared old/new row content, one full-context query",
+    "E": "Delta, shared old/new row content, one single-query attention",
+    "V1": "0d99fbf",
+    "V2": "cab562a",
+    "V3": "501e1a7",
+    "resident_runtime": "c220ad2",
+    "paired_archive": "48879f3",
+    "verified_program": "e862696",
+    "native_wire": "02311c1",
+    "foundation": "c379c48",
+    "dense": "e231be8"
+  },
+  "sources": {
+    "V": {
+      "root": "/Volumes/EggFuseWorkspace/experiments/latent-throughput-v4/src",
+      "commit": "02311c1c57452a62cec081eb81098bc03a1cf48f",
+      "branch": "research/native-wire-codec-v1",
+      "files": {
+        "cem_v11/latent_delta.py": {
+          "sha256": "4fc84ae2d7ab58b250503dcb8dc391d99f289f8b804529e6d089623f8747f49e",
+          "symbols": {
+            "canonical": [
+              13,
+              14
+            ],
+            "address": [
+              17,
+              18
+            ],
+            "feature_bucket": [
+              22,
+              24
+            ],
+            "features": [
+              28,
+              43
+            ],
+            "recipe_record": [
+              46,
+              47
+            ],
+            "immutable_recipe_record": [
+              51,
+              54
+            ],
+            "catalogue_recipe_record": [
+              57,
+              64
+            ],
+            "Store": [
+              68,
+              130
+            ],
+            "Store.publish": [
+              75,
+              127
+            ],
+            "Store.ref": [
+              129,
+              130
+            ],
+            "DeltaModel": [
+              133,
+              209
+            ],
+            "DeltaModel.__init__": [
+              134,
+              143
+            ],
+            "DeltaModel.records": [
+              145,
+              147
+            ],
+            "DeltaModel.events": [
+              149,
+              161
+            ],
+            "DeltaModel.project_context": [
+              163,
+              166
+            ],
+            "DeltaModel.decode": [
+              168,
+              209
+            ],
+            "DeltaModel.decode.heads": [
+              177,
+              178
+            ]
+          }
+        },
+        "cem_v11/latent_cache_v3.py": {
+          "sha256": "6410bfc2cb4888d771d6be9872a32ea47d3e686e8190ab4c1b373ccac91e22ca",
+          "symbols": {
+            "prefill": [
+              12,
+              50
+            ],
+            "unified_events": [
+              53,
+              70
+            ],
+            "FrozenEngine": [
+              73,
+              244
+            ],
+            "FrozenEngine.__init__": [
+              75,
+              85
+            ],
+            "FrozenEngine.call": [
+              87,
+              92
+            ],
+            "FrozenEngine.trim": [
+              94,
+              95
+            ],
+            "FrozenEngine.validate_generation": [
+              97,
+              103
+            ],
+            "FrozenEngine.run": [
+              105,
+              181
+            ],
+            "FrozenEngine.serve": [
+              184,
+              202
+            ],
+            "FrozenEngine.storage_metrics": [
+              204,
+              240
+            ],
+            "FrozenEngine.storage_metrics.collect": [
+              226,
+              231
+            ],
+            "FrozenEngine.close": [
+              242,
+              244
+            ],
+            "cooperative_map": [
+              248,
+              295
+            ],
+            "cooperative_map.admit": [
+              258,
+              263
+            ]
+          }
+        },
+        "cem_v11/latent_store_v2.py": {
+          "sha256": "ca7f8e97416953780df3ad4bc47487c3e6c39576d4d671693e0db884c991a3d0",
+          "symbols": {
+            "Bank": [
+              6,
+              17
+            ],
+            "Bank.__init__": [
+              7,
+              9
+            ],
+            "Bank.attend": [
+              11,
+              17
+            ],
+            "Writer": [
+              20,
+              62
+            ],
+            "Writer.__init__": [
+              21,
+              28
+            ],
+            "Writer.publish": [
+              30,
+              62
+            ]
+          }
+        },
+        "cem_v11/latent_pages.py": {
+          "sha256": "0c31a122592f322ac3313399b60097c91415820d1d274b2ea2b939531225a9c2",
+          "symbols": {
+            "Pages": [
+              10,
+              19
+            ],
+            "Pages.append": [
+              15,
+              19
+            ],
+            "ready": [
+              22,
+              63
+            ],
+            "ready.attention": [
+              34,
+              39
+            ]
+          }
+        },
+        "autonomous_bake/latent_delta_run.py": {
+          "sha256": "cdfc3e601ea76e95dbdb1ebf7d5b899cb18ac2ee2e52ba069433ca18baa16445",
+          "symbols": {
+            "public_link_tag": [
+              43,
+              44
+            ],
+            "episode": [
+              47,
+              244
+            ],
+            "episode.flush": [
+              74,
+              80
+            ],
+            "episode.advance": [
+              81,
+              95
+            ],
+            "episode.emit_public": [
+              96,
+              119
+            ],
+            "episode.callback": [
+              121,
+              239
+            ],
+            "episode.callback.vector": [
+              166,
+              170
+            ],
+            "episode.callback.pick": [
+              171,
+              209
+            ],
+            "episode.callback.pick.candidate": [
+              180,
+              185
+            ],
+            "replay": [
+              247,
+              252
+            ],
+            "exact": [
+              255,
+              259
+            ],
+            "setup_tracking": [
+              262,
+              268
+            ],
+            "main": [
+              271,
+              388
+            ],
+            "main.log": [
+              299,
+              300
+            ],
+            "main.save": [
+              301,
+              302
+            ],
+            "main.observe": [
+              317,
+              317
+            ]
+          }
+        },
+        "autonomous_bake/latent_delta_compile.py": {
+          "sha256": "2b405111b908cb497ba4268b4c9ce154a944ba264afef3bb040146ad6860b83a",
+          "symbols": {
+            "compile_page": [
+              8,
+              66
+            ],
+            "compile_page.token": [
+              14,
+              15
+            ],
+            "compile_page.emit": [
+              16,
+              17
+            ],
+            "compile_page.register": [
+              18,
+              19
+            ],
+            "event_dependencies": [
+              69,
+              96
+            ],
+            "score": [
+              99,
+              130
+            ]
+          }
+        },
+        "autonomous_bake/latent_delta_v2_rl.py": {
+          "sha256": "f1b23b06b1bd8922be546b7ec9ef0c82640df046d6763e03fc086833074addd6",
+          "symbols": {
+            "main": [
+              17,
+              107
+            ],
+            "main.collect": [
+              59,
+              61
+            ]
+          }
+        },
+        "autonomous_bake/latent_delta_accept.py": {
+          "sha256": "94cddca8db52ffcc959b6718a482b81e85411a69d2b318145b0acaaf660d3859",
+          "symbols": {
+            "long_native": [
+              15,
+              22
+            ],
+            "acceptance": [
+              25,
+              71
+            ],
+            "registry": [
+              74,
+              95
+            ],
+            "branch": [
+              98,
+              126
+            ],
+            "branch.native": [
+              116,
+              118
+            ]
+          }
+        },
+        "autonomous_bake/cohort_native/receiver.py": {
+          "sha256": "4505b7a631f1318340ed78aced92fcbf1c37821a1194e452890c63b3336d6d0e",
+          "symbols": {
+            "SocketReceiver": [
+              20,
+              23
+            ],
+            "SocketReceiver.read": [
+              22,
+              23
+            ],
+            "library": [
+              28,
+              41
+            ],
+            "program_line": [
+              45,
+              47
+            ],
+            "ProgramDocument": [
+              50,
+              55
+            ],
+            "ProgramDocument.__init__": [
+              51,
+              55
+            ],
+            "shared_program": [
+              60,
+              61
+            ],
+            "ReadyLines": [
+              64,
+              86
+            ],
+            "ReadyLines.__init__": [
+              65,
+              67
+            ],
+            "ReadyLines.readline": [
+              69,
+              86
+            ],
+            "open_world": [
+              90,
+              109
+            ]
+          }
+        },
+        "autonomous_bake/cohort_native/protocol.py": {
+          "sha256": "e501048ca9143f96c53d39ed87cb7ad17763d8ba1ec60d73ef8d33b81b145173",
+          "symbols": {
+            "Receiver": [
+              7,
+              70
+            ],
+            "Receiver.__init__": [
+              8,
+              13
+            ],
+            "Receiver.registered": [
+              15,
+              19
+            ],
+            "Receiver.proof_receiver": [
+              21,
+              28
+            ],
+            "Receiver.send": [
+              30,
+              32
+            ],
+            "Receiver.read": [
+              34,
+              35
+            ],
+            "Receiver.__call__": [
+              37,
+              70
+            ]
+          }
+        },
+        "autonomous_bake/cohort_native/server.rs": {
+          "sha256": "43c9a4c8d076bd0119161bc51e8259c1c60a3454cf293161d71ff0e9052c3fe8",
+          "symbols": {}
+        },
+        "autonomous_bake/latent_delta_v3_scale.py": {
+          "sha256": "9a1092a0c0a1c27fba01e6bac1edbcde7cb5ea90dbcdd89107b62ce056fb21dd",
+          "symbols": {
+            "main": [
+              13,
+              74
+            ],
+            "main.one": [
+              43,
+              53
+            ]
+          }
+        },
+        "autonomous_bake/latent_native_cohort.py": {
+          "sha256": "d2e732ccfbbc5cafeb122967d9b24ce7a3b6d40e018fc39bbc31ffbc5b1834cb",
+          "symbols": {
+            "WorldRequest": [
+              11,
+              18
+            ],
+            "rollout": [
+              21,
+              33
+            ],
+            "rollout.run": [
+              26,
+              31
+            ]
+          }
+        },
+        "autonomous_bake/lesson_fusion.py": {
+          "sha256": "719f03052a8032c9e837e3099e311ed92fc96d20c0bf0c4c20068b4ba8e0446d",
+          "symbols": {
+            "Publication": [
+              13,
+              46
+            ],
+            "Publication.__init__": [
+              14,
+              16
+            ],
+            "Publication.observe": [
+              18,
+              46
+            ],
+            "rollout": [
+              48,
+              153
+            ]
+          }
+        },
+        "autonomous_bake/trace_boundary.py": {
+          "sha256": "6b143bf6d806daa9f84e644fc37a955f9427f7b396e3437a11bf0f30d496ffd3",
+          "symbols": {
+            "Unsupported": [
+              8,
+              9
+            ],
+            "Scope": [
+              13,
+              20
+            ],
+            "Scope.public_id": [
+              19,
+              20
+            ],
+            "derive": [
+              23,
+              57
+            ],
+            "derive.visit": [
+              27,
+              38
+            ],
+            "Boundary": [
+              60,
+              126
+            ],
+            "Boundary.__init__": [
+              61,
+              62
+            ],
+            "Boundary.capture": [
+              64,
+              68
+            ],
+            "Boundary.checkpoint": [
+              70,
+              75
+            ],
+            "Boundary.restore": [
+              78,
+              90
+            ],
+            "Boundary.restore.immutable": [
+              82,
+              83
+            ],
+            "Boundary.restore_handles": [
+              92,
+              100
+            ],
+            "Boundary.check_publication": [
+              102,
+              105
+            ],
+            "Boundary.check_publication.key": [
+              103,
+              104
+            ],
+            "Boundary.observe": [
+              107,
+              126
+            ],
+            "certify": [
+              129,
+              165
+            ],
+            "certify.spectators": [
+              161,
+              162
+            ]
+          }
+        },
+        "autonomous_bake/graph_native.py": {
+          "sha256": "9d6411ad0637d598f678fb33ab76ac61488a402773c8a62d8035bf057d261961",
+          "symbols": {
+            "ruleset_id": [
+              8,
+              12
+            ],
+            "fuse_lessons": [
+              14,
+              49
+            ],
+            "fuse_lessons.root": [
+              34,
+              36
+            ],
+            "fuse_lessons.key": [
+              37,
+              37
+            ],
+            "address": [
+              51,
+              52
+            ],
+            "causal": [
+              54,
+              108
+            ],
+            "causal.visit": [
+              62,
+              89
+            ],
+            "verified": [
+              110,
+              138
+            ],
+            "verified.outside": [
+              127,
+              128
+            ],
+            "verified.credited": [
+              129,
+              134
+            ]
+          }
+        },
+        "ripsat_small_v3/recipe.py": {
+          "sha256": "2549114092710470c1a15346654ba8a60b9e888f0fe6d754aabde618c2b90d5a",
+          "symbols": {
+            "Op": [
+              10,
+              21
+            ],
+            "QueryField": [
+              26,
+              34
+            ],
+            "EffectCode": [
+              37,
+              41
+            ],
+            "spelling": [
+              44,
+              48
+            ],
+            "primitive_records": [
+              51,
+              72
+            ],
+            "Entry": [
+              76,
+              82
+            ],
+            "entry": [
+              85,
+              203
+            ],
+            "entry.operands": [
+              95,
+              110
+            ],
+            "primitives": [
+              206,
+              213
+            ],
+            "tensors": [
+              216,
+              224
+            ]
+          }
+        },
+        "ripsat_small_v4/vocabulary.py": {
+          "sha256": "2193a74ddf491a1f03eb1d91526873c504d2909b8abecaba44170b310e0de0b4",
+          "symbols": {
+            "digest": [
+              15,
+              18
+            ],
+            "program_id": [
+              21,
+              23
+            ],
+            "recipe_id": [
+              26,
+              27
+            ],
+            "frozen_layout": [
+              30,
+              33
+            ],
+            "VerifiedHigher": [
+              40,
+              93
+            ],
+            "VerifiedHigher.__init__": [
+              45,
+              50
+            ],
+            "VerifiedHigher.verify": [
+              53,
+              93
+            ],
+            "Catalogue": [
+              97,
+              133
+            ],
+            "Catalogue.create": [
+              104,
+              112
+            ],
+            "Catalogue.append": [
+              114,
+              133
+            ],
+            "PageVocabulary": [
+              137,
+              170
+            ],
+            "PageVocabulary.version": [
+              146,
+              147
+            ],
+            "PageVocabulary.resolve": [
+              149,
+              170
+            ],
+            "PageReplay": [
+              174,
+              223
+            ],
+            "PageReplay.capture": [
+              181,
+              197
+            ],
+            "PageReplay.capture.own": [
+              186,
+              187
+            ],
+            "PageReplay.view": [
+              199,
+              209
+            ],
+            "PageReplay.log_prob": [
+              211,
+              223
+            ]
+          }
+        },
+        "cem_v11/task_resources.py": {
+          "sha256": "cea4faf9d5d5e2e8f343d8c24bcf521eda53b61d8ccf339476ae1d5952998fa7",
+          "symbols": {
+            "install": [
+              7,
+              9
+            ],
+            "state": [
+              11,
+              14
+            ],
+            "inject": [
+              16,
+              22
+            ]
+          }
+        },
+        "autonomous_bake/cohort_native/build.py": {
+          "sha256": "29d2597872e32b405a506b4cba979060a9f6fde53c257ad23b72769157882e6f",
+          "symbols": {}
+        }
+      }
+    },
+    "F": {
+      "root": "/Volumes/EggFuseWorkspace/latent-delta-foundation-v1/src",
+      "commit": "c379c48b74c24b20f37aeff03ef11247e6132ac4",
+      "branch": "research/latent-delta-foundation-v1",
+      "files": {
+        "cem_v11/latent_foundation_train.py": {
+          "sha256": "0e38b8b85fb0bcd9d431390f63c5b9a60830e36bc60b7ceef8b822463003a66d",
+          "symbols": {
+            "Dataset": [
+              22,
+              58
+            ],
+            "Dataset.__init__": [
+              23,
+              36
+            ],
+            "Dataset.objective": [
+              38,
+              58
+            ],
+            "init": [
+              60,
+              62
+            ],
+            "track": [
+              64,
+              75
+            ],
+            "train": [
+              77,
+              124
+            ]
+          }
+        },
+        "cem_v11/latent_foundation_data.py": {
+          "sha256": "60774ced6e98a3f8168ea78ef9758075aa6e62000f0b2e83d684ef1c6fdd0e26",
+          "symbols": {
+            "gz": [
+              15,
+              16
+            ],
+            "rows": [
+              18,
+              19
+            ],
+            "sha": [
+              21,
+              21
+            ],
+            "safe": [
+              23,
+              25
+            ],
+            "prepare": [
+              27,
+              70
+            ],
+            "prepare.record": [
+              41,
+              41
+            ]
+          }
+        },
+        "cem_v11/latent_foundation_eval.py": {
+          "sha256": "da3142f3e6c135f81e9caa04c75f623d14a6e02c08f7eee02de5dff3f2acd797",
+          "symbols": {
+            "evaluate": [
+              11,
+              80
+            ],
+            "teacher": [
+              83,
+              85
+            ]
+          }
+        },
+        "cem_v11/latent_foundation_snapshot.py": {
+          "sha256": "5bc0762b99ed15a32d9ddefa541387e71b6af018f7ff61418f39af7bf4fa05d8",
+          "symbols": {
+            "prepare_snapshot": [
+              7,
+              38
+            ]
+          }
+        },
+        "autonomous_bake/latent_delta_compile.py": {
+          "sha256": "2b405111b908cb497ba4268b4c9ce154a944ba264afef3bb040146ad6860b83a",
+          "symbols": {
+            "compile_page": [
+              8,
+              66
+            ],
+            "compile_page.token": [
+              14,
+              15
+            ],
+            "compile_page.emit": [
+              16,
+              17
+            ],
+            "compile_page.register": [
+              18,
+              19
+            ],
+            "event_dependencies": [
+              69,
+              96
+            ],
+            "score": [
+              99,
+              130
+            ]
+          }
+        }
+      }
+    },
+    "P": {
+      "root": "/Volumes/CEMv11Integration/source",
+      "commit": "61af565f188d5abce9ad2149755030e6ee90b0e6",
+      "branch": "integration/cem-v1.1",
+      "files": {
+        "cem_v11/__main__.py": {
+          "sha256": "14b4798eb8fdb518ae34ac0de45a267f464ff41f04c3c2bc3b3da4d3d137098c",
+          "symbols": {
+            "main": [
+              20,
+              28
+            ]
+          }
+        },
+        "cem_v11/adapters.py": {
+          "sha256": "04a850d552b8adc6844be6245e995fd28d79d7a8c82080db0589221d3b45e34a",
+          "symbols": {
+            "Foundation": [
+              17,
+              66
+            ],
+            "Foundation.__init__": [
+              18,
+              43
+            ],
+            "Foundation.backward": [
+              45,
+              59
+            ],
+            "Foundation.gate": [
+              61,
+              66
+            ],
+            "Ordinary": [
+              69,
+              107
+            ],
+            "Ordinary.__init__": [
+              70,
+              88
+            ],
+            "Ordinary.gate": [
+              90,
+              96
+            ],
+            "Ordinary.backward": [
+              98,
+              107
+            ],
+            "Exploration": [
+              110,
+              160
+            ],
+            "Exploration.__init__": [
+              111,
+              138
+            ],
+            "Exploration.gate": [
+              140,
+              141
+            ],
+            "Exploration.backward": [
+              143,
+              160
+            ],
+            "create": [
+              164,
+              171
+            ]
+          }
+        },
+        "cem_v11/episode.py": {
+          "sha256": "05672ce09bfefe061eff4ff76af31f27729c065bb71485ead2ee3c5278b9581e",
+          "symbols": {
+            "Budget": [
+              10,
+              17
+            ],
+            "Budget.__post_init__": [
+              15,
+              17
+            ],
+            "episode": [
+              20,
+              103
+            ],
+            "episode.publication": [
+              25,
+              86
+            ]
+          }
+        },
+        "cem_v11/execution.py": {
+          "sha256": "f8e14958ef42c83d61e0c268672f0acd15465a0ff06e04be0812e81ebba647d5",
+          "symbols": {
+            "PublishedActor": [
+              21,
+              102
+            ],
+            "PublishedActor.__init__": [
+              22,
+              36
+            ],
+            "PublishedActor.publish": [
+              38,
+              44
+            ],
+            "PublishedActor.decoder": [
+              46,
+              81
+            ],
+            "PublishedActor.decoder.routed": [
+              63,
+              80
+            ],
+            "PublishedActor.apply": [
+              83,
+              102
+            ],
+            "actor": [
+              106,
+              116
+            ]
+          }
+        },
+        "cem_v11/abi.py": {
+          "sha256": "c94d65dffdccfcb3a4a4da78db62d5ba8d435c26eb64a930eeb0d260c7f191f8",
+          "symbols": {
+            "Action": [
+              7,
+              10
+            ],
+            "decode_word": [
+              13,
+              31
+            ],
+            "scheduled": [
+              34,
+              39
+            ],
+            "reward": [
+              42,
+              46
+            ],
+            "scaled": [
+              49,
+              52
+            ]
+          }
+        },
+        "cem_v11/binding_view.py": {
+          "sha256": "b5dbecd114f61705ed69acf76d0a6a8f2ccc55935efe65217752fa2f1863bdf5",
+          "symbols": {
+            "syntax": [
+              14,
+              36
+            ],
+            "shape": [
+              39,
+              43
+            ],
+            "snapshot": [
+              46,
+              184
+            ],
+            "snapshot.insert": [
+              137,
+              138
+            ],
+            "snapshot.catrows": [
+              143,
+              150
+            ]
+          }
+        }
+      }
+    },
+    "W": {
+      "root": "/Volumes/EggFuseWorkspace/experiments/foundation-capacity-interface/recovered-src",
+      "commit": "38b01a92999c1f17406c8997389ea908fd2bc0b9",
+      "branch": "research/recursive-trace-learning-g1",
+      "files": {
+        "autonomous_bake/foundation_scratch.py": {
+          "sha256": "665b6a8575cde486a42e4cc31661fa1562bbd6e2c9f28abff9b7cbe62cbc4309",
+          "symbols": {
+            "fresh": [
+              11,
+              33
+            ]
+          }
+        },
+        "full_lesson/scr.py": {
+          "sha256": "a7f6ecb85ea7eefde070513f7c2c9e3de7885f11de2302d81a651d2774582807",
+          "symbols": {
+            "CandidateReadout": [
+              17,
+              26
+            ],
+            "CandidateReadout.__init__": [
+              18,
+              22
+            ],
+            "CandidateReadout.forward": [
+              24,
+              26
+            ],
+            "CandidateHead": [
+              29,
+              201
+            ],
+            "CandidateHead.operands": [
+              30,
+              40
+            ],
+            "CandidateHead.forward": [
+              42,
+              45
+            ],
+            "CandidateHead.kernel": [
+              47,
+              88
+            ],
+            "CandidateHead.ir_score": [
+              90,
+              201
+            ],
+            "CandidateHead.ir_score.zeros": [
+              109,
+              110
+            ],
+            "load": [
+              204,
+              234
+            ],
+            "snapshots": [
+              238,
+              257
+            ],
+            "snapshots.snap": [
+              243,
+              254
+            ]
+          }
+        },
+        "full_lesson/s2_ir_route.py": {
+          "sha256": "fc6aa715bf3c44a891674daffe31ecffa110cb26a6e6035548b8ecc1d6f7599b",
+          "symbols": {
+            "result_route": [
+              21,
+              58
+            ],
+            "extend": [
+              61,
+              73
+            ],
+            "result_groups": [
+              76,
+              98
+            ],
+            "grouped_delta": [
+              101,
+              145
+            ],
+            "model": [
+              148,
+              153
+            ],
+            "attach": [
+              156,
+              190
+            ],
+            "attach.score": [
+              161,
+              163
+            ],
+            "attach.future": [
+              167,
+              188
+            ],
+            "endpoint": [
+              193,
+              203
+            ]
+          }
+        },
+        "full_lesson/field_square_play.py": {
+          "sha256": "1de598f69d2afc7eb69f9b5cb7295cd2c28826514aa4a8e2429356b7b23b9b69",
+          "symbols": {
+            "FieldPolicy": [
+              20,
+              57
+            ],
+            "FieldPolicy.snapshot": [
+              21,
+              27
+            ],
+            "FieldPolicy.add_residual": [
+              29,
+              57
+            ],
+            "FieldPolicy.add_residual.with_fields": [
+              33,
+              55
+            ],
+            "main": [
+              61,
+              136
+            ]
+          }
+        },
+        "full_lesson/recipe_graph.py": {
+          "sha256": "06a2ea10cfc57dc0abf51aaa1d675068d755610c13f42cc4a1707f975a9624f5",
+          "symbols": {
+            "structure": [
+              9,
+              51
+            ],
+            "model": [
+              54,
+              55
+            ],
+            "configure": [
+              58,
+              124
+            ],
+            "configure.encode": [
+              62,
+              121
+            ]
+          }
+        },
+        "ripsat_small_v3/model.py": {
+          "sha256": "7ca936dec8082f797fc69b6606a13a04268d90166b2f4fcc8c815d511265d6ec",
+          "symbols": {
+            "gather": [
+              15,
+              18
+            ],
+            "View": [
+              22,
+              35
+            ],
+            "View.offset": [
+              34,
+              35
+            ],
+            "RipSatSmallV3": [
+              38,
+              278
+            ],
+            "RipSatSmallV3.__init__": [
+              39,
+              85
+            ],
+            "RipSatSmallV3.__init__.encoder": [
+              58,
+              62
+            ],
+            "RipSatSmallV3.position": [
+              87,
+              89
+            ],
+            "RipSatSmallV3.encode_catalogue": [
+              91,
+              99
+            ],
+            "RipSatSmallV3.snapshot": [
+              101,
+              140
+            ],
+            "RipSatSmallV3.with_history": [
+              142,
+              165
+            ],
+            "RipSatSmallV3.decode": [
+              167,
+              240
+            ],
+            "RipSatSmallV3.decode.split": [
+              195,
+              198
+            ],
+            "RipSatSmallV3.log_prob": [
+              242,
+              250
+            ],
+            "RipSatSmallV3.sample": [
+              252,
+              278
+            ]
+          }
+        },
+        "ripsat_small_v4/model.py": {
+          "sha256": "2b435a35e0111d9b1c255952ca6a6acb67d3838d6327eed23489232005d5ebfb",
+          "symbols": {
+            "PageView": [
+              13,
+              29
+            ],
+            "PageView.submit_id": [
+              27,
+              29
+            ],
+            "split": [
+              32,
+              33
+            ],
+            "RipSatSmallV4": [
+              36,
+              499
+            ],
+            "RipSatSmallV4.__init__": [
+              37,
+              43
+            ],
+            "RipSatSmallV4.snapshot": [
+              45,
+              47
+            ],
+            "RipSatSmallV4.project_cross": [
+              49,
+              57
+            ],
+            "RipSatSmallV4.with_history": [
+              59,
+              60
+            ],
+            "RipSatSmallV4._decode": [
+              62,
+              116
+            ],
+            "RipSatSmallV4.vocabulary": [
+              118,
+              193
+            ],
+            "RipSatSmallV4._tree": [
+              195,
+              222
+            ],
+            "RipSatSmallV4.teacher": [
+              224,
+              279
+            ],
+            "RipSatSmallV4.log_prob": [
+              281,
+              285
+            ],
+            "RipSatSmallV4.sample": [
+              287,
+              299
+            ],
+            "RipSatSmallV4.step": [
+              301,
+              311
+            ],
+            "RipSatSmallV4.sample_page": [
+              313,
+              479
+            ],
+            "RipSatSmallV4.decode": [
+              481,
+              499
+            ]
+          }
+        },
+        "ripsat_small_v4/v41.py": {
+          "sha256": "008ec387ec383b3e9da94cf682d5943c1210d79a6c1e830d74f2a7f19bcf5543",
+          "symbols": {
+            "observations": [
+              9,
+              28
+            ],
+            "batch_observations": [
+              31,
+              33
+            ],
+            "RipSatSmallV41": [
+              36,
+              52
+            ],
+            "RipSatSmallV41.__init__": [
+              37,
+              42
+            ],
+            "RipSatSmallV41.snapshot": [
+              44,
+              47
+            ],
+            "RipSatSmallV41.encode_public_updates": [
+              49,
+              52
+            ]
+          }
+        }
+      }
+    },
+    "R": {
+      "root": "/Volumes/EggFuseWorkspace/recursion-scaling-v1/src",
+      "commit": "7fd08cb7c70f71fbfa1a05a5c6e7555821ef06f2",
+      "branch": "research/recursion-scaling-v1",
+      "files": {
+        "cem_v11/recursion_ce.py": {
+          "sha256": "90ef27c76e2f76bc953d780718777497b15166907f7b067097f781e19120aea9",
+          "symbols": {
+            "compile_example": [
+              14,
+              23
+            ],
+            "compile_example.capture": [
+              17,
+              21
+            ],
+            "compile_example.capture.cb": [
+              18,
+              20
+            ],
+            "migrate": [
+              25,
+              28
+            ],
+            "loss": [
+              30,
+              72
+            ],
+            "loss.cached_step": [
+              64,
+              66
+            ]
+          }
+        },
+        "cem_v11/recursion_donor.py": {
+          "sha256": "4ac2f6e1c63a33f768371c21405581d062b8e580cf8aa93895d3b52858b45d14",
+          "symbols": {
+            "restore": [
+              13,
+              32
+            ]
+          }
+        },
+        "cem_v11/recursion_train.py": {
+          "sha256": "4fa33ddb230e506ce024627b12408e2ab3aed19449b0360c429f62917b94b867",
+          "symbols": {
+            "digest": [
+              15,
+              15
+            ],
+            "corpus": [
+              17,
+              26
+            ],
+            "state": [
+              28,
+              33
+            ],
+            "resume": [
+              35,
+              40
+            ],
+            "main": [
+              42,
+              126
+            ],
+            "main.evaluate": [
+              74,
+              76
+            ],
+            "main.observed": [
+              98,
+              98
+            ]
+          }
+        }
+      }
+    },
+    "D": {
+      "root": "/Volumes/EggFuseWorkspace/dense-ce-runtime-v1/src",
+      "commit": "e231be805aba2d7d9ab8a4b31de5ac31f221d868",
+      "branch": "research/dense-ce-runtime-v1",
+      "files": {
+        "cem_v11/dense_learning.py": {
+          "sha256": "7efca3d3d7e177a3459ee5d234772f8542f862b3ff3b80a203e939156dbe30c8",
+          "symbols": {
+            "storage": [
+              25,
+              28
+            ],
+            "train": [
+              31,
+              163
+            ],
+            "train.observe": [
+              107,
+              108
+            ],
+            "evaluation_model": [
+              170,
+              176
+            ]
+          }
+        },
+        "cem_v11/dense_context.py": {
+          "sha256": "5e36090253dc1585040e2d5bf0d37270f619cca3061e8f7fc6847dd5c9fd355c",
+          "symbols": {
+            "CrossContext": [
+              11,
+              70
+            ],
+            "CrossContext.__init__": [
+              12,
+              17
+            ],
+            "CrossContext.key": [
+              19,
+              24
+            ],
+            "CrossContext.project": [
+              26,
+              43
+            ],
+            "CrossContext.install": [
+              45,
+              70
+            ],
+            "CrossContext.install.projected": [
+              46,
+              68
+            ],
+            "CrossContext.install.projected.value": [
+              51,
+              52
+            ],
+            "instrument": [
+              74,
+              153
+            ],
+            "instrument.observe": [
+              80,
+              84
+            ],
+            "instrument.wrap": [
+              85,
+              94
+            ],
+            "instrument.wrap.timed": [
+              87,
+              93
+            ],
+            "instrument.publication": [
+              95,
+              96
+            ],
+            "instrument.build": [
+              100,
+              109
+            ],
+            "instrument.build.timed_route": [
+              104,
+              107
+            ],
+            "instrument.packed": [
+              115,
+              122
+            ],
+            "instrument.memory": [
+              125,
+              126
+            ],
+            "instrument.catalogue": [
+              128,
+              132
+            ],
+            "instrument.timed": [
+              146,
+              151
+            ],
+            "trace_actors": [
+              157,
+              214
+            ],
+            "trace_actors.encoded": [
+              176,
+              180
+            ],
+            "trace_actors.operands": [
+              200,
+              208
+            ],
+            "trace_actors.fresh": [
+              210,
+              213
+            ],
+            "CompiledPrograms": [
+              216,
+              264
+            ],
+            "CompiledPrograms.__init__": [
+              218,
+              224
+            ],
+            "CompiledPrograms.actor": [
+              227,
+              241
+            ],
+            "CompiledPrograms.independent_actor": [
+              244,
+              251
+            ],
+            "CompiledPrograms.bank": [
+              253,
+              264
+            ]
+          }
+        },
+        "cem_v11/recursion_ce.py": {
+          "sha256": "188691460fb8226732f5d0b18bdcb1518b883a35afd6ee3f472ca96703716fd2",
+          "symbols": {
+            "compile_example": [
+              14,
+              23
+            ],
+            "compile_example.capture": [
+              17,
+              21
+            ],
+            "compile_example.capture.cb": [
+              18,
+              20
+            ],
+            "migrate": [
+              25,
+              28
+            ],
+            "loss": [
+              30,
+              88
+            ],
+            "loss.cached_step": [
+              79,
+              81
+            ]
+          }
+        },
+        "ripsat_small_v3/model.py": {
+          "sha256": "7ca936dec8082f797fc69b6606a13a04268d90166b2f4fcc8c815d511265d6ec",
+          "symbols": {
+            "gather": [
+              15,
+              18
+            ],
+            "View": [
+              22,
+              35
+            ],
+            "View.offset": [
+              34,
+              35
+            ],
+            "RipSatSmallV3": [
+              38,
+              278
+            ],
+            "RipSatSmallV3.__init__": [
+              39,
+              85
+            ],
+            "RipSatSmallV3.__init__.encoder": [
+              58,
+              62
+            ],
+            "RipSatSmallV3.position": [
+              87,
+              89
+            ],
+            "RipSatSmallV3.encode_catalogue": [
+              91,
+              99
+            ],
+            "RipSatSmallV3.snapshot": [
+              101,
+              140
+            ],
+            "RipSatSmallV3.with_history": [
+              142,
+              165
+            ],
+            "RipSatSmallV3.decode": [
+              167,
+              240
+            ],
+            "RipSatSmallV3.decode.split": [
+              195,
+              198
+            ],
+            "RipSatSmallV3.log_prob": [
+              242,
+              250
+            ],
+            "RipSatSmallV3.sample": [
+              252,
+              278
+            ]
+          }
+        },
+        "ripsat_small_v4/model.py": {
+          "sha256": "349be3243998cf0578ae1ade40459aa0dd093746e351d7c3d137c509251af12a",
+          "symbols": {
+            "PageView": [
+              13,
+              29
+            ],
+            "PageView.submit_id": [
+              27,
+              29
+            ],
+            "split": [
+              32,
+              33
+            ],
+            "RipSatSmallV4": [
+              36,
+              510
+            ],
+            "RipSatSmallV4.__init__": [
+              37,
+              43
+            ],
+            "RipSatSmallV4.snapshot": [
+              45,
+              47
+            ],
+            "RipSatSmallV4.project_cross": [
+              49,
+              57
+            ],
+            "RipSatSmallV4.with_history": [
+              59,
+              60
+            ],
+            "RipSatSmallV4._decode": [
+              62,
+              88
+            ],
+            "RipSatSmallV4._decode.cross": [
+              83,
+              85
+            ],
+            "RipSatSmallV4.decoder_blocks": [
+              90,
+              124
+            ],
+            "RipSatSmallV4.vocabulary": [
+              126,
+              128
+            ],
+            "RipSatSmallV4.mask_scores": [
+              130,
+              204
+            ],
+            "RipSatSmallV4._tree": [
+              206,
+              233
+            ],
+            "RipSatSmallV4.teacher": [
+              235,
+              290
+            ],
+            "RipSatSmallV4.log_prob": [
+              292,
+              296
+            ],
+            "RipSatSmallV4.sample": [
+              298,
+              310
+            ],
+            "RipSatSmallV4.step": [
+              312,
+              322
+            ],
+            "RipSatSmallV4.sample_page": [
+              324,
+              490
+            ],
+            "RipSatSmallV4.decode": [
+              492,
+              510
+            ]
+          }
+        },
+        "ripsat_small_v4/v41.py": {
+          "sha256": "7dc8a2d5db7dd975c04b0d25d98b97f02eea7737fff90e6ace95c22d4e315884",
+          "symbols": {
+            "publications": [
+              9,
+              28
+            ],
+            "observations": [
+              31,
+              33
+            ],
+            "batch_observations": [
+              36,
+              38
+            ],
+            "RipSatSmallV41": [
+              41,
+              57
+            ],
+            "RipSatSmallV41.__init__": [
+              42,
+              47
+            ],
+            "RipSatSmallV41.snapshot": [
+              49,
+              52
+            ],
+            "RipSatSmallV41.encode_public_updates": [
+              54,
+              57
+            ]
+          }
+        }
+      }
+    },
+    "M": {
+      "root": "/Volumes/EggFuseWorkspace/experiments/massive-rloo-v1/src",
+      "commit": "7fabc0f3b0cd1183a25531572a7ced058a0a5591",
+      "branch": "research/massive-rloo-v1",
+      "files": {
+        "autonomous_bake/massive_train.py": {
+          "sha256": "4fe843201f83f35a0b7312d4832458fbd953a435eee2c78fa42bf5cf10c0649f",
+          "symbols": {
+            "api": [
+              24,
+              27
+            ],
+            "pool": [
+              30,
+              40
+            ],
+            "collect": [
+              43,
+              59
+            ],
+            "collect.one": [
+              47,
+              52
+            ],
+            "storage_check": [
+              62,
+              65
+            ],
+            "train": [
+              68,
+              165
+            ],
+            "train.evaluation": [
+              93,
+              95
+            ]
+          }
+        },
+        "autonomous_bake/massive_replay.py": {
+          "sha256": "dd8c58aa2f2a15ecf5fb1d7b53072b6b243c35b27547049a60f3d78c0f0f7d51",
+          "symbols": {
+            "plan_for": [
+              8,
+              34
+            ],
+            "scores": [
+              37,
+              67
+            ]
+          }
+        }
+      }
+    },
+    "O": {
+      "root": "/Volumes/EggFuseWorkspace/overnight-20261207/rlsrc",
+      "commit": "dcb122a5d7eb49e3f7e7fffb9ad10b4bf13acbb5",
+      "branch": "research/overnight-rl",
+      "files": {
+        "discovery/overnight_margin.py": {
+          "sha256": "7c9853758a77a36a41573e20dbf6175d770f9b76cd6881b1492b708f619ebbe9",
+          "symbols": {
+            "restore": [
+              13,
+              14
+            ],
+            "evaluate": [
+              15,
+              29
+            ],
+            "train": [
+              30,
+              104
+            ],
+            "train.run": [
+              61,
+              61
+            ]
+          }
+        },
+        "discovery/general_objectives.py": {
+          "sha256": "41b13ec1ef5909ed1bf3772387ba2e5b7b31874071409faff8cdd5137247221c",
+          "symbols": {
+            "Capture": [
+              16,
+              27
+            ],
+            "Capture.__init__": [
+              17,
+              18
+            ],
+            "Capture.sample": [
+              19,
+              21
+            ],
+            "Capture.prepare_draw": [
+              22,
+              23
+            ],
+            "Capture.record": [
+              24,
+              27
+            ],
+            "main": [
+              29,
+              72
+            ],
+            "main.go": [
+              42,
+              43
+            ]
+          }
+        },
+        "discovery/reuse_train.py": {
+          "sha256": "0736595c06ac1a01ff7d9951d73dc2eafc444fb01b5cff9f1083ddf512bba122",
+          "symbols": {
+            "dump": [
+              18,
+              19
+            ],
+            "read": [
+              20,
+              21
+            ],
+            "batches": [
+              22,
+              27
+            ],
+            "signature": [
+              28,
+              29
+            ],
+            "collect": [
+              30,
+              43
+            ],
+            "execute": [
+              44,
+              115
+            ],
+            "execute.run": [
+              72,
+              73
+            ]
+          }
+        }
+      }
+    },
+    "I": {
+      "root": "/Volumes/EggFuseWorkspace/worktrees/large-scale-training-runtime-v1",
+      "commit": "46ca6f4f1152a523d1c8db71471e1c2466f82b30",
+      "branch": "research/large-scale-training-runtime-v1",
+      "files": {
+        "cem_v11/large_device_train.py": {
+          "sha256": "9926d879fa26f0894bf43c52caf2873b9f940664f624f2da69cadce8d9a5042d",
+          "symbols": {
+            "sync": [
+              17,
+              19
+            ],
+            "study": [
+              22,
+              254
+            ],
+            "study.log": [
+              77,
+              92
+            ]
+          }
+        },
+        "cem_v11/large_width.py": {
+          "sha256": "c436de15731fe71ea557c3d8ef21990abb507c94d6c24e63f24565bc4cf122b2",
+          "symbols": {
+            "compile_batch": [
+              17,
+              55
+            ],
+            "measure": [
+              58,
+              124
+            ],
+            "measure.sync": [
+              69,
+              71
+            ],
+            "measure.run": [
+              73,
+              94
+            ],
+            "main": [
+              127,
+              165
+            ]
+          }
+        },
+        "cem_v11/large_microbatch.py": {
+          "sha256": "9a3d415aa3c3ed9f57cd6defceec2e1dd3e993efaab6603cadc5286ed6c0c9ca",
+          "symbols": {
+            "backward": [
+              14,
+              40
+            ]
+          }
+        }
+      }
+    },
+    "H": {
+      "root": "/Volumes/EggFuseWorkspace/experiments/differentiable-fuzzy-v1/src",
+      "commit": "c3de6596e7d8829e46548d43b68802c5c7cbf866",
+      "branch": "research/differentiable-fuzzy-v1",
+      "files": {
+        "cem_v11/flexible_cell.py": {
+          "sha256": "7032968f7d970beab861e6d07e7b51c1549c95c3c87c2d399778e2126f911e44",
+          "symbols": {
+            "episode": [
+              9,
+              205
+            ],
+            "episode.publication": [
+              20,
+              201
+            ],
+            "episode.publication.forward": [
+              30,
+              47
+            ],
+            "episode.publication.sample": [
+              48,
+              62
+            ]
+          }
+        },
+        "autonomous_bake/fuzzy_edges.py": {
+          "sha256": "e3d22279d6c98a265cdac9e60dee28ea945b9b68045ee29aa9d03d8e1a49b5d7",
+          "symbols": {
+            "main": [
+              7,
+              41
+            ],
+            "main.same": [
+              33,
+              34
+            ]
+          }
+        }
+      }
+    },
+    "Y": {
+      "root": "/Volumes/EggFuseWorkspace/fuzzy-pow-v1/src",
+      "commit": "1b8cf9b119a7af6faf7c6718fc9bfae53ff8bf04",
+      "branch": "research/fuzzy-pow-v1",
+      "files": {}
+    },
+    "N": {
+      "root": "/Volumes/EggFuseWorkspace/worktrees/infra-parallel-lanes",
+      "commit": "d11cde8f3d6b777062a91fa2e77eeae997a35b46",
+      "branch": "research/infra-parallel-lanes",
+      "files": {
+        "cem_v11/lane_boundaries.py": {
+          "sha256": "7bea605ddc42b6a659d5ca2563be560d590eb2183092c81b85b1be5e7879af74",
+          "symbols": {
+            "expand_view": [
+              8,
+              13
+            ],
+            "expand_view.expand": [
+              9,
+              10
+            ],
+            "batch_boundaries": [
+              16,
+              39
+            ]
+          }
+        }
+      }
+    }
+  },
+  "shared_index": "/Volumes/Extreme SSD/eggfuse-experiments/sc-unified-forward-v1/RESEARCH_INDEX.md"
+}
