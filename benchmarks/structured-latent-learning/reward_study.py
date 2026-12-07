@@ -91,8 +91,18 @@ def train(out, mode, checkpoint=None, updates=32):
             for j in range(0,32,8):
                 plans=[m.plan_for(r,m.base_catalog(m.location(x))) for (x,_),r in zip(tasks[j:j+8],rows[j:j+8])]
                 lps=m.scores(net,plans)
-                if max((lp.detach()-r['lp']).abs().max().item() for lp,r in zip(lps,rows[j:j+8]))>=3e-5:
-                    raise ValueError('policy replay')
+                error=max((lp.detach()-r['lp']).abs().max().item() for lp,r in zip(lps,rows[j:j+8]))
+                if not error<3e-5:
+                    snapshot=out/'last-accepted.tmp'
+                    torch.save(dict(model=net.state_dict(),adam=opt.state_dict(),rng=torch.get_rng_state(),
+                                    next_step=i,donor=str(origin),mode=mode,paid=paid,cells=paid),snapshot)
+                    snapshot.replace(out/f'step-{i}.pt')
+                    stopped=dict(last_accepted_update=i,last_persisted_update=i,failed_update=i+1,
+                                 failed_batch_paid=sum(r['reward']['paid'] for r in rows),failed_batch_trajectories=len(rows),
+                                 max_logp_error=error,tolerance=3e-5)
+                    (out/'stopped.json').write_text(json.dumps(stopped))
+                    m.api('runs/update',dict(run_id=run,status='FAILED',end_time=int(time.time()*1000)))
+                    raise ValueError(('policy replay',error))
                 loss=-(torch.stack([lp.sum() for lp in lps])*adv[j:j+8]).sum()/32
                 loss.backward();loss_value+=loss.item()
             gn=torch.nn.utils.clip_grad_norm_(net.parameters(),1.,error_if_nonfinite=True);opt.step()
