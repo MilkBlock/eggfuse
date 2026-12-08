@@ -1,0 +1,24 @@
+#!/bin/bash
+# Run the resident Latent Delta E engine on the archived heterogeneous worlds.
+set -eu
+if [[ $# != 2 || ! $1 =~ ^[1-9][0-9]*$ ]]; then
+    echo "Usage: $0 WORLD_COUNT CHECKPOINT" >&2
+    exit 2
+fi
+workspace=/Volumes/EggFuseWorkspace
+runtime="$workspace/experiments/latent-throughput-v4"
+for volume in "$workspace" "/Volumes/Extreme SSD"; do
+    if ! mount | grep -F " on $volume (" >/dev/null; then
+        echo "Required volume is offline: $volume" >&2
+        exit 1
+    fi
+done
+checkpoint=$(cd "$(dirname "$2")" && pwd -P)/$(basename "$2")
+test -r "$checkpoint"
+test -x "$runtime/bench"
+test -r "$runtime/next/verified.dylib"
+run=$(mktemp -d "$workspace/experiments/cem-v2-rollout.XXXXXX")
+echo "Ledger: $run/rollout.json"
+exec "$runtime/bench" "$1" --checkpoint "$checkpoint" --event-mode unified_query \
+    --current-only --cooperative --native-library "$runtime/next/verified.dylib" \
+    --ledger "$run/rollout.json"
