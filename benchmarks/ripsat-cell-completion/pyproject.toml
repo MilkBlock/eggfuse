@@ -12,6 +12,7 @@ dependencies = ["numpy", "torch>=2.2", "igraph==1.0.0"]
 
 [project.optional-dependencies]
 tracking = ["swanlab[dashboard]>=0.10.6"]
+mlflow = ["mlflow>=2.9"]
 
 [project.scripts]
 ripsat = "eggfuse.ripsat.cli:main"
