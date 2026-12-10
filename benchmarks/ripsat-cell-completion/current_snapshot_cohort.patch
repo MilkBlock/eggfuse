@@ -1,0 +1,16 @@
+--- a/src/cell-runtime/src/cell_tokens.rs
++++ b/src/cell-runtime/src/cell_tokens.rs
+@@ -574,6 +574,13 @@
+                 {
+                     return Err("invalid online issue envelope".into());
+                 }
++                // Experimental cohort: all directly named primitive calls use the current snapshot.
++                if request.graph.is_none() && request.unit.is_none() && request.side.is_none()
++                    && request.closed_branch.is_none() && !request.parents.is_empty()
++                    && let Some(layouts) = self.layouts.as_mut()
++                {
++                    layouts.initial_tokens.insert(request.token);
++                }
+                 if request.graph.is_some() {
+                     let layouts=self.layouts.as_mut().ok_or("missing graph catalog")?;
+                     if layouts.issue(request,&memory.previous,rules,&mut self.queue)? {
