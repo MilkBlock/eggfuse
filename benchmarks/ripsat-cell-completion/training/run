@@ -1,0 +1,5 @@
+#!/bin/bash
+set -eu
+export CEM_RESULTS='/Volumes/Extreme SSD/eggfuse-experiments/differentiable-fuzzy-v1'
+runner_dir=$(cd "$(dirname "$0")" && pwd)
+exec /Volumes/EggFuseWorkspace/worktrees/infra-scaling-v4/cem_v11/run -c 'import sys,runpy; from pathlib import Path; p=Path(sys.argv.pop(1)); sys.path[:0]=["/Volumes/EggFuseWorkspace/transformer-cem-transformer-v1/autonomous_bake","/Volumes/EggFuseWorkspace/experiments/latent-throughput-v4/support"];import autonomous_bake;import cem_v11;cem_v11.__path__.insert(0,"/Volumes/EggFuseWorkspace/transformer-cem-transformer-v1/cem_v11");runpy.run_path(str(p),run_name="__main__")' "$runner_dir/bootstrap.py" "$@"
