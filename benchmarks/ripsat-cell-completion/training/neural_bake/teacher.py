@@ -42,3 +42,22 @@ def corpus(net):
         result.append((job,row['choices'][cut:],train.compile_row(row),cut))
     (Path(os.environ['CEM_ARM_RESULTS'])/(protocol+'-teachers.json')).write_text(json.dumps(dict(counts,examples=len(result))))
     return result
+
+
+def verified_higher_entries(net):
+    folder = Path(os.environ["CEM_HIGHER_TEACHER_DIR"])
+    admitted = {r["seed"]: r for r in json.loads((folder/"teacher-pairs.json").read_bytes()) if r["admitted"]}
+    entries = []
+    for case in json.loads((folder/"three-independent-witnesses.json").read_bytes()):
+        if case["world"] not in admitted:
+            continue
+        job = train.WorldRequest(Path(case["program"]),case["initial"],case["world"],bake=True,trace_public=True)
+        choices = [(kind,tuple(ref) if isinstance(ref,list) else ref) for kind,ref in case["actions"]]
+        row = train.world(net,job,choices)
+        assert row["receipt"]["credit"] == case["receipt"]["credit"]
+        assert row["reward"] == admitted[case["world"]]["higher_reward"]
+        assert row["tape"] == case["tape"]
+        entries.append((job, choices, train.compile_row(row), 0))
+    if not entries:
+        raise ValueError("no verified cost-saving Higher demonstrations")
+    return entries

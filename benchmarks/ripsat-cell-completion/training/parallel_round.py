@@ -315,6 +315,12 @@ def train(folder, scratch, rounds, lanes):
     else:
         from round_train import prefix_jobs
         entries = [(job, None, None, 0) for job in prefix_jobs()]
+    rollout_entries = entries
+    higher_entries = []
+    if os.environ.get("CEM_HIGHER_TEACHER_DIR"):
+        from neural_bake.teacher import verified_higher_entries
+        higher_entries = verified_higher_entries(cpu)
+        entries = rollout_entries + higher_entries
     ids = {id(e): i for i, e in enumerate(entries)}
     with (scratch / "teacher.pkl").open("wb") as f:
         pickle.dump(entries, f, protocol=5)
@@ -386,7 +392,12 @@ def train(folder, scratch, rounds, lanes):
                 before = panel()
                 t1 = monotonic()
                 count = 0
-                for batch in (selected_batches(entries, random.Random(SEED + number)) if FCD else ()):
+                base_batches = selected_batches(rollout_entries, random.Random(SEED + number))
+                if higher_entries:
+                    higher_batches = selected_batches(higher_entries, random.Random(SEED + number))
+                for index, batch in enumerate(base_batches if FCD else ()):
+                    if higher_entries and index in (7, 15):
+                        batch = next(higher_batches)
                     parts = [
                         [(ids[id(e)], n) for e, n in batch[k::4]] for k in range(4)
                     ]
@@ -411,7 +422,7 @@ def train(folder, scratch, rounds, lanes):
                     rng = random.Random(SEED * 1000000 + number * 128 + step)
                     args = [
                         (
-                            rng.randrange(len(entries)),
+                            rng.randrange(len(rollout_entries)),
                             SEED * 100000 + number * 1024 + step * 32 + k * 8,
                             bool(k % 2),
                         )

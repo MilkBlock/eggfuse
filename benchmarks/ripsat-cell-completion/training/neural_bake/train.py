@@ -45,7 +45,16 @@ if __name__=='__main__':
         if protocol not in ('scope','fixed','dynamic','off'):raise ValueError(protocol)
         folder=Path(folder).resolve()
         os.environ.update(CEM_BAKE_MEMBERS=protocol,CEM_ARM_RESULTS=str(folder),CEM_WORKER_ENTRY=str(here))
-    if os.environ['CEM_BAKE_MEMBERS']!='scope':driver.corpus=teacher.corpus
+    if os.environ['CEM_BAKE_MEMBERS']!='scope':
+        driver.corpus=teacher.corpus
+    elif os.environ.get('CEM_ROOT_CREDIT')=='1':
+        def archived_corpus(net):
+            credit=os.environ.pop('CEM_ROOT_CREDIT')
+            try:
+                return round_train.corpus(net)
+            finally:
+                os.environ['CEM_ROOT_CREDIT']=credit
+        driver.corpus=archived_corpus
     if sys.argv[1]=='worker':
         driver.worker(Path(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]))
     elif len(sys.argv)>3 and sys.argv[3]=='eval':
