@@ -2925,12 +2925,15 @@ impl Executor {
             #[cfg(not(any(feature = "family-survey", feature = "family-overlap")))]
             if !self.dirty[rid] && !self.profile_queries {
                 #[cfg(feature = "cell-token-replay")]
-                if let Some(history) = &mut self.token_history {
-                    history.reject_untriggered(self.steps.len()+1, rid);
+                let named = self.token_history.as_mut()
+                    .is_some_and(|h| h.prepare_inactive(self.steps.len() + 1, rid));
+                #[cfg(not(feature = "cell-token-replay"))]
+                let named = false;
+                if !named {
+                    if let Some(sets) = &mut self.ready_sets { sets.clean(rid); }
+                    self.watermarks[rid] = self.graph.epoch;
+                    continue;
                 }
-                if let Some(sets) = &mut self.ready_sets { sets.clean(rid); }
-                self.watermarks[rid] = self.graph.epoch;
-                continue;
             }
             let clock = self.profile_queries.then(Instant::now);
             let candidates = self.graph.stats.residual_candidates;

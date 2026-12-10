@@ -17,3 +17,7 @@ eggfuse-cell-runtime = { path = "vendor/cell-runtime", features = ["cell-token-e
 
 [build-dependencies]
 pyo3-build-config = "0.26"
+
+[[bin]]
+name = "ripsat-named-worker"
+path = "../eggfuse/ripsat/assets/corpus_worker.rs"

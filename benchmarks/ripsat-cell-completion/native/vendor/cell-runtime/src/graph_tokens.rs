@@ -206,7 +206,7 @@ impl Receiver {
         }
         *next += 1;
         inst.sent.push((step, token));
-        queue.entry((run, *rule)).or_default().push(Request {
+        queue.entry((run, *rule)).or_default().push(Request { current_snapshot: false,
             rule: *rule,
             run,
             token,
@@ -388,7 +388,7 @@ mod tests {
             address: Address { token: 7, op: 0 },
             version,
         };
-        Request {
+        Request { current_snapshot: false,
             token: 8,
             run: 1,
             rule: 0,

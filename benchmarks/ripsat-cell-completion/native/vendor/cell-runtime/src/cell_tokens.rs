@@ -35,6 +35,9 @@ pub struct Premise {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Request {
+    /// Validate this fully named primitive call against the current publication.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub current_snapshot: bool,
     pub token: i64,
     pub run: usize,
     pub rule: usize,
@@ -328,6 +331,35 @@ impl History {
         self.queue.values().map(Vec::len).sum::<usize>()
             + self.verified_ready.values().map(Vec::len).sum::<usize>()
             + self.waves.as_ref().map_or(0, |w| w.ready.values().map(Vec::len).sum())
+    }
+    fn explicit_snapshot_call(p: &Request) -> bool {
+        p.current_snapshot && !p.parents.is_empty() && p.unit.is_none()
+            && p.side.is_none() && p.closed_branch.is_none() && p.graph.is_none()
+    }
+
+    /// Keep only opted-in calls on an otherwise inactive rule occurrence.
+    pub(crate) fn prepare_inactive(&mut self, run: usize, rid: usize) -> bool {
+        if self.is_teacher() || self.assist.is_some() || self.layouts.is_some()
+            || self.higher.is_some() || self.waves.is_some() {
+            self.reject_untriggered(run, rid);
+            return false;
+        }
+        let key = (run, rid);
+        let mut retained = Vec::new();
+        if let Some(queue) = self.queue.get_mut(&key) {
+            queue.retain(|p| {
+                if Self::explicit_snapshot_call(p) {
+                    retained.push(p.clone());
+                    false
+                } else {
+                    true
+                }
+            });
+        }
+        self.reject_untriggered(run, rid);
+        if retained.is_empty() { return false; }
+        self.queue.insert(key, retained);
+        true
     }
     pub(crate) fn reject_untriggered(&mut self, run: usize, rid: usize) {
         if let Some(audit) = &mut self.recall {
@@ -769,7 +801,7 @@ impl History {
             (rid, b.input_values(&rule.inputs).cloned().collect()),
             token,
         );
-        let request = Request { token, rule: rid, run, parents, unit: None, side: None, closed_branch: None, graph:None, step: 0 };
+        let request = Request { current_snapshot: false, token, rule: rid, run, parents, unit: None, side: None, closed_branch: None, graph:None, step: 0 };
         if let Some(memory) = &mut self.memory {
             memory.accepted.push(request.clone());
         }
@@ -1015,7 +1047,7 @@ impl History {
             }
             seen[i] = Some(w);
         }
-        if rule.seminaive && epoch < wm {
+        if rule.seminaive && epoch < wm && !Self::explicit_snapshot_call(p) {
             return Ok(Err("watermark"));
         }
         for (pc, atom) in atoms.iter().enumerate() {

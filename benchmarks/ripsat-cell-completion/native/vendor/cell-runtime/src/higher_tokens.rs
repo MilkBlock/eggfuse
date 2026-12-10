@@ -221,7 +221,7 @@ impl Higher {
                     parents.insert(1 - pivot, external);
                     self.counts.side_steps_issued += 1;
                 }
-                queue.entry((run, rule)).or_default().push(Request {
+                queue.entry((run, rule)).or_default().push(Request { current_snapshot: false,
                     token,
                     closed_branch: None,
                     graph: None,
@@ -258,7 +258,7 @@ mod tests {
             next: INTERNAL,
             counts: Counts::default(),
         };
-        let mut root = Request {
+        let mut root = Request { current_snapshot: false,
             token: 4,
             closed_branch: None,
             graph: None,
@@ -338,7 +338,7 @@ mod tests {
                 hashes: vec![],
             };
             let mut visible = BTreeMap::from([(side.address, row(8, 1))]);
-            let mut root = Request {
+            let mut root = Request { current_snapshot: false,
                 token: 8,
                 run: 1,
                 rule: 3,

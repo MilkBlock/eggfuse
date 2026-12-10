@@ -414,7 +414,7 @@ impl History {
                             })
                         })
                         .collect::<std::result::Result<Vec<_>, _>>()?;
-                    let packet = Request {
+                    let packet = Request { current_snapshot: false,
                         token: id,
                         run,
                         rule: rid,
