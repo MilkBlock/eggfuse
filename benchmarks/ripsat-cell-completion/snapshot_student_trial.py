@@ -15,13 +15,13 @@ from exploration_nodes import fingerprint, semantic_nodes
 from end_completion_eval import scope, with_reference_closures
 
 
-def evaluate(net, library, n):
+def evaluate(net, library, n, *, programs=None, first_seed=7600):
     worlds = []
     start = perf_counter()
-    for i in range(len(bench.PROGRAMS)):
+    for i in (range(len(bench.PROGRAMS)) if programs is None else programs):
         path = bench.fixture(i)
         jobs = [WorldRequest(path, bench.memory(i,s,4), 282691+s, catalogue=bench.base_catalog(path),
-                             bake=True, trace_public=True) for s in range(7600,7600+n)]
+                             bake=True, trace_public=True) for s in range(first_seed, first_seed+n)]
         with torch.no_grad():
             rows = rollout(net.eval(), jobs, version="snapshot-trial", native_library=library,
                            event_mode="unified_query")

@@ -24,3 +24,30 @@ training/run "$PWD/training/round_train.py" fast "$RESULTS/mps" --rounds 1
 ```
 
 For each later reference measurement, initialize a fresh result directory with the preceding optimized working-NN.pt checkpoint named working.pt, and set --rounds to the desired final round. MLflow run f833ef22f2f148e1bd3b99e4fa6fdf71 in experiment 1 contains all 48 evaluation panels and round-level costs.
+
+## Eight workers with the reference gradient order
+
+The current default uses eight resident CPU workers. Each pair samples and independently verifies four siblings per worker. Before a backward pass, the pair reunites its eight siblings in seed order. Identical action sequences share the differentiable replay after witness agreement checks. The update uses the original eight-sibling reward mean, the original four CE partitions and the same ordered sum of four gradients. Workers share immutable parameters during each update. Four designated workers own the gradient buffers. The three full Native evaluation panels are partitioned by program and initial seed. The controller verifies the terminal teacher bank once during preparation and distributes its weight-independent records.
+
+| Continuous configuration (seed 71) | Sum of 16 training and evaluation rounds | Median round | Full process wall |
+|---|---:|---:|---:|
+| Previous four workers, serial panels | 160.91 s | 10.07 s | Unmeasured |
+| Four workers, distributed panels | 138.79 s | 8.64 s | 148.98 s |
+| Eight workers, independent gradient shards (diagnostic) | 113.97 s | 7.12 s | 122.59 s |
+| Eight workers, reference gradient order | 119.51 s | 7.51 s | 129.81 s |
+
+The two runs using distributed panels and the reference reduction reproduced the original sequence of sixteen serialized model and AdamW checkpoints. The instrumented four- and eight-worker runs also matched all sixteen per-round digests of sampled actions (16,384 native training trajectories or suffixes), the training reward and the 6,144 evaluation records. Final panel totals remain 25 regional goals, 0 complete worlds, 86 effective operations and 748 paid Cells.
+
+Independent gradient shards passed the round-16 restart probe but changed the order of floating-point reductions. During continuous training their first different sampled-action digest appeared in round 9, the first different evaluation records in round 12. Across the panel there were 37 different per-world records. This implementation remains in the diagnostic archive.
+
+On the same three rounds used for the original serial comparison (1, 8 and 16), the reference-order eight-worker implementation took 7.02, 7.25 and 8.00 s respectively. The ratio of summed historical serial times to summed new times is 6.19×. These are single-machine measurements. Eight workers consumed more CPU time than four: 617.27 vs 467.78 user CPU seconds over the continuous runs. Process wall includes startup, checkpoint writes and shutdown, and excludes external MLflow ingestion.
+
+```sh
+training/run "$PWD/training/parallel_round.py" "$RESULTS/four" 16 4
+training/run "$PWD/training/parallel_round.py" "$RESULTS/eight" 16 8
+python3 training/check_rounds.py "$RESULTS/four" "$RESULTS/eight"
+```
+
+The MLflow run IDs in experiment 1 are 1ae878a008bf45e0919451863e47d886 (four workers), 94ffe0ed06eb4028adffc362c381fc29 (independent gradients) and 351226fe483e4d2682b23910646c4b2e (reference-order gradients).
+
+Additional restarts from the same round-15 working checkpoint took 8.73 and 8.81 s for eight workers, 9.09 s for twelve and 9.04 s for sixteen. All four produced the archived round-16 checkpoint byte for byte. Process startup is outside these individual round times.
