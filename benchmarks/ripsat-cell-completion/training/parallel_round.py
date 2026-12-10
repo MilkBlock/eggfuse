@@ -313,7 +313,7 @@ def train(folder, scratch, rounds, lanes):
         subprocess.Popen(
             [
                 str(Path(__file__).with_name("run")),
-                __file__,
+                os.environ.get("CEM_WORKER_ENTRY",__file__),
                 "worker",
                 str(scratch),
                 str(k),

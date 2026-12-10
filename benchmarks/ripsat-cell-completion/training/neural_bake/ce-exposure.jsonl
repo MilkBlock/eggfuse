@@ -1,0 +1,3 @@
+{"arm": "scope", "skips": 6521, "positives": 0, "exposed": 65536}
+{"arm": "fixed", "skips": 6801, "positives": 0, "exposed": 65536}
+{"arm": "dynamic", "skips": 6801, "positives": 0, "exposed": 65536}

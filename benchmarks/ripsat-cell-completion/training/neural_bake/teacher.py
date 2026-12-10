@@ -1,0 +1,42 @@
+import os
+import json
+from pathlib import Path
+from collections import Counter
+import round_train as train
+
+
+def corpus(net):
+    protocol=os.environ['CEM_BAKE_MEMBERS']
+    os.environ['CEM_BAKE_MEMBERS']='scope'
+    try:
+        original=train.corpus(net)
+    finally:
+        os.environ['CEM_BAKE_MEMBERS']=protocol
+    result=[]
+    counts=Counter()
+    for job,suffix,_,cut in original:
+        os.environ['CEM_BAKE_MEMBERS']='scope'
+        try:
+            previous=train.world(net,job,suffix)
+        finally:
+            os.environ['CEM_BAKE_MEMBERS']=protocol
+        choices=[]
+        for d in previous['public_decisions'][cut:]:
+            if any(k=='bake' for k,_ in d['domain']):
+                assert d['chosen'][0]=='submit'
+                counts['old_skip']+=1
+            else:choices.append(d['chosen'])
+        actions=iter(choices)
+        def teacher(labels,*_):
+            if any(k=='begin' for k,_ in labels):
+                counts['new_skip']+=1
+                return ('submit',0)
+            return next(actions)
+        row=train.world(net,job,teacher)
+        assert next(actions,None) is None
+        for field in ('tape','registrations'):assert row[field]==previous[field],field
+        for field in ('credit','final','counts'):assert row['receipt'][field]==previous['receipt'][field],field
+        assert cut==row['suffix_offset']
+        result.append((job,row['choices'][cut:],train.compile_row(row),cut))
+    (Path(os.environ['CEM_ARM_RESULTS'])/(protocol+'-teachers.json')).write_text(json.dumps(dict(counts,examples=len(result))))
+    return result

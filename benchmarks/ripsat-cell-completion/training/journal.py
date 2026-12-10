@@ -12,6 +12,7 @@ def compile_row(row):
     for d in row['public_decisions']:
         decisions[d['event_count']].append(d)
     scopes={s['run']:s['options'] for s in row['certificates']}
+    pointer={s['run']:{tuple(label):(role,tag) for label,role,tag in s.get('pointer',())} for s in row['certificates']}
     records=[]; live={}; blocks=[]; events=[]; ops=[]; selections=[]
     bake_defs=[]
     ports={};fields={}
@@ -52,6 +53,10 @@ def compile_row(row):
                 if kind in ('submit','end'):return int(kind=='submit')
                 if kind=='port':return live['port',tuple(k[:2])]
                 if kind=='recipe':return live[kind,k]
+                if (kind,k) in pointer.get(run,{}):
+                    role,tag=pointer[run][kind,k]
+                    bake_defs.append(([2 if role is None else live['recipe',role]],tag))
+                    return -len(bake_defs)
                 layout=scopes[run][k]['layout']
                 bake_defs.append(([live['recipe',rid] for rid,_,_ in layout],canonical(layout)))
                 return -len(bake_defs)

@@ -1,0 +1,678 @@
+{
+  "fixed": {
+    "train": {
+      "totals": {
+        "worlds": 16384,
+        "attempt": 919,
+        "reg": 24,
+        "decisions": 224374,
+        "admitted_primitive_including_prefix": 60838,
+        "layout_steps_accepted_including_prefix": 0,
+        "complete_including_prefix": 0,
+        "expanded_extra_if_complete": 0,
+        "bake_decisions": 4014,
+        "nested_reg": 0,
+        "ever_called": 10,
+        "ever_productive": 0,
+        "calls": 11,
+        "different_binding": 11,
+        "different_binding_positive": 0,
+        "positive": 0,
+        "nested_positive": 0,
+        "templates": 12
+      },
+      "rejections": {
+        "members do not form a connected producer slice": 214,
+        "cancel": 463,
+        "repeated history member": 209,
+        "nonconsecutive native groups": 7,
+        "Native witness did not complete the submitted Higher": 2
+      },
+      "member_lengths": {
+        "2": 581,
+        "3": 338
+      }
+    },
+    "panel": {
+      "totals": {
+        "worlds": 2048,
+        "attempt": 25,
+        "reg": 1,
+        "decisions": 27668,
+        "admitted_primitive_including_prefix": 2062,
+        "layout_steps_accepted_including_prefix": 0,
+        "complete_including_prefix": 0,
+        "expanded_extra_if_complete": 0,
+        "bake_decisions": 112,
+        "nested_reg": 0,
+        "ever_called": 0,
+        "ever_productive": 0,
+        "calls": 0,
+        "templates": 1
+      },
+      "rejections": {
+        "repeated history member": 9,
+        "cancel": 11,
+        "members do not form a connected producer slice": 4
+      },
+      "member_lengths": {
+        "3": 12,
+        "2": 13
+      }
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "seconds": 6.977428791986313,
+        "max_error": 7.152557373046875e-07,
+        "inference": 0.253966333984863,
+        "regions": 12,
+        "effective": 121,
+        "paid": 783,
+        "all_goals": 0
+      },
+      {
+        "round": 2,
+        "seconds": 6.298288208025042,
+        "max_error": 9.5367431640625e-07,
+        "inference": 0.2095023330184631,
+        "regions": 11,
+        "effective": 124,
+        "paid": 838,
+        "all_goals": 0
+      },
+      {
+        "round": 3,
+        "seconds": 6.550377333012875,
+        "max_error": 1.7881393432617188e-06,
+        "inference": 0.25344737502746284,
+        "regions": 9,
+        "effective": 128,
+        "paid": 885,
+        "all_goals": 0
+      },
+      {
+        "round": 4,
+        "seconds": 6.628632500011008,
+        "max_error": 1.9073486328125e-06,
+        "inference": 0.2063517079805024,
+        "regions": 12,
+        "effective": 125,
+        "paid": 904,
+        "all_goals": 0
+      },
+      {
+        "round": 5,
+        "seconds": 6.974541959003545,
+        "max_error": 2.2649765014648438e-06,
+        "inference": 0.1947128750034608,
+        "regions": 12,
+        "effective": 118,
+        "paid": 892,
+        "all_goals": 0
+      },
+      {
+        "round": 6,
+        "seconds": 6.806759917002637,
+        "max_error": 2.0265579223632812e-06,
+        "inference": 0.1971709580393508,
+        "regions": 12,
+        "effective": 114,
+        "paid": 886,
+        "all_goals": 0
+      },
+      {
+        "round": 7,
+        "seconds": 7.020325749996118,
+        "max_error": 3.5762786865234375e-06,
+        "inference": 0.20925183297367766,
+        "regions": 12,
+        "effective": 109,
+        "paid": 867,
+        "all_goals": 0
+      },
+      {
+        "round": 8,
+        "seconds": 6.777261708048172,
+        "max_error": 2.86102294921875e-06,
+        "inference": 0.20011104200966656,
+        "regions": 15,
+        "effective": 107,
+        "paid": 856,
+        "all_goals": 0
+      },
+      {
+        "round": 9,
+        "seconds": 7.004732624976896,
+        "max_error": 3.0994415283203125e-06,
+        "inference": 0.20870666694827378,
+        "regions": 13,
+        "effective": 103,
+        "paid": 822,
+        "all_goals": 0
+      },
+      {
+        "round": 10,
+        "seconds": 7.087748083984479,
+        "max_error": 3.814697265625e-06,
+        "inference": 0.2604601670172997,
+        "regions": 18,
+        "effective": 106,
+        "paid": 825,
+        "all_goals": 0
+      },
+      {
+        "round": 11,
+        "seconds": 7.079216125013772,
+        "max_error": 4.172325134277344e-06,
+        "inference": 0.17601712502073497,
+        "regions": 23,
+        "effective": 107,
+        "paid": 829,
+        "all_goals": 0
+      },
+      {
+        "round": 12,
+        "seconds": 7.024811125011183,
+        "max_error": 4.0531158447265625e-06,
+        "inference": 0.21395812497939914,
+        "regions": 23,
+        "effective": 92,
+        "paid": 789,
+        "all_goals": 0
+      },
+      {
+        "round": 13,
+        "seconds": 7.147251916991081,
+        "max_error": 4.5299530029296875e-06,
+        "inference": 0.19665404199622571,
+        "regions": 25,
+        "effective": 93,
+        "paid": 807,
+        "all_goals": 0
+      },
+      {
+        "round": 14,
+        "seconds": 7.085656959039625,
+        "max_error": 4.172325134277344e-06,
+        "inference": 0.21156083402456716,
+        "regions": 23,
+        "effective": 84,
+        "paid": 786,
+        "all_goals": 0
+      },
+      {
+        "round": 15,
+        "seconds": 7.081472791964188,
+        "max_error": 4.410743713378906e-06,
+        "inference": 0.16644120897399262,
+        "regions": 25,
+        "effective": 87,
+        "paid": 785,
+        "all_goals": 0
+      },
+      {
+        "round": 16,
+        "seconds": 7.121821582957637,
+        "max_error": 4.0531158447265625e-06,
+        "inference": 0.1693125829915516,
+        "regions": 25,
+        "effective": 87,
+        "paid": 794,
+        "all_goals": 0
+      }
+    ]
+  },
+  "dynamic": {
+    "train": {
+      "totals": {
+        "worlds": 16384,
+        "attempt": 1119,
+        "reg": 16,
+        "decisions": 225410,
+        "admitted_primitive_including_prefix": 61106,
+        "layout_steps_accepted_including_prefix": 3,
+        "complete_including_prefix": 3,
+        "expanded_extra_if_complete": 3,
+        "bake_decisions": 6054,
+        "nested_reg": 0,
+        "ever_called": 5,
+        "ever_productive": 3,
+        "calls": 6,
+        "different_binding": 5,
+        "different_binding_positive": 3,
+        "positive": 3,
+        "nested_positive": 0,
+        "templates": 6
+      },
+      "rejections": {
+        "members do not form a connected producer slice": 129,
+        "cancel": 582,
+        "repeated history member": 391,
+        "nonconsecutive native groups": 1
+      },
+      "member_lengths": {
+        "2": 456,
+        "3": 226,
+        "1": 13,
+        "5": 119,
+        "0": 19,
+        "4": 114,
+        "6": 88,
+        "7": 38,
+        "8": 46
+      }
+    },
+    "panel": {
+      "totals": {
+        "worlds": 2048,
+        "attempt": 18,
+        "reg": 0,
+        "decisions": 27595,
+        "admitted_primitive_including_prefix": 2049,
+        "layout_steps_accepted_including_prefix": 0,
+        "complete_including_prefix": 0,
+        "expanded_extra_if_complete": 0,
+        "bake_decisions": 78,
+        "templates": 0
+      },
+      "rejections": {
+        "repeated history member": 3,
+        "cancel": 15
+      },
+      "member_lengths": {
+        "3": 10,
+        "2": 6,
+        "0": 2
+      }
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "seconds": 6.81609620800009,
+        "max_error": 7.152557373046875e-07,
+        "inference": 0.22925245796795934,
+        "regions": 12,
+        "effective": 112,
+        "paid": 717,
+        "all_goals": 0
+      },
+      {
+        "round": 2,
+        "seconds": 6.3088452920201235,
+        "max_error": 9.5367431640625e-07,
+        "inference": 0.20117879199096933,
+        "regions": 13,
+        "effective": 133,
+        "paid": 891,
+        "all_goals": 0
+      },
+      {
+        "round": 3,
+        "seconds": 6.879305458045565,
+        "max_error": 1.9073486328125e-06,
+        "inference": 0.25108595803612843,
+        "regions": 17,
+        "effective": 136,
+        "paid": 940,
+        "all_goals": 0
+      },
+      {
+        "round": 4,
+        "seconds": 6.722876084037125,
+        "max_error": 3.0994415283203125e-06,
+        "inference": 0.269934292009566,
+        "regions": 16,
+        "effective": 129,
+        "paid": 938,
+        "all_goals": 0
+      },
+      {
+        "round": 5,
+        "seconds": 7.439375958987512,
+        "max_error": 2.2649765014648438e-06,
+        "inference": 0.20936704199993983,
+        "regions": 16,
+        "effective": 120,
+        "paid": 894,
+        "all_goals": 0
+      },
+      {
+        "round": 6,
+        "seconds": 7.284792500024196,
+        "max_error": 2.0265579223632812e-06,
+        "inference": 0.215015416033566,
+        "regions": 12,
+        "effective": 110,
+        "paid": 849,
+        "all_goals": 0
+      },
+      {
+        "round": 7,
+        "seconds": 7.062062083045021,
+        "max_error": 2.9802322387695312e-06,
+        "inference": 0.23903608304681256,
+        "regions": 16,
+        "effective": 114,
+        "paid": 884,
+        "all_goals": 0
+      },
+      {
+        "round": 8,
+        "seconds": 6.7728979170206,
+        "max_error": 4.291534423828125e-06,
+        "inference": 0.18834012502338737,
+        "regions": 16,
+        "effective": 109,
+        "paid": 867,
+        "all_goals": 0
+      },
+      {
+        "round": 9,
+        "seconds": 6.878880208008923,
+        "max_error": 3.2186508178710938e-06,
+        "inference": 0.1802725419984199,
+        "regions": 16,
+        "effective": 104,
+        "paid": 845,
+        "all_goals": 0
+      },
+      {
+        "round": 10,
+        "seconds": 7.1140831670491025,
+        "max_error": 3.6954879760742188e-06,
+        "inference": 0.22632675000932068,
+        "regions": 18,
+        "effective": 101,
+        "paid": 838,
+        "all_goals": 0
+      },
+      {
+        "round": 11,
+        "seconds": 7.114688000001479,
+        "max_error": 3.814697265625e-06,
+        "inference": 0.23118841700488701,
+        "regions": 19,
+        "effective": 90,
+        "paid": 811,
+        "all_goals": 0
+      },
+      {
+        "round": 12,
+        "seconds": 7.17919112497475,
+        "max_error": 3.814697265625e-06,
+        "inference": 0.26653099997201934,
+        "regions": 21,
+        "effective": 85,
+        "paid": 774,
+        "all_goals": 0
+      },
+      {
+        "round": 13,
+        "seconds": 7.471602458972484,
+        "max_error": 3.814697265625e-06,
+        "inference": 0.17552512499969453,
+        "regions": 21,
+        "effective": 81,
+        "paid": 766,
+        "all_goals": 0
+      },
+      {
+        "round": 14,
+        "seconds": 7.1716063329949975,
+        "max_error": 4.172325134277344e-06,
+        "inference": 0.17374237498734146,
+        "regions": 23,
+        "effective": 83,
+        "paid": 784,
+        "all_goals": 0
+      },
+      {
+        "round": 15,
+        "seconds": 7.1820841250009835,
+        "max_error": 4.410743713378906e-06,
+        "inference": 0.16367687500314787,
+        "regions": 21,
+        "effective": 82,
+        "paid": 759,
+        "all_goals": 0
+      },
+      {
+        "round": 16,
+        "seconds": 7.299572916992474,
+        "max_error": 4.5299530029296875e-06,
+        "inference": 0.24986629199702293,
+        "regions": 27,
+        "effective": 90,
+        "paid": 778,
+        "all_goals": 0
+      }
+    ]
+  },
+  "scope": {
+    "train": {
+      "totals": {
+        "worlds": 16384,
+        "attempt": 3445,
+        "reg": 3193,
+        "decisions": 220331,
+        "admitted_primitive_including_prefix": 62273,
+        "layout_steps_accepted_including_prefix": 117,
+        "complete_including_prefix": 117,
+        "expanded_extra_if_complete": 117,
+        "bake_decisions": 3445,
+        "nested_reg": 1,
+        "ever_called": 1209,
+        "ever_productive": 112,
+        "calls": 1581,
+        "different_binding": 1453,
+        "different_binding_positive": 117,
+        "positive": 117,
+        "nested_positive": 0,
+        "templates": 22
+      },
+      "rejections": {
+        "Native witness did not complete the submitted Higher": 187,
+        "incomplete native consumption": 45,
+        "static layout after dynamic registration": 20
+      },
+      "member_lengths": {
+        "2": 3445
+      }
+    },
+    "panel": {
+      "totals": {
+        "worlds": 2048,
+        "attempt": 204,
+        "reg": 153,
+        "decisions": 27540,
+        "admitted_primitive_including_prefix": 2257,
+        "layout_steps_accepted_including_prefix": 7,
+        "complete_including_prefix": 7,
+        "expanded_extra_if_complete": 7,
+        "bake_decisions": 204,
+        "nested_reg": 0,
+        "ever_called": 62,
+        "ever_productive": 7,
+        "calls": 95,
+        "different_binding": 74,
+        "different_binding_positive": 7,
+        "region_known": 95,
+        "cross_region_attempt": 36,
+        "cross_region_positive": 7,
+        "positive": 7,
+        "nested_positive": 0,
+        "templates": 4
+      },
+      "rejections": {
+        "Native witness did not complete the submitted Higher": 37,
+        "incomplete native consumption": 14
+      },
+      "member_lengths": {
+        "2": 204
+      }
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "seconds": 7.5057877079816535,
+        "max_error": 4.76837158203125e-07,
+        "inference": 0.21328949998132885,
+        "regions": 13,
+        "effective": 118,
+        "paid": 702,
+        "all_goals": 0
+      },
+      {
+        "round": 2,
+        "seconds": 6.84796537499642,
+        "max_error": 8.344650268554688e-07,
+        "inference": 0.2661294999998063,
+        "regions": 20,
+        "effective": 148,
+        "paid": 893,
+        "all_goals": 0
+      },
+      {
+        "round": 3,
+        "seconds": 7.127369166992139,
+        "max_error": 1.3113021850585938e-06,
+        "inference": 0.27774683298775926,
+        "regions": 21,
+        "effective": 154,
+        "paid": 968,
+        "all_goals": 0
+      },
+      {
+        "round": 4,
+        "seconds": 7.320301916974131,
+        "max_error": 1.430511474609375e-06,
+        "inference": 0.24359433399513364,
+        "regions": 21,
+        "effective": 149,
+        "paid": 967,
+        "all_goals": 0
+      },
+      {
+        "round": 5,
+        "seconds": 7.280172083002981,
+        "max_error": 1.9073486328125e-06,
+        "inference": 0.1996730410028249,
+        "regions": 21,
+        "effective": 146,
+        "paid": 959,
+        "all_goals": 0
+      },
+      {
+        "round": 6,
+        "seconds": 7.422744708019309,
+        "max_error": 2.0265579223632812e-06,
+        "inference": 0.20615745801478624,
+        "regions": 18,
+        "effective": 134,
+        "paid": 928,
+        "all_goals": 0
+      },
+      {
+        "round": 7,
+        "seconds": 7.699948416033294,
+        "max_error": 2.2649765014648438e-06,
+        "inference": 0.210143500007689,
+        "regions": 19,
+        "effective": 132,
+        "paid": 921,
+        "all_goals": 0
+      },
+      {
+        "round": 8,
+        "seconds": 7.867064583988395,
+        "max_error": 3.2186508178710938e-06,
+        "inference": 0.2144329589791596,
+        "regions": 18,
+        "effective": 127,
+        "paid": 901,
+        "all_goals": 0
+      },
+      {
+        "round": 9,
+        "seconds": 8.890317875018809,
+        "max_error": 3.0994415283203125e-06,
+        "inference": 0.1950429169810377,
+        "regions": 19,
+        "effective": 123,
+        "paid": 889,
+        "all_goals": 0
+      },
+      {
+        "round": 10,
+        "seconds": 7.233533791964874,
+        "max_error": 2.86102294921875e-06,
+        "inference": 0.25765320897335187,
+        "regions": 14,
+        "effective": 107,
+        "paid": 840,
+        "all_goals": 0
+      },
+      {
+        "round": 11,
+        "seconds": 8.08343183301622,
+        "max_error": 4.76837158203125e-06,
+        "inference": 0.20561125001404434,
+        "regions": 19,
+        "effective": 100,
+        "paid": 828,
+        "all_goals": 0
+      },
+      {
+        "round": 12,
+        "seconds": 7.881546624994371,
+        "max_error": 3.2186508178710938e-06,
+        "inference": 0.24875541601795703,
+        "regions": 19,
+        "effective": 82,
+        "paid": 795,
+        "all_goals": 0
+      },
+      {
+        "round": 13,
+        "seconds": 7.823744083987549,
+        "max_error": 4.76837158203125e-06,
+        "inference": 0.21668887499254197,
+        "regions": 23,
+        "effective": 86,
+        "paid": 768,
+        "all_goals": 0
+      },
+      {
+        "round": 14,
+        "seconds": 7.839001416985411,
+        "max_error": 4.0531158447265625e-06,
+        "inference": 0.1961960420012474,
+        "regions": 24,
+        "effective": 84,
+        "paid": 751,
+        "all_goals": 0
+      },
+      {
+        "round": 15,
+        "seconds": 8.269415832997765,
+        "max_error": 3.337860107421875e-06,
+        "inference": 0.22741104097804055,
+        "regions": 25,
+        "effective": 88,
+        "paid": 751,
+        "all_goals": 0
+      },
+      {
+        "round": 16,
+        "seconds": 7.888464582967572,
+        "max_error": 3.5762786865234375e-06,
+        "inference": 0.210747083008755,
+        "regions": 21,
+        "effective": 84,
+        "paid": 728,
+        "all_goals": 0
+      }
+    ]
+  }
+}
