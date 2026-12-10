@@ -38,6 +38,15 @@ def world(net,job,choices,*,grad=False):
                        behavior_temperature=job.behavior_temperature,trace_public=True)
 
 
+def prefix_jobs():
+    for raw in map(json.loads,gzip.open(ROOT/'current-snapshot/full-terminal.jsonl.gz')):
+        if not raw['full']:continue
+        st=json.loads(gzip.decompress((ROOT/'fcd-v2/states'/raw['state']).read_bytes()))
+        pref=NativePrefix(**st['prefix']);p=pref.open()
+        job=WorldRequest(Path(raw['program']),p['initial'],st['source']['seed'],bake=True,prefix=pref,trace_public=True)
+        yield job
+
+
 def corpus(net):
     entries=[]
     for raw in map(json.loads,gzip.open(ROOT/'current-snapshot/full-terminal.jsonl.gz')):

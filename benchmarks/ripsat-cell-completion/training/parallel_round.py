@@ -35,6 +35,11 @@ from snapshot_student_trial import bench
 import numpy as np
 
 
+SEED = int(os.environ.get("CEM_TRAIN_SEED", SEED))
+WIDTH = int(os.environ.get("CEM_TRAIN_WIDTH", 416))
+FCD = os.environ.get("CEM_TRAIN_FCD", "1") == "1"
+
+
 def bind(net, matrix):
     at = 0
     for p in net.parameters():
@@ -147,7 +152,7 @@ def worker(folder, lane, lanes):
     writer = sys.stdout.buffer
     sys.stdout = sys.stderr
     torch.set_num_threads(1)
-    net = model(416, SEED)
+    net = model(WIDTH, SEED)
     with (folder / "teacher.pkl").open("rb") as f:
         entries = pickle.load(f)
     flat = torch.from_numpy(
@@ -282,7 +287,7 @@ def train(folder, scratch, rounds, lanes):
     if lanes not in (4, 8, 12, 16):
         raise ValueError("expected 4, 8, 12 or 16 workers")
     torch.set_num_threads(1)
-    cpu = model(416, SEED)
+    cpu = model(WIDTH, SEED)
     params = list(cpu.parameters())
     vec = torch.nn.utils.parameters_to_vector(params).detach()
     n = len(vec)
@@ -305,7 +310,11 @@ def train(folder, scratch, rounds, lanes):
         prev = c["round"]
         cpu.load_state_dict(c["model"])
         opt.load_state_dict(c["optimizer"])
-    entries = corpus(cpu)
+    if FCD:
+        entries = corpus(cpu)
+    else:
+        from round_train import prefix_jobs
+        entries = [(job, None, None, 0) for job in prefix_jobs()]
     ids = {id(e): i for i, e in enumerate(entries)}
     with (scratch / "teacher.pkl").open("wb") as f:
         pickle.dump(entries, f, protocol=5)
@@ -377,7 +386,7 @@ def train(folder, scratch, rounds, lanes):
                 before = panel()
                 t1 = monotonic()
                 count = 0
-                for batch in selected_batches(entries, random.Random(SEED + number)):
+                for batch in (selected_batches(entries, random.Random(SEED + number)) if FCD else ()):
                     parts = [
                         [(ids[id(e)], n) for e, n in batch[k::4]] for k in range(4)
                     ]
@@ -388,7 +397,7 @@ def train(folder, scratch, rounds, lanes):
                         )
                     )
                     update()
-                assert count == 4096
+                assert count == (4096 if FCD else 0)
                 t2 = monotonic()
                 ce = panel()
                 t3 = monotonic()
@@ -457,7 +466,11 @@ def train(folder, scratch, rounds, lanes):
                     tmp,
                 )
                 tmp.replace(ck)
-                os.link(ck, folder / f"working-{number:02d}.pt")
+                if not os.environ.get("CEM_COMPACT_ARCHIVE"):
+                    os.link(ck, folder / f"working-{number:02d}.pt")
+                elif number in (16, 64, 128, 256):
+                    import shutil
+                    shutil.copyfile(ck, folder / f"working-{number:02d}.pt")
                 print(
                     number,
                     round(t5 - t, 3),

@@ -42,7 +42,7 @@ if __name__=='__main__':
     driver.sample=recorded
     if sys.argv[1]!='worker':
         protocol,folder=sys.argv[1:3]
-        if protocol not in ('scope','fixed','dynamic'):raise ValueError(protocol)
+        if protocol not in ('scope','fixed','dynamic','off'):raise ValueError(protocol)
         folder=Path(folder).resolve()
         os.environ.update(CEM_BAKE_MEMBERS=protocol,CEM_ARM_RESULTS=str(folder),CEM_WORKER_ENTRY=str(here))
     if os.environ['CEM_BAKE_MEMBERS']!='scope':driver.corpus=teacher.corpus

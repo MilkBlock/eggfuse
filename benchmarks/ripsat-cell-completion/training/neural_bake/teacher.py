@@ -8,9 +8,11 @@ import round_train as train
 def corpus(net):
     protocol=os.environ['CEM_BAKE_MEMBERS']
     os.environ['CEM_BAKE_MEMBERS']='scope'
+    credit=os.environ.pop('CEM_ROOT_CREDIT',None)
     try:
         original=train.corpus(net)
     finally:
+        if credit is not None:os.environ['CEM_ROOT_CREDIT']=credit
         os.environ['CEM_BAKE_MEMBERS']=protocol
     result=[]
     counts=Counter()
