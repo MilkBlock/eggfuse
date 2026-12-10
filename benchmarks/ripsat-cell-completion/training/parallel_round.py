@@ -310,12 +310,20 @@ def train(folder, scratch, rounds, lanes):
         prev = c["round"]
         cpu.load_state_dict(c["model"])
         opt.load_state_dict(c["optimizer"])
-    if FCD:
+    asd_bank = os.environ.get("CEM_ASD_BANK")
+    if FCD and not asd_bank:
         entries = corpus(cpu)
     else:
         from round_train import prefix_jobs
         entries = [(job, None, None, 0) for job in prefix_jobs()]
     rollout_entries = entries
+    ce_entries = rollout_entries
+    if asd_bank:
+        if not FCD or os.environ.get("CEM_BAKE_MEMBERS") != "off":
+            raise ValueError("ASD arm requires CE enabled and the original no-BAKE ABI")
+        from neural_bake.teacher import verified_asd_entries
+        ce_entries = verified_asd_entries(cpu, asd_bank, rollout_entries)
+        entries = rollout_entries + ce_entries
     higher_entries = []
     if os.environ.get("CEM_HIGHER_TEACHER_DIR"):
         from neural_bake.teacher import verified_higher_entries
@@ -392,7 +400,7 @@ def train(folder, scratch, rounds, lanes):
                 before = panel()
                 t1 = monotonic()
                 count = 0
-                base_batches = selected_batches(rollout_entries, random.Random(SEED + number))
+                base_batches = selected_batches(ce_entries, random.Random(SEED + number))
                 if higher_entries:
                     higher_batches = selected_batches(higher_entries, random.Random(SEED + number))
                 for index, batch in enumerate(base_batches if FCD else ()):

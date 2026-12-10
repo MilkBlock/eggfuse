@@ -61,3 +61,22 @@ def verified_higher_entries(net):
     if not entries:
         raise ValueError("no verified cost-saving Higher demonstrations")
     return entries
+
+
+def verified_asd_entries(net, archive, rollout_entries):
+    from dataclasses import replace
+    import gzip
+    entries = []
+    with gzip.open(archive, "rt") as stream:
+        records = json.load(stream)
+    for record in records:
+        source = rollout_entries[record["index"]][0]
+        job = replace(source, seed=record["seed"], behavior_temperature=2.,
+                      prefix=source.prefix if record["restored"] else None)
+        choices = train.actions(record["choices"])
+        row = train.world(net, job, choices)
+        assert row["receipt"]["credit"] == record["credit"]
+        assert row["reward"] == record["reward"]
+        assert train.key(train.graph(row["receipt"]["final"])) == record["final_hash"]
+        entries.append((job, choices, train.compile_row(row), row["suffix_offset"]))
+    return entries
