@@ -1,0 +1,254 @@
+[
+  {
+    "seed": 7111184,
+    "actual_paid": 16,
+    "expanded_paid": 17,
+    "cost_symbols_bake": 8,
+    "page_capacity": 5,
+    "final_equal": null
+  },
+  {
+    "seed": 7115697,
+    "actual_paid": 12,
+    "expanded_paid": 13,
+    "cost_symbols_bake": 4,
+    "page_capacity": 4,
+    "final_equal": true,
+    "effective_expanded": 4,
+    "effective_original": 3,
+    "expanded_credit": {
+      "kinds": [
+        "visible_birth",
+        "function_write",
+        "effective_union",
+        "visibility_change"
+      ],
+      "ledger_sha256": "92d8a8a82f7fa4257500dc90edfb399a6081bfa0afc7a9f0c92f29345d35f8f2",
+      "origins": [
+        [
+          1,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          10,
+          1
+        ],
+        [
+          12,
+          1
+        ]
+      ],
+      "runs": 5,
+      "signed_external": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "signed_internal": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uncredited": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "original_credit": {
+      "kinds": [
+        "visible_birth",
+        "function_write",
+        "effective_union",
+        "visibility_change"
+      ],
+      "ledger_sha256": "92d8a8a82f7fa4257500dc90edfb399a6081bfa0afc7a9f0c92f29345d35f8f2",
+      "origins": [
+        [
+          1,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          10,
+          1
+        ],
+        [
+          2305843009213693952,
+          1
+        ]
+      ],
+      "runs": 5,
+      "signed_external": [
+        3,
+        0,
+        0,
+        0
+      ],
+      "signed_internal": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "uncredited": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "original_tokens": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "renamed_internal": {
+      "2305843009213693952": 13
+    }
+  },
+  {
+    "seed": 7114871,
+    "actual_paid": 10,
+    "expanded_paid": 11,
+    "cost_symbols_bake": 4,
+    "page_capacity": 4,
+    "final_equal": true,
+    "effective_expanded": 4,
+    "effective_original": 3,
+    "expanded_credit": {
+      "kinds": [
+        "visible_birth",
+        "function_write",
+        "effective_union",
+        "visibility_change"
+      ],
+      "ledger_sha256": "5fa39ad5a790f93c4e241e26d6342f8488583197929d9a87788d39f3bc891808",
+      "origins": [
+        [
+          1,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          10,
+          0
+        ],
+        [
+          11,
+          1
+        ]
+      ],
+      "runs": 5,
+      "signed_external": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "signed_internal": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uncredited": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "original_credit": {
+      "kinds": [
+        "visible_birth",
+        "function_write",
+        "effective_union",
+        "visibility_change"
+      ],
+      "ledger_sha256": "5fa39ad5a790f93c4e241e26d6342f8488583197929d9a87788d39f3bc891808",
+      "origins": [
+        [
+          1,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          10,
+          0
+        ],
+        [
+          2305843009213693952,
+          1
+        ]
+      ],
+      "runs": 5,
+      "signed_external": [
+        3,
+        0,
+        0,
+        0
+      ],
+      "signed_internal": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "uncredited": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "original_tokens": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "renamed_internal": {
+      "2305843009213693952": 11
+    }
+  }
+]

@@ -60,3 +60,7 @@ python3 neural_bake/measure.py "$RESULTS"
 ```
 
 MLflow experiment 1 contains A (614fc85f4af9420db42ed04e12c1f64c), B (7586496fd507495389f8fe1abec053f5) and C (1a15f2ab69dd40a9aa3592ffd5264608). Timing is CPU wall time inside each round including the three evaluations, excluding startup, file writes and independent audits. It is a single-seed comparison.
+
+### Same-terminal expansion and the reward ledger
+
+We independently replayed all three productive dynamic-member cases. Replacing the productive Higher by the actual accepted Primitive steps in worlds 7115697 and 7114871 gave the same final facts and the same Native mutation ledger digest. The expanded tapes required 13 instead of 12 and 11 instead of 10 paid Cells respectively. In each case the four accepted native contributions split into three external and one internal origin in the Higher tape. In the expanded tape all four were external. The unchanged reward function iterates the external signed tape and sums credit at its signed tokens with parents. It consequently credited only three effective operations to the compressed tape and four to the expanded tape. The difference is worth 1,000 ticks before subtracting request and symbol costs. In world 7111184 direct expansion would require 17 paid Cells and five requests on one page, exceeding both limits; that expansion was not executed. These are concrete same-terminal comparisons on two trajectories. The reward was held fixed throughout all training.
