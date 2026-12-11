@@ -1,0 +1,42 @@
+--- a/src/cell-runtime/src/graph_tokens.rs
++++ b/src/cell-runtime/src/graph_tokens.rs
+@@ -34,6 +34,13 @@
+         let mut boundary = vec![];
+         let mut exports = vec![BTreeSet::new(); steps.len()];
+         for (i, (rid, group, inputs)) in steps.iter().enumerate() {
++            // Empty relative groups are publication fences, never synthetic requests.
++            if *group > 4096 || (i == 0 && *group != 0) {
++                return Err("invalid initial group or schedule exceeds budget".into());
++            }
++            if *group > groups.len() {
++                groups.resize(*group, i..i);
++            }
+             if *group == groups.len() {
+                 groups.push(i..i + 1);
+             } else if group.checked_add(1) == Some(groups.len()) {
+@@ -438,12 +445,25 @@
+                         );
+                     }
+                 }
++            }
++            if plan.groups[inst.group].is_empty() {
++                // Only internal groups can be empty. Consume exactly this publication.
++                inst.group += 1;
++                keep.push(inst);
++                continue;
+             }
+             if plan.scheduled(inst.group, rules) {
+                 for step in plan.groups[inst.group].clone() {
+                     if self.feedback {
+                         self.origins.insert(self.next, inst.root);
+                     }
++                    // After a publication fence, a fully named non-nullary step uses the
++                    // same current-snapshot admission as its explicit primitive expansion.
++                    // This preserves the actual REF version and all joint LHS checks.
++                    if inst.group > 0 && plan.groups[inst.group - 1].is_empty()
++                        && !plan.steps[step].2.is_empty() {
++                        self.initial_tokens.insert(self.next);
++                    }
+                     Self::emit(plan, &mut inst, step, run, &mut self.next, queue)?;
+                     self.counts.issued_steps += 1;
+                 }

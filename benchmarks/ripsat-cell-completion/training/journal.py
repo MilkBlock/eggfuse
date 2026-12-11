@@ -53,6 +53,10 @@ def compile_row(row):
                 if kind in ('submit','end'):return int(kind=='submit')
                 if kind=='port':return live['port',tuple(k[:2])]
                 if kind=='recipe':return live[kind,k]
+                if (kind,k) in d.get('member_tags',{}):
+                    role,tag=d['member_tags'][kind,k]
+                    bake_defs.append(([2 if role is None else live['recipe',role]],tag))
+                    return -len(bake_defs)
                 if (kind,k) in pointer.get(run,{}):
                     role,tag=pointer[run][kind,k]
                     bake_defs.append(([2 if role is None else live['recipe',role]],tag))
