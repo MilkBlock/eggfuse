@@ -16,6 +16,7 @@ export function samplingInfo(request) {
     request.reserve_first && '预留配对',
     request.protect_pairs && '保护配对祖先',
     request.finish_pair && '补齐已选配对',
+    typeof request.complete_third === 'boolean' && '第三槽优先 ' + (request.complete_third ? '开' : '关'),
     coverage_seed != null && '覆盖种子 ' + coverage_seed,
     cross_checks != null && '交叉检查请求上限 ' + cross_checks + ' 组',
   ]
@@ -31,6 +32,7 @@ export function samplingInfo(request) {
     ['reserve_first', '优先满足配对预留'],
     ['protect_pairs', '延后使用配对祖先'],
     ['finish_pair', '优先补齐已开始的配对'],
+    ['complete_third', '同成本补齐第三槽'],
     ['cross_panel', '展开二选一组合'],
   ]) {
     if (typeof request[key] === 'boolean')

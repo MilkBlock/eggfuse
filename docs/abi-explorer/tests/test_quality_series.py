@@ -58,6 +58,19 @@ class QualitySeriesTest(unittest.TestCase):
                     self.assertEqual(issue["positions"], pin.positions)
                     self.assertEqual(issue["refs"], pin.refs)
 
+    def test_complete_third_is_explicit_and_separate_from_last_slot_priority(self):
+        issue = example()
+        req = issue['request']
+        req.update(prefix='tuples', eligibility='visible', prefer_novel=True, reserve_first=True,
+                   protect_pairs=True, finish_pair=True, complete_third=False)
+        self.verify(issue)
+        req['complete_third'] = True
+        self.verify(issue)
+        for patch in (dict(prefix='feeders'), dict(program='mini'), dict(eligibility='observe'),
+                      dict(complete_third=1), dict(finish_pair=False), dict(reserve_first=False)):
+            with self.subTest(patch=patch), self.assertRaises(ValueError):
+                self.verify(dict(issue, request=dict(req, **patch)))
+
     def test_no_implicit_legacy_defaults_for_new_entries(self):
         with self.assertRaises(ValueError):
             self.verify(ISSUANCES["Fresh-EggCC"])

@@ -203,3 +203,14 @@ test('five-parent controls vary only P3 and P4, with distinct positive final sta
     assert.equal(nativeGrid(copy,source.refs),null)
   }
 })
+
+test('third-slot priority is never inferred from the sampler name', () => {
+  const settings = {prefix: 'tuples', finish_pair: true}
+  assert.doesNotMatch(samplingInfo(settings).inline, /第三槽优先/)
+  for (const flag of [false,true]) {
+    const description = samplingInfo({...settings, complete_third:flag})
+    const label = flag ? '开' : '关'
+    assert.ok(description.inline.includes('第三槽优先 '+label))
+    assert.ok(description.sections[0][1].includes('complete_third　'+label))
+  }
+})

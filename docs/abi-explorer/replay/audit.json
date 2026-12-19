@@ -1,0 +1,630 @@
+{
+  "version": "fresh-replay-index/1",
+  "published": false,
+  "release": null,
+  "training_authority": false,
+  "training_exposure": null,
+  "independent_validation": null,
+  "index": "bbe7b6f4deff97cbca6b0da1684374462ad243e2003780b367a1c49c4af5dd79",
+  "sha256": "d204af10e5675fe7119f83aff7b68c954bb20e187c63f263064e549624dc95d5",
+  "order": "c07a4c485f81a760118cb9c2bb25d80095d8e1673100f1e83868095ef3fc079d",
+  "program": "d1423790c896fd40f6df577f4d79710721fde6954afba60989512a3a58bf38b6",
+  "world": "4c0f0ada2b7a0e929e90409e3d65ed0817fcb41b015fcdbb679e79c741eb4cc1",
+  "studies": 38,
+  "counts": {
+    "raw_issued": 642,
+    "unique_cells": 266,
+    "dual_unique": 165
+  },
+  "draws": {
+    "all": 165,
+    "fork": 50,
+    "late": 15
+  },
+  "shape": {
+    "three": 52,
+    "fork3": 13
+  },
+  "arity": {
+    "1": 23,
+    "2": 90,
+    "3": 29,
+    "5": 23
+  },
+  "refs": 405,
+  "rules": 21,
+  "sources": [
+    {
+      "summary": "a2b0fcd38c29ab87514dde65d18bdf406c2721627c17742d0781aabb2061ec56",
+      "request": {
+        "seed": 841710,
+        "rounds": 16,
+        "trials": 120,
+        "draws": 24,
+        "program": "sum-divisors",
+        "coverage_seed": 35717,
+        "prefix": "original"
+      },
+      "bank": "d9910161637ddc903f37a20a29d9beaea1a102abb6064e21615aa8e0d9413b80",
+      "order": "805d2ba6cfc9da412af08949fe4105f1fb2714039f04b25326dae5bbc8bdf2e8",
+      "evidence": "e81550fb7ee4c7a924cd4779b77e34e2e7d24d36c1a029756aa4fd05b657918b",
+      "issued": 18,
+      "revision": "1c482af17526470905bd4ec75319540b90e11d27",
+      "keep": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ]
+    },
+    {
+      "summary": "d0518c7c1b32d07f1b1081c7aa3d78f9b1bf51846c1dc04a802379ffaa333272",
+      "request": {
+        "seed": 841710,
+        "rounds": 16,
+        "trials": 120,
+        "draws": 24,
+        "program": "sum-divisors",
+        "coverage_seed": 35717,
+        "prefix": "feeders"
+      },
+      "bank": "041d17687536a7e76cf5f870a1ed92485ca09c8135e7a9ed042d9127930452a4",
+      "order": "3774491a3ee5a0e67fd712a750ba8061b47c2a15d80da544dd6d2a6ba484604a",
+      "evidence": "ed8f0c8bb24b8d5924dd16b928aa1a3fe298e77a0519f76d9b76757dbf539bf9",
+      "issued": 16,
+      "revision": "1c482af17526470905bd4ec75319540b90e11d27",
+      "keep": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        9,
+        10,
+        11,
+        12,
+        14,
+        15
+      ]
+    },
+    {
+      "summary": "ad38a88a575928583daf4a7cf27a7ae8743fb38896660ba8ebb8ad75e99d471b",
+      "request": {
+        "seed": 841710,
+        "rounds": 16,
+        "trials": 120,
+        "draws": 24,
+        "program": "sum-divisors",
+        "coverage_seed": 35717,
+        "prefix": "feeders",
+        "eligibility": "visible"
+      },
+      "bank": "6da5580c6d0fe517b9080031007882c30abdb1ae20ef983c83662fb7b01561f0",
+      "order": "720202755835f474e3c0a2ee2a54536c1449443b0b41ec89937411c11483731d",
+      "evidence": "de693febe084a3c6f2786dfb4a187b4cda565be5bad126decdf328ee64e9092a",
+      "issued": 18,
+      "revision": "08abbe55ce140816d37930da377d1d01786098a5",
+      "keep": [
+        0,
+        1,
+        2,
+        5,
+        8,
+        9,
+        12,
+        15,
+        16,
+        17
+      ]
+    },
+    {
+      "summary": "614c466fc766238602595e8a4cd01b9875643a931263cbb21b219f6297fb8a53",
+      "request": {
+        "seed": 841710,
+        "rounds": 16,
+        "trials": 120,
+        "draws": 24,
+        "program": "sum-divisors",
+        "coverage_seed": 35717,
+        "prefix": "feeders",
+        "eligibility": "distinct"
+      },
+      "bank": "fa4e16dc899cca4ee09ebf7b745bcee04567550c57d095351debdb0d3cbfd6a7",
+      "order": "9ebb980072770a331775a5cad2b37167e0bd836455bc0628dc55e649155481ea",
+      "evidence": "92cb3acc142d0ec5746469ed17864e6ca87bda27c8065d810ccaedc8fb83a374",
+      "issued": 21,
+      "revision": "08abbe55ce140816d37930da377d1d01786098a5",
+      "keep": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        7,
+        9,
+        11,
+        15,
+        18,
+        19,
+        20
+      ]
+    },
+    {
+      "summary": "52e659e143157d31d1309e369cce8a0cf95125bc6ffb9015d7b75ec49b5f9a5c",
+      "request": {
+        "seed": 3,
+        "rounds": 12,
+        "trials": 120,
+        "draws": 12,
+        "program": "sum-divisors",
+        "coverage_seed": 35717,
+        "prefix": "wave",
+        "eligibility": "visible",
+        "prefer_novel": false
+      },
+      "bank": "33f4ab8358523c0fcb15b5f16858fd64e77f48e941d8ac66be0aaa892838276f",
+      "order": "04cefb64f8cbbaa5e34a59a89d8d8e254ee20835c5baceeed86d59ff769d6521",
+      "evidence": "2b1ea97c6a5b35da8049e9afd396cb88e42a623823ae1f9ad4666b2e5a62bf41",
+      "issued": 12,
+      "revision": "cb7ad92c40db2b464adbbdcf85b68bc4f76647f3",
+      "keep": [
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "summary": "26e0782fee4962710567401be58babd74d8ea8c7ef56d0a13c92351bf4176ef4",
+      "request": {
+        "seed": 841710,
+        "rounds": 16,
+        "trials": 120,
+        "draws": 24,
+        "program": "sum-divisors",
+        "coverage_seed": 35717,
+        "prefix": "feeders",
+        "eligibility": "visible",
+        "prefer_novel": true
+      },
+      "bank": "ff430825e268453f93dbdbab82996e1c5e113ca389b98cbdaedfc7dd716f2c7b",
+      "order": "ebed2e48f0bd40845d81c35d3c79d505c4ddd3f0963e670294e2dafdfbfbb981",
+      "evidence": "fd166ebe356ca5403bf473eb2f92c023cd78c4026de4d433f20f51042df35d2c",
+      "issued": 21,
+      "revision": "17b9e6583c46a9f9df517374823da4ab13899498",
+      "keep": [
+        14
+      ]
+    },
+    {
+      "summary": "f2ff5fc9db7f6af8c7ecb411d07afd320e32b3bb34719214b2958d61d4cbc3ce",
+      "request": {
+        "seed": 841710,
+        "rounds": 16,
+        "trials": 120,
+        "draws": 24,
+        "program": "sum-divisors",
+        "coverage_seed": 46337,
+        "prefix": "feeders",
+        "eligibility": "visible",
+        "prefer_novel": true
+      },
+      "bank": "0e0d811a47bfc39624d58f542065f23860e927f8a16784897584eb224d083954",
+      "order": "ab6d3e89151b7b9cd9d65da5aac68b5e2a59723ac08c6e2887c8d755a7966556",
+      "evidence": "fb447e40c6f1e34fa9ec7ad7ad44028c2e559c5e68f25996c23c1009bc8a90cc",
+      "issued": 20,
+      "revision": "17b9e6583c46a9f9df517374823da4ab13899498",
+      "keep": [
+        9,
+        12,
+        13,
+        15,
+        16,
+        17,
+        18,
+        19
+      ]
+    },
+    {
+      "summary": "ffb1289aca6f6beb29f63544901af84ec12a4a2caf8e214133e2b9cda3126a75",
+      "request": {
+        "seed": 841710,
+        "rounds": 16,
+        "trials": 120,
+        "draws": 24,
+        "program": "sum-divisors",
+        "coverage_seed": 46337,
+        "prefix": "feeders",
+        "eligibility": "visible",
+        "prefer_novel": false
+      },
+      "bank": "0fdbd8a873249da84fe7f3fd806f9004178d4e3a101d8665457f1387f2c144b0",
+      "order": "ca0f024030ca7a2d88cee1869c8811056a1bcd59077f34ad8c0cb704f358cf9d",
+      "evidence": "51c398305079827bb6ac49aafc22fe7514368b329533d46258ff25b6b7a49c2d",
+      "issued": 17,
+      "revision": "17b9e6583c46a9f9df517374823da4ab13899498",
+      "keep": [
+        15
+      ]
+    },
+    {
+      "summary": "715c16124dcbbe6b928cf1186f5914ccd8fae02a9e25063e5b51d826bed514ba",
+      "request": {
+        "seed": 841710,
+        "rounds": 16,
+        "trials": 120,
+        "draws": 24,
+        "program": "sum-divisors",
+        "coverage_seed": 59999,
+        "prefix": "feeders",
+        "eligibility": "visible",
+        "prefer_novel": false
+      },
+      "bank": "6ddeba7fbb2af56f09e25548869192a2d2a8f6b0d8e3ab0a95b2a1fbedd13fc8",
+      "order": "95dc5c4687f1c53f87d1cc49b949dedc1b2838bd5c82198d548c34d2bb548e3e",
+      "evidence": "7935b58f32be6e48c6548d770fcbc47d51052a8a22c4da1c70400445325bef41",
+      "issued": 17,
+      "revision": "17b9e6583c46a9f9df517374823da4ab13899498",
+      "keep": [
+        4,
+        6,
+        7,
+        8,
+        11,
+        16
+      ]
+    },
+    {
+      "summary": "bb31088f043724d7ca90b19f9bd3790549f01d1d18b588392e1e73ba3b91adf9",
+      "request": {
+        "seed": 841710,
+        "rounds": 16,
+        "trials": 120,
+        "draws": 24,
+        "program": "sum-divisors",
+        "coverage_seed": 59999,
+        "prefix": "feeders",
+        "eligibility": "visible",
+        "prefer_novel": true
+      },
+      "bank": "cbc7906d3d802d6df8a89df62f22650c6a842494d9e617c64da9b69635e910db",
+      "order": "ee41bc95bca7f2adc16c02eba102a5037065a6022bcdeadd112602b82b70bbe1",
+      "evidence": "59471947885d7aa3eb154ea810fd805e64f07fc393792d7ce6e0e6578746b65e",
+      "issued": 20,
+      "revision": "17b9e6583c46a9f9df517374823da4ab13899498",
+      "keep": [
+        18
+      ]
+    },
+    {
+      "summary": "36f13a5823823d46031f20e69df97b7db33d6dbaca76af3b06abf346fa6b7673",
+      "request": {
+        "seed": 3,
+        "rounds": 12,
+        "trials": 120,
+        "draws": 12,
+        "program": "sum-divisors",
+        "coverage_seed": 35717,
+        "prefix": "shared",
+        "eligibility": "visible",
+        "prefer_novel": false,
+        "cross_checks": 4
+      },
+      "bank": "e4e0d35c1ed7592537b7be7db769ec21313e417fbd0387a6061360bb823f6494",
+      "order": "f6e9a64d77ac8e0394c710e7d032464d65a22f54ff268f997340da7be1072306",
+      "evidence": "2c5a53fc18e65e0db01e64faee5e0cb2b43c957111da54e6fe497f0fd68cc5af",
+      "issued": 12,
+      "revision": "3ed2bc04a39a9c28c919a460ddfed7e8fcfd9ba0",
+      "keep": [
+        0,
+        4,
+        5,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "summary": "cdc0ff76efa991d3c4e6c71b68f0a0e5f57cafe9c01cb4189752d3a6d7fc0e58",
+      "request": {
+        "seed": 3,
+        "rounds": 12,
+        "trials": 120,
+        "draws": 12,
+        "program": "sum-divisors",
+        "coverage_seed": 35717,
+        "prefix": "relations",
+        "eligibility": "visible",
+        "prefer_novel": false,
+        "cross_checks": 4
+      },
+      "bank": "22c0bb44a2c9b69f20be7fcb86f0f0aba453b10030b3f23cee71313ee3b69362",
+      "order": "daddf23c0c8e5fd0aec97eea2fccc355bc4578fb3b87a48f13bcfabb9944f070",
+      "evidence": "754acce04ed6e6508566d170c957825cb4b3e4b0ad3adfb499054dd1bfc65a7b",
+      "issued": 12,
+      "revision": "12798d328ecafe57d707f33468b028bf800698ac",
+      "keep": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "summary": "a22d191d5e6948052e91c367744c76327664828864d239ad68be8929f1b1712b",
+      "request": {
+        "seed": 841710,
+        "rounds": 16,
+        "trials": 120,
+        "draws": 24,
+        "program": "sum-divisors",
+        "coverage_seed": 76231,
+        "prefix": "feeders",
+        "eligibility": "visible",
+        "prefer_novel": true,
+        "cross_checks": 0,
+        "cross_panel": false,
+        "reserve_first": false
+      },
+      "bank": "4b67ff067a044ff72cce9f6bde585ac10aaa2f703da5f39bc9cd94b73cd6f386",
+      "order": "9f497e947701611d38489285e5191f5b41738d5efa31faefd94b1b8f30fcdb32",
+      "evidence": "bb0cddcfaede8ea1445c162b6d17285d10aa395d98a570f0b5d05096359b6a21",
+      "issued": 19,
+      "revision": "255b66ec9b5b4fff3515820cf82e9216bdad6d14",
+      "keep": [
+        0,
+        11
+      ]
+    },
+    {
+      "summary": "241b312500e5d657c9b6323877494d09fa3d5e70920f50c476885631dcda0321",
+      "request": {
+        "seed": 854920,
+        "rounds": 32,
+        "trials": 120,
+        "draws": 64,
+        "program": "sum-divisors",
+        "coverage_seed": 110317,
+        "prefix": "feeders",
+        "eligibility": "visible",
+        "prefer_novel": true,
+        "cross_checks": 0,
+        "cross_panel": false,
+        "reserve_first": false,
+        "protect_pairs": false
+      },
+      "bank": "3d2476b88900eff631a21dc82e3a3079cc571c5d8eb5124db8cf49064e32042a",
+      "order": "30c449a4c5a626fb76ce0cc8abf76046ed6717e7014649099eace478e1fb483c",
+      "evidence": "be17baeac977589d70507d5bc4d40869abbc7b0df7fc00b4a4750450da071522",
+      "issued": 57,
+      "revision": "f960c46eb15439252c573b71bb8d851563fab2af",
+      "keep": [
+        0,
+        3,
+        5,
+        7,
+        9,
+        10,
+        11,
+        12,
+        15,
+        17,
+        19,
+        21,
+        22,
+        25,
+        26,
+        28,
+        32,
+        33,
+        34,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        46,
+        48,
+        49,
+        53,
+        56
+      ]
+    },
+    {
+      "summary": "bd7a7854c4de39ad3be20be962fcfd9ad9ca3b2c38eb25488a8b4445137733e8",
+      "request": {
+        "seed": 841782,
+        "rounds": 16,
+        "trials": 120,
+        "draws": 24,
+        "program": "sum-divisors",
+        "coverage_seed": 67019,
+        "prefix": "feeders",
+        "eligibility": "visible",
+        "prefer_novel": true,
+        "cross_checks": 0,
+        "cross_panel": false,
+        "reserve_first": true,
+        "protect_pairs": true,
+        "finish_pair": false
+      },
+      "bank": "33134fb9a3c92ae619e2883898244084512525da79002a081a5c3d786ce8482f",
+      "order": "93ffc40b8502a43777a139cb6bf5d5c534edffdae7a9a519e33b18c8bbfb261d",
+      "evidence": "bddc00c2411ea9d272f01cce719a7ca1860146c0307d36ed15003bf9973a3029",
+      "issued": 17,
+      "revision": "37424a4b30090dc1a8f2eb5ef5b17a7e30b446d4",
+      "keep": [
+        5,
+        6,
+        8,
+        11,
+        13,
+        14,
+        15
+      ]
+    },
+    {
+      "summary": "e4a5f6ff7406959b712bd2408574219772b3d022726be5447089309a936a153b",
+      "request": {
+        "seed": 841782,
+        "rounds": 16,
+        "trials": 120,
+        "draws": 24,
+        "program": "sum-divisors",
+        "coverage_seed": 91033,
+        "prefix": "feeders",
+        "eligibility": "visible",
+        "prefer_novel": true,
+        "cross_checks": 0,
+        "cross_panel": false,
+        "reserve_first": true,
+        "protect_pairs": true,
+        "finish_pair": true
+      },
+      "bank": "6234969e43c1c1288cd1e6b06a423e1269e20a3137cc74e010d05533fe744ef0",
+      "order": "d135c9d103560a0b5b7316cc6776f2da5c456f74846804cc0e7f27ba366f7b3f",
+      "evidence": "9b1ae621109a976bac046ab3723eabcf763c6fa55b1157fcf126a5a7259c02d6",
+      "issued": 16,
+      "revision": "37424a4b30090dc1a8f2eb5ef5b17a7e30b446d4",
+      "keep": [
+        4,
+        10,
+        12
+      ]
+    },
+    {
+      "summary": "7cf733a9754e5c2e8155a7e97d46513c71d94d163ae474505ae02235f93211a8",
+      "request": {
+        "seed": 841782,
+        "rounds": 16,
+        "trials": 120,
+        "draws": 24,
+        "program": "sum-divisors",
+        "coverage_seed": 114041,
+        "prefix": "feeders",
+        "eligibility": "visible",
+        "prefer_novel": true,
+        "cross_checks": 0,
+        "cross_panel": false,
+        "reserve_first": true,
+        "protect_pairs": true,
+        "finish_pair": false
+      },
+      "bank": "be325e2244060261997e28259826c5a772570a110c72cbcd59c66f93fb709195",
+      "order": "2ef947b493d4d95a182083b952cabb028813dfce2fff5bc81663723018c0423e",
+      "evidence": "4904f180b963ea6a20467f60dd6c7b49e000c8ef90e07a3b9d8bc822707b3360",
+      "issued": 17,
+      "revision": "37424a4b30090dc1a8f2eb5ef5b17a7e30b446d4",
+      "keep": [
+        1,
+        8,
+        12
+      ]
+    },
+    {
+      "summary": "6040b8bc522f3974e87583f84accd4c37255d9fd75df2cc3cc4ac9e939723972",
+      "request": {
+        "seed": 864314,
+        "rounds": 4,
+        "trials": 80,
+        "draws": 16,
+        "program": "sum-divisors",
+        "coverage_seed": 132173,
+        "prefix": "tuples",
+        "eligibility": "visible",
+        "prefer_novel": true,
+        "cross_checks": 4,
+        "cross_panel": true,
+        "reserve_first": true,
+        "protect_pairs": true,
+        "finish_pair": true
+      },
+      "bank": "846060b406b9c01734f4d017265f64273dd955f2fc4517fcef28f547bfcad3ec",
+      "order": "9182a5c91a47ed0bc7df39e46f7f2997ed51e01dbb32a71d325694b48ed680e3",
+      "evidence": "41152f5e59dccb0118ed45fc432bb83ed3b17b78137e7190a3e4fff4f07fd621",
+      "issued": 7,
+      "revision": "9b2d33385a1ecc328fdfb8ea9c05ca34a91eceaf",
+      "keep": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "summary": "85a059a5317d37e05c747614066dd21a96f3335defcc314577e0bb9f83c0063b",
+      "request": {
+        "seed": 868010,
+        "rounds": 16,
+        "trials": 80,
+        "draws": 24,
+        "program": "sum-divisors",
+        "coverage_seed": 173021,
+        "prefix": "tuples",
+        "eligibility": "visible",
+        "prefer_novel": true,
+        "cross_checks": 4,
+        "cross_panel": true,
+        "reserve_first": true,
+        "protect_pairs": true,
+        "finish_pair": true
+      },
+      "bank": "fee4ddefd53dcb63c818cd636fa8b54b7d29372823045891a2ec3dcdd8dd8f93",
+      "order": "a1b2a7f7e51c1204e8e0c631349ff88f2ae0166238f464e178218d25406af59a",
+      "evidence": "cb99807325b3c6d56d344e04f2ab4f72766e20bd36f194c17fbd4cbc315c12d1",
+      "issued": 21,
+      "revision": "9b2d33385a1ecc328fdfb8ea9c05ca34a91eceaf",
+      "keep": [
+        0,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        16,
+        17,
+        18,
+        19,
+        20
+      ]
+    }
+  ]
+}

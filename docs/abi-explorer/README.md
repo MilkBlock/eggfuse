@@ -70,6 +70,12 @@ DS2-H 的增量清单摘要前缀为 `30ecb03c`。GRID 是独立扩展，未进�
 
 两份快照有重叠。站点独立加载 `Fresh-Expanded.jsonl.gz` 和 `Fresh-Union.jsonl.gz`，对照 [expanded.json](replay/expanded.json) 与 [inventory.json](replay/inventory.json)。两边分别校验、建索引，无法跨快照切换分支或继承。点[去重与分叉对照](web/inventory.mjs)里的批次切换范围，再点数字可在原表对应行随机回放。第三槽分叉只以至少三槽的记录为分母。
 
+### 38 批复核和第三槽配对
+
+[打开 38 批可切换 P3 的记录](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Audit&mode=fork3)。29 批后追加一次复跑、两次元组探索、六次配对签发，642 → 266 → 165。19 份分片有保留记录。405 个有序 REF，规则 21/548。任意分叉 50/165，后槽分叉 15/165，第三槽分叉 13/52。按位置回放时对照 [audit.json](replay/audit.json)。导出和元数据由 [index_export.py](offline/index_export.py) 和 [index_metadata.py](offline/index_metadata.py) 使用同一组五个参数独立生成。两者均只向标准输出写结果。元数据随契约版本归档，`Fresh-Audit.jsonl.gz` 留在仓库外。
+
+主仓 67f5b22e 的六个独立分片名为 `Fresh-Third1A` 到 `Fresh-Third3B`，分别追加 `.jsonl.gz`。A 沿用配对补齐，B 仅多开 `complete_third`。在[同池对照](web/third-pairs.mjs)中选择种子，抽取同侧可换 P3 的样本。三次的分叉前缀从 2、2、2 变为 5、5、4，但不同前缀从 12、12、11 减到 8、8、9。每批 24 抽，14 条签发。在前 32 批上净增 0 条。各批不能累加为独立训练样本。
+
 ### 五个父槽如何联动
 
 [打开 P3 和 P4 的交叉核验](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Tuples&id=Fresh-Tuples.6ae809fe6c29e6d3.4&step=4&target=1)。这次沿用 sum-divisors 原始规则，从实际菜单中优先选择元组类型和索引的生产步骤。AideDoc 在五槽调用上展示 P3、P4 的四种组合。其余三个槽位保持不变。两条原配的终图不同。第三槽可换并不意味着第四槽可以独立选择。
@@ -104,6 +110,8 @@ DS2-H 的增量清单摘要前缀为 `30ecb03c`。GRID 是独立扩展，未进�
 | `all` | 选定范围的全部发布记录 |
 | `fork` | 至少一个父槽出现分叉 |
 | `late` | 第二槽或之后至少一个父槽出现分叉 |
+| `three` | 至少有三个父槽 |
+| `fork3` | 固定前两槽后第三槽有至少两个地址 |
 
 每条符合条件的记录只计一次，抽样等概率，连续抽取时有其他可选记录便跳过当前记录。手动切换分支按地址定位另一条记录，后续槽的分叉情况可能随之变化。复制链接可复看指定记录和步骤。
 

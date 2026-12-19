@@ -130,8 +130,12 @@ def _check_series(issue):
                 or (request[flag] and request.get(dependency) is not True)
             )
             for flag, dependency in (("reserve_first","prefer_novel"), ("protect_pairs","reserve_first"),
-                                     ("finish_pair","protect_pairs"))
+                                     ("finish_pair","protect_pairs"), ("complete_third","finish_pair"))
         )
+        or ("complete_third" in request and (
+            request.get("prefix") != "tuples" or request["program"] != "sum-divisors"
+            or request["complete_third"] and request.get("eligibility") != "visible"
+        ))
         or counts["selected"] > request["draws"]
         or counts["receiver_calls"] > request["rounds"] * request["trials"]
     ):

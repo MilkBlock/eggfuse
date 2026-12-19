@@ -9,6 +9,8 @@ from .releases import ALL_SEGMENTS, Segment
 
 NAME = "Fresh-Union"
 EXPANDED = "Fresh-Expanded"
+AUDIT = "Fresh-Audit"
+SCOPES = ((NAME, "inventory.json"), (EXPANDED, "expanded.json"), (AUDIT, "audit.json"))
 
 
 class Inventory(NamedTuple):
@@ -90,9 +92,9 @@ def require_row(row, source, index, meta):
 def load_inventories(folder):
     """A missing optional manifest disables only its own scope. Invalid pins must fail closed."""
     result = {}
-    for name, filename in ((NAME, "inventory.json"), (EXPANDED, "expanded.json")):
+    for name, filename in SCOPES:
         path = folder / filename
-        if name == EXPANDED and not path.exists():
+        if name != NAME and not path.exists():
             continue
         if name in ALL_SEGMENTS:
             raise ValueError("inventory is not a new release or a single issuance")

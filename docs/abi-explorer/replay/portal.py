@@ -22,6 +22,8 @@ ASSETS = {
     "graph.js": "text/javascript",
     "native-grid.mjs": "text/javascript",
     "inventory.mjs": "text/javascript",
+    "third-pairs.mjs": "text/javascript",
+    "third-pairs.css": "text/css",
     "retention.mjs": "text/javascript",
     "quality.mjs": "text/javascript",
     "comparison.mjs": "text/javascript",
@@ -29,6 +31,7 @@ ASSETS = {
 REPLAY_KEYS = ("dataset", "mode", "id", "step", "target", "inherit", "graph")
 INCLUDE = (
     b'<link rel="stylesheet" href="/abi-docs/replay/inline.css">'
+    b'<link rel="stylesheet" href="/abi-docs/replay/third-pairs.css">'
     b'<script type="module" src="/abi-docs/replay/inline.js"></script>'
 )
 

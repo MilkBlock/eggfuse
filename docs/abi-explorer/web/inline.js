@@ -20,14 +20,24 @@ async function readJSON(resource) {
 }
 
 const tables = new WeakSet()
-function enhance(table, retained = false) {
+const panels = new Map([
+  ['inventory', async () => (await import('./inventory.mjs')).mountInventory],
+  ['third-pairs', async () => (await import('./third-pairs.mjs')).mountThirdPairs],
+  [
+    'quality',
+    async () => {
+      const [{ mountQuality }, catalog] = await Promise.all([import('./quality.mjs'), readJSON('evidence')])
+      return (table, index, draw) => mountQuality(table, catalog, index, draw)
+    },
+  ],
+])
+
+function enhance(table, panel) {
+  if (!panels.has(panel)) return
   if (tables.has(table)) return
   tables.add(table)
-  const sources = retained
-    ? [import('./inventory.mjs'), null, readIndex()]
-    : [import('./quality.mjs'), readJSON('evidence'), readIndex()]
-  Promise.all(sources)
-    .then(([ui, catalog, index]) => {
+  Promise.all([panels.get(panel)(), readIndex()])
+    .then(([mount, index]) => {
       if (!table.isConnected) return
       const draw = (trigger, mode, inherit) => {
         const q = new URL(trigger.href).searchParams
@@ -35,8 +45,7 @@ function enhance(table, retained = false) {
         if (inherit) q.set('inherit', '1')
         openReplay(trigger, q, true)
       }
-      if (retained) ui.mountInventory(table, index, draw)
-      else ui.mountQuality(table, catalog, index, draw)
+      mount(table, index, draw)
     })
     .catch((error) => {
       tables.delete(table)
@@ -164,8 +173,7 @@ function bind(link) {
   }
   if (main) {
     link.classList.add('egg-draw')
-    if (params.get('panel') === 'inventory') enhance(row.closest('table'), true)
-    if (params.get('panel') === 'quality') enhance(row.closest('table'))
+    enhance(row.closest('table'), params.get('panel'))
     link.setAttribute('aria-label', ds + ' 随机抽样 · ' + link.textContent)
   }
   link.addEventListener('click', (event) => {

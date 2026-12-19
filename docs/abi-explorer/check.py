@@ -367,7 +367,7 @@ def check_contracts(data):
             scope = ds + ("+" if params.get("inherit") == "1" else "")
             count_link = page == "dataset-quality" and re.fullmatch(r"(?:发布 |新增 )?[0-9,]+", label)
             assert mode in MODES + SHAPES, mode
-            if ds == inventory.EXPANDED and ds not in inventory.INVENTORIES:
+            if ds in dict(inventory.SCOPES) and ds not in inventory.INVENTORIES:
                 assert scope == ds
                 skipped[ds] += 1
                 continue

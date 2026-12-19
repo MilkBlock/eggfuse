@@ -55,9 +55,11 @@ class PortalTest(unittest.TestCase):
                 "graph-layout.mjs",
                 "graph.js",
                 "quality.mjs",
+                "inventory.mjs",
+                "third-pairs.mjs",
                 "comparison.mjs",
             ),
-            "text/css": ("inline.css", "explorer.css"),
+            "text/css": ("inline.css", "explorer.css", "third-pairs.css"),
             "text/html": ("replay.html",),
         }
         for mime, names in resources.items():

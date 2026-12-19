@@ -1,0 +1,86 @@
+/* The cards use the same prefix scale. Shorter strips mean fewer distinct prefixes. */
+#reference .egg-third {
+  font-variant-numeric: tabular-nums;
+}
+#reference .egg-third .et-caption {
+  color: var(--eq-muted);
+  font-size: 12px;
+}
+#reference .egg-third .et-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 6%;
+  margin: 16px 0 6px;
+}
+#reference .egg-third :is(.et-title, .et-value, .et-draw, .et-delta) {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  justify-content: space-between;
+}
+#reference .egg-third .et-value {
+  justify-content: flex-start;
+  margin: 7px 0 4px;
+}
+#reference .egg-third .et-value b {
+  font-weight: 590;
+  font-size: 22px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+#reference .egg-third .et-strip {
+  display: grid;
+  gap: 3px;
+  margin-bottom: 12px;
+}
+#reference .egg-third .et-strip span {
+  height: 11px;
+  border-radius: 3px;
+  background: var(--eq-border);
+}
+#reference .egg-third .et-strip .et-fork {
+  background: var(--eq-bar);
+}
+#reference .egg-third .et-side:first-child .et-fork {
+  background: var(--eq-source);
+}
+#reference .egg-third button.et-draw {
+  width: 100%;
+  padding: 8px 10px;
+  color: var(--eq-teal);
+  border: 1px solid var(--eq-border);
+  font-size: 13px;
+  font-weight: 560;
+}
+#reference .egg-third .et-draw span {
+  color: var(--eq-ink);
+  font-weight: 450;
+  font-size: 12px;
+}
+#reference .egg-third button.et-draw:disabled {
+  cursor: default;
+  color: var(--eq-muted);
+  background: none;
+}
+#reference .egg-third .et-delta {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+  gap: 4px 18px;
+  padding-top: 10px;
+  border-top: 1px solid var(--eq-border);
+  font-size: 13px;
+}
+@container (max-width: 535px) {
+  #reference .egg-third .et-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #reference .egg-third .et-delta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px;
+  }
+  #reference .egg-third .et-delta strong {
+    grid-column: 1 / -1;
+  }
+}
