@@ -3,6 +3,59 @@
   "title": "EggFuse · 项目结构",
   "versions": [
     {
+      "version": "2",
+      "status": "implemented",
+      "summary": "[返回总览](/reference?page=overview&review=off)　·　[看一条真实分叉](/reference?page=dataset-quality&review=off&dataset=DS1-grid&id=DS1-grid.bd3bbe0d229603ce.31&step=8&target=1)　·　[查指标口径](/reference?page=metrics&review=off)\n\n**采样达标从 7/64 提到 49/64，为什么还要单独签发？**　采样器优化了有限次数内能选到的组合。要进入训练，每个 Cell 还需通过 Native 重放、去重和划分检查。10M 指 10,000,000 个独立训练 Cell，验证集另计。新签发入口仍在开发，尚无 10M 发布清单。",
+      "source": "主项目 44cd4c71 · ABI_CONTRACT.md L62–93 · docs/DATASET_FACTORY.md L1498–1519、1654–1767 · 4168c8b9 / 9a2ddce6 · infra-rwkv 725dc889 · docs/rwkv-pack-timing.md · 本机 ABI Doc 回放 b4c70d99",
+      "interfaces": [
+        {
+          "id": "sampler-evidence",
+          "title": "采样器改善了什么",
+          "description": "**2026-12-18 · 同池配对**　EggCC `sum-divisors` 的同一初态，固定候选池 `cde8fc8e`。64 个种子流，每流抽 24 条路径，各位置 Cell 成本相同。每流须同时覆盖至少 5 次带三个或更多 REF 的末步调用、4 种后槽结构分叉、15 条不同末步规则和 23 种有序接线。\n\n| 分区采样策略 | 达标流 / 64 | 每 8 流合计 192 抽的平均不同路径数 |\n|---|---:|---:|\n| 原策略 | 7 | 185.875 |\n| 增加规则和接线目标 · `4168c8b9` | 49 | 169.5 |\n| 再加入跨流共享覆盖 · `9a2ddce6` | 49 | 177 |\n\n双目标提高了流内达标率，同时减少了跨流路径覆盖。共享计数恢复了部分覆盖。首组 192 次 Native 重放全部匹配，计费 2,346 个位置。达标流数衡量选择质量，联合 Binding 还需要明确的失败组合。\n\n**此池最多提供 422 个独立 Cell**　380 条路径共 4,540 个计费位置，历史记录有 422 种有序事件。按 `(group, call)` 忽略当前 Run 去重，数量只会持平或减少。单靠此池距 10M 至少差 9,999,578 个独立 Cell。这是历史计数推导的上界，未使用 `ds_apply_capacity` 重新测量。\n\n**复核**　主项目 `44cd4c71` 的 `docs/DATASET_FACTORY.md` L1498–1519、1654–1767。第一批种子 `62034191 + 163 × i`，`i = 0…63`。配对报告 `ds_apply_targets_v1/621f8af3`，共享选择 `2632de50`，重放 `ds_apply_shared_replay_v1/657e2d59`。换一组种子后为 6/64 → 54/64，来源池不变。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "training-evidence",
+          "title": "怎样确认一个 Cell 进入了训练",
+          "description": "| 要核实的事实 | 证据边界 |\n|---|---|\n| 采样器选中了哪些路径 | `playgrounds/scope_paths.py` 的 `probe_only=True` 保留探测身份。即便有 Native 回执，也需要独立的训练发布记录。 |\n| 哪些记录有训练资格 | `training/teachers/ds_release.py` 核验 DS1，`ds_grid_release.py` 单独核验可选增量。DS1 的 23,070 条是合并去重池大小。 |\n| 历史模型用过哪个池 | `infra-rwkv` 的 `725dc889:docs/rwkv-pack-timing.md` 记录 seed 71 的 DS1 训练及 10K、100K 检查点。没有证据表明该运行采用了上述改进策略。 |\n| 具体样本出现了几次 | 按发布摘要、运行和步数窗口核对 Journal，再查目标掩码及损失参与。缺少这些记录时，逐条曝光未知。 |\n\n上表 Python 路径相对主项目 `python/eggfuse/`。[查训练池与发布记录](/reference?page=dataset-quality&review=off)　·　[查容量与联合 Binding 的分母](/reference?page=metrics&review=off)",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "follow-fork",
+          "title": "从一个分叉找到源码",
+          "description": "**从 DS1-grid 的第三个父槽开始。** 为什么这里能切换两条分支？主项目定义分叉如何计数。本机工作台从已核验的发布记录中找到共享前两槽的样本，再将选择和结果画在同一行。\n\n| 想核对什么 | 先看哪里 | 追到哪一步 |\n|---|---|---|\n| 第三槽为什么有两个选择 | [数据集质量](/reference?page=dataset-quality&review=off) | 主项目的 `Metrics.ds_fork_coverage` 经 `_reports/binding.py` 调用 `ds_forks.py` 的 `coverage`。 |\n| 为什么抽到了这条记录 | [DS1-grid 增量](/reference?page=dataset-quality&review=off&dataset=DS1-grid) | 本机的 `replay/releases.py` 固定发布身份，`replay/samples.py` 按所选范围查同起点、同规则、同有序前缀。 |\n| 切换后哪些东西变了 | [Token 回放](/reference?page=token-stream&review=off) | `replay/projection.py` 分开公开帧和事后目标，`web/graph-layout.mjs` 决定可见邻域。折叠节点不会删掉候选。 |\n\n**证据范围**　这里能看到同一前缀的已发布后继。完整合法菜单需要 [Native 执行证据](/reference?page=token-native&review=off)。判断训练时有没有抽到该记录，还要查对应运行的实际曝光。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "sdk",
+          "title": "主项目 · SDK 与运行时",
+          "description": "主项目以 `d1369624` 为基线。这里列出的目录来自隔离分支 `codex/architecture-d1369624` 的 `44cd4c71`。历史训练和检查点仍以各自的运行记录为准。\n\n| 任务 | 相对主仓根目录的入口 |\n|---|---|\n| 定位命令、公开 API 与调用链 | `eggfuse` → `tools/unified.py`，查 `SDK.md` 和 `ARCHITECTURE.md` |\n| 追踪一次动作 | `python/eggfuse/abi/stream.py` → `python/eggfuse/runtime/execution.py` → `native/python/` |\n| 核对结构键 | `engine/structural-key/src/` 中，`lib.rs` 定义键，`wire.rs` 读写 DAG，`abi.rs` 检查类型签名 |\n| 查采样与联合约束 | `python/eggfuse/playgrounds/scope_paths.py` 输出探测事件。`python/eggfuse/datasets/binding.py` 判定联合约束。 |\n| 查指标与报告 | `python/eggfuse/metrics/` 中，`registry.py` 与 `views.json` 定义字段和视图，`collector.py` 负责收集，`_reports/` 按主题组织入口 |\n| 追溯协议和历史结果 | `ABI_CONTRACT.md` → `docs/ABI_GUIDE.md`，其他专题和历史实测从 `docs/README.md` 进入 |\n\n业务代码统一从 `eggfuse.metrics` 导入 `Metrics`。已有报告的入口按主题拆分，字段、计算公式和分母沿用原定义。[指标手册](/reference?page=metrics&review=off) 中的证据仍指向各自标明的版本。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "portal",
+          "title": "本机 ABI Doc · 从页面到真实记录",
+          "description": "`aidedoc.toml` 指向 `docs/abi-contracts/`。网页与行内抽样共用同一工作台。以下路径相对于 `docs/abi-explorer/`。\n\n| 目录或文件 | 职责 |\n|---|---|\n| `server.py` 和 `replay/portal.py` | 启动 AideDoc，挂载阅读页和同站抽样接口 |\n| `replay/catalog.json` → `replay/releases.py` | 核对发布身份、祖先及合并池规模，区分签发记录与合并范围 |\n| `replay/` | 核验本机文件摘要，建立发布和继承范围，查找分支并生成每步视图 |\n| `web/` | 在每一行独立挂载 Token、E-graph 和播放控件 |\n| `offline/` | 保存导出程序。阅读和校验只使用已有压缩文件 |\n| `tests/` 和 `check.py` | 分别核对组件行为与完整导出，检查分母和固定分叉链接 |\n\n维护数据集时，先核对发布摘要与祖先，再同步[质量表](/reference?page=dataset-quality&review=off)和抽样范围。保留旧版契约，在总览补充入口，按 `docs/abi-explorer/README.md` 做回归。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    },
+    {
       "version": "1",
       "status": "implemented",
       "summary": "[返回总览](/reference?page=overview&review=off)　·　[看一条真实分叉](/reference?page=dataset-quality&review=off&dataset=DS1-grid&id=DS1-grid.bd3bbe0d229603ce.31&step=8&target=1)　·　[查指标口径](/reference?page=metrics&review=off)\n\n**从 DS1-grid 的第三个父槽开始。** 为什么这里能切换两条分支？主项目定义分叉如何计数。本机工作台从已核验的发布记录中找到共享前两槽的样本，再将选择和结果画在同一行。",
