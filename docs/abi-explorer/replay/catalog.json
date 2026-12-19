@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "inventory": {
+    "source": "0fd66fee · ABI_CONTRACT.md L11–34",
+    "period": "2026-12-17 至 18 日"
+  },
+  "exports": {
+    "source": "d1369624 · ds_release.py / ds_grid_release.py / ds_expanded.py",
+    "date": "2026-12-20"
+  },
+  "datasets": {
+    "DS1": {
+      "label": "发布库",
+      "ancestors": [],
+      "release": "79600b67227a12f308d04c68bcac664331efed7deeda09016fab8e3830669a9a",
+      "order": "54094b284b412c1146c8eef2a5b9a2d08961c6c20cb615cc248e5af41e6a1f00",
+      "count": 18593,
+      "sha256": "1569b9b43d7573ab26cf752c94c73b6d68008db84eb364ee06028749cbba587c",
+      "pool": 23070,
+      "largest": {
+        "name": "Micro",
+        "count": 9331
+      }
+    },
+    "DS1-grid": {
+      "label": "递归分叉增量",
+      "ancestors": [
+        "DS1"
+      ],
+      "release": "bfdc932fbf801f759528e8be5d9c24f58f07ab2a50bfcf2559f8760fbad16322",
+      "order": "da5c8b5d0d091f920004ef6b32dce08d26f6b2ed559f39de0dc27f705dfbf853",
+      "count": 224,
+      "sha256": "2d8e1ddb7319b55d33d265ef58a02952da642f1b68b032994a65d90b638ee5e8",
+      "pool": 23294,
+      "largest": {
+        "name": "Micro",
+        "count": 9459
+      }
+    },
+    "DS2-P": {
+      "label": "Primitive 增量",
+      "ancestors": [
+        "DS1"
+      ],
+      "release": "741453803e517551c240e573093d67d859f5e30f7025cfe650b0efa40cacb04a",
+      "order": "43252e5743c3ea203b79851896c273260e6f436f3ae0050c54a5832b920867ab",
+      "count": 81713,
+      "sha256": "c86fefc4ef88f59e24a114c1172f72c172092e490da21f399d69331669a1ca1a",
+      "pool": 104783,
+      "largest": {
+        "name": "生成多类型",
+        "count": 50564
+      }
+    },
+    "DS2-H": {
+      "label": "Higher 增量",
+      "ancestors": [
+        "DS1",
+        "DS2-P"
+      ],
+      "release": "15089a9f5ae1c6da7408c4d89ced83e74f0c27c50bf68b3f016b1ca83688b4de",
+      "order": "f7b7b043ccc26cf248446678814edb0536791f4b2c11ff86389eeb2f85881776",
+      "count": 31712,
+      "sha256": "09a1af59853ec9c3beb6a6b6e31117a221651a35a00b61185e9858fd3b4bd7c8",
+      "pool": 136495,
+      "largest": {
+        "name": "Calculus 含 Mini",
+        "count": 54035
+      },
+      "increment": "30ecb03c04176d1f0cf8eeeb0cb3177e5f53e98d76103e5bd5c0abca01e11f75"
+    }
+  }
+}

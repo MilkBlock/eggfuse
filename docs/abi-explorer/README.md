@@ -30,6 +30,12 @@ python3 -B docs/abi-explorer/check.py path/to/verified
 
 DS2-H 的增量清单摘要前缀为 `30ecb03c`。GRID 是独立扩展，未进入 DS2 两版。默认列合计 132,242 条发布记录。继承列存在重叠，不能加总。早期 4,480 条基线和合并去重映射未包含在导出中。以 DS1 为例，历史合并池按 4,480 + 18,593 − 3 得到 23,070 条。页面抽样无法还原训练器的实际曝光或损失参与。
 
+## 质量对照与取证
+
+在表下点「后槽分叉」或「任意槽分叉」的条形，即可展开该行并抽到对应样本。分母是所选范围的发布记录数。勾选继承会同时调整可抽范围和分母。「最大来源占比」使用历史合并池及其中最大来源的条数，无法从本机导出重建，因而单独展示。展开版本证据，可核对[清单与顺序摘要](http://127.0.0.1:8735/abi-docs/replay/evidence)、统计时间和文件摘要。
+
+在图中切换分支时，[分支对照](web/comparison.mjs)复核起点、规则和有序父槽前缀，再显示保持不变的槽及当前槽的前后地址。点「切回上一条」可返回对照记录。重新随机抽样会清空对照。
+
 ## 如何解释图和分叉
 
 每条记录展示一次受监督的外层调用。可逐步查看规范动作、父槽绑定以及自动签发的 APPLY。图只绘制公开端口及已知等价关系，绑定期间变化的是焦点和已选参数。目标 Δ 用事后标签叠加输出，不补全 Native 后继快照。图中 E 编号只在当前记录内有意义。
@@ -51,7 +57,7 @@ DS2-H 的增量清单摘要前缀为 `30ecb03c`。GRID 是独立扩展，未进�
 | 变更内容 | 从这里开始 | 职责 |
 |---|---|---|
 | 启动与站点接入 | [server.py](server.py) 和 [replay/portal.py](replay/portal.py) | 命令行启动 AideDoc，适配器只装饰 ABI 阅读页，保持 API 阅读页原样。 |
-| 发布与继承 | [replay/releases.py](replay/releases.py) | 每批的发布量、合并池大小、摘要、祖先写在同一条声明中。先验文件摘要，再解析同一份字节。 |
+| 发布与继承 | [清单](replay/catalog.json) 和 [校验器](replay/releases.py) | 每批的发布量、合并池大小、摘要、祖先写在同一条声明中。先验文件摘要，再解析同一份字节。 |
 | 分叉统计和抽取 | [replay/samples.py](replay/samples.py) | 构建作用域索引。随机抽取和候选列表共用相同的前缀与记录范围。 |
 | 回放数据结构 | [replay/projection.py](replay/projection.py) | 生成 `frames`、`groups` 和 Token 引用，分开公开端口与事后目标。 |
 | 页内交互 | [web/inline.js](web/inline.js)、[web/explorer.js](web/explorer.js)、[web/token-sequence.js](web/token-sequence.js) | 负责按行挂载、抽样和逐步播放。样式与键盘操作局限于各自的 Shadow DOM。 |
@@ -68,7 +74,7 @@ DS2-H 的增量清单摘要前缀为 `30ecb03c`。GRID 是独立扩展，未进�
 (
   cd docs/abi-explorer || exit 1
   "$HOME/.local/share/uv/tools/aidedoc/bin/python" -B -m unittest discover -s tests
-  node --test tests/graph-layout.test.mjs
+  node --test tests/*.test.mjs
 )
 ```
 

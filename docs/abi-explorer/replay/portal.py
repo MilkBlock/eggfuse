@@ -6,6 +6,8 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 from aidedoc.server import Handler
 
+from .releases import CATALOG
+
 WEB = Path(__file__).resolve().parents[1] / "web"
 PREFIX = "/abi-docs/replay/"
 ASSETS = {
@@ -18,6 +20,8 @@ ASSETS = {
     "graph-panel.js": "text/javascript",
     "graph-layout.mjs": "text/javascript",
     "graph.js": "text/javascript",
+    "quality.mjs": "text/javascript",
+    "comparison.mjs": "text/javascript",
 }
 REPLAY_KEYS = ("dataset", "mode", "id", "step", "target", "inherit", "graph")
 INCLUDE = (
@@ -86,6 +90,8 @@ class ABIHandler(Handler):
         if name in ASSETS:
             return self.send(200, ASSETS[name], (WEB / name).read_bytes())
         data = self.server.samples
+        if name == "evidence":
+            return self.json(200, CATALOG)
         if name == "datasets":
             return self.json(200, data.meta)
         if name == "sample":

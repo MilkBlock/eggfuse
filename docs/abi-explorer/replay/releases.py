@@ -3,7 +3,9 @@
 import gzip
 import hashlib
 import json
+import re
 from io import BytesIO
+from pathlib import Path
 from typing import NamedTuple
 
 
@@ -16,40 +18,44 @@ class Segment(NamedTuple):
     ancestors: tuple = ()  # All inherited segments, in publication order.
 
 
-SEGMENTS = {
-    "DS1": Segment(
-        18593,
-        23070,
-        "79600b67",
-        "发布库",
-        "1569b9b43d7573ab26cf752c94c73b6d68008db84eb364ee06028749cbba587c",
-        (),
-    ),
-    "DS1-grid": Segment(
-        224,
-        23294,
-        "bfdc932f",
-        "递归分叉增量",
-        "2d8e1ddb7319b55d33d265ef58a02952da642f1b68b032994a65d90b638ee5e8",
-        ("DS1",),
-    ),
-    "DS2-P": Segment(
-        81713,
-        104783,
-        "74145380",
-        "Primitive 增量",
-        "c86fefc4ef88f59e24a114c1172f72c172092e490da21f399d69331669a1ca1a",
-        ("DS1",),
-    ),
-    "DS2-H": Segment(
-        31712,
-        136495,
-        "15089a9f",
-        "Higher 增量",
-        "09a1af59853ec9c3beb6a6b6e31117a221651a35a00b61185e9858fd3b4bd7c8",
-        ("DS1", "DS2-P"),
-    ),
-}
+def segments_from(catalog):
+    """Validate the versioned evidence before exposing any scope to the reader."""
+    if catalog["version"] != 1:
+        raise ValueError("unknown dataset catalog")
+    entries = catalog["datasets"]
+    result = {}
+    for name, record in entries.items():
+        ancestors = tuple(record["ancestors"])
+        if name in ancestors or any(
+            parent not in entries or tuple(entries[parent]["ancestors"]) != ancestors[:i]
+            for i, parent in enumerate(ancestors)
+        ):
+            raise ValueError(f"inconsistent release lineage: {name}")
+        for key in ("release", "order", "sha256", "increment"):
+            if key == "increment" and key not in record:
+                continue
+            if not re.fullmatch("[0-9a-f]{64}", record[key]):
+                raise ValueError(f"invalid {key} digest for {name}")
+        pool = record["pool"]
+        for n in (record["count"], pool, record["largest"]["count"]):
+            if type(n) is not int or n < 1:
+                raise ValueError(f"invalid inventory count for {name}")
+        if record["largest"]["count"] > pool:
+            raise ValueError(f"invalid largest source count for {name}")
+        # The existing /datasets response uses prefixes, the catalog retains the full identity.
+        result[name] = Segment(
+            record["count"],
+            pool,
+            record["release"][:8],
+            record["label"],
+            record["sha256"],
+            ancestors,
+        )
+    return result
+
+
+CATALOG = json.loads(Path(__file__).with_name("catalog.json").read_text(encoding="utf-8"))
+SEGMENTS = segments_from(CATALOG)
 
 
 def checked_records(path, segment):

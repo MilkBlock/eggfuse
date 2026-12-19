@@ -5,22 +5,55 @@ const initial = new URL(location.href).searchParams
 const selector = 'a[href*="dataset="]'
 let restored = false
 let assets
+let inventory
+function readIndex() {
+  inventory ??= readJSON('datasets').catch((error) => {
+    inventory = null
+    throw error
+  })
+  return inventory
+}
+async function readJSON(resource) {
+  const response = await fetch(new URL(resource, import.meta.url), { cache: 'no-store' })
+  if (!response.ok) throw Error('本机证据暂不可读')
+  return response.json()
+}
+
+const tables = new WeakSet()
+function enhance(table) {
+  if (tables.has(table)) return
+  tables.add(table)
+  Promise.all([import('./quality.mjs'), readJSON('evidence'), readIndex()])
+    .then(([ui, catalog, index]) => {
+      if (!table.isConnected) return
+      ui.mountQuality(table, catalog, index, (trigger, mode, inherit) => {
+        const q = new URL(trigger.href).searchParams
+        q.set('mode', mode)
+        if (inherit) q.set('inherit', '1')
+        openReplay(trigger, q, true)
+      })
+    })
+    .catch((error) => {
+      tables.delete(table)
+      console.warn('ABI evidence', error)
+    })
+}
 
 async function resources() {
   const [template, css, counts, viewer] = await Promise.all([
     fetch(new URL('replay.html', import.meta.url)),
     fetch(new URL('explorer.css', import.meta.url)),
-    fetch(new URL('datasets', import.meta.url), { cache: 'no-store' }),
+    readIndex(),
     import('./explorer.js'),
   ])
-  if (!template.ok || !css.ok || !counts.ok) throw Error('回放资源不可用')
+  if (!template.ok || !css.ok) throw Error('回放资源不可用')
   const content = document.createElement('template')
   // The component markup comes from a fixed bundled asset, never from an ABI record.
   content.innerHTML = await template.text()
   const styles = document.createElement('style')
   styles.textContent = await css.text()
   content.content.prepend(styles)
-  return { content, meta: await counts.json(), mount: viewer.mountReplay }
+  return { content, meta: counts, mount: viewer.mountReplay }
 }
 
 class SampleReplay extends HTMLElement {
@@ -126,6 +159,7 @@ function bind(link) {
   }
   if (main) {
     link.classList.add('egg-draw')
+    if (params.get('panel') === 'quality') enhance(row.closest('table'))
     link.setAttribute('aria-label', ds + ' 随机抽样 · ' + link.textContent)
   }
   link.addEventListener('click', (event) => {

@@ -54,6 +54,8 @@ class PortalTest(unittest.TestCase):
                 "graph-panel.js",
                 "graph-layout.mjs",
                 "graph.js",
+                "quality.mjs",
+                "comparison.mjs",
             ),
             "text/css": ("inline.css", "explorer.css"),
             "text/html": ("replay.html",),
@@ -64,6 +66,13 @@ class PortalTest(unittest.TestCase):
                     headers, body = self.get("/abi-docs/replay/" + name)
                     self.assertIn(mime.encode(), headers)
                     self.assertTrue(body)
+
+    def test_static_evidence_is_separate_from_available_samples(self):
+        from replay.releases import CATALOG
+
+        _, evidence = self.get("/abi-docs/replay/evidence")
+        self.assertEqual(json.loads(evidence), CATALOG)
+        self.samples.sample.assert_not_called()
 
     def test_inherited_scope_and_fixed_replay_link(self):
         _, catalog = self.get("/abi-docs/replay/datasets")

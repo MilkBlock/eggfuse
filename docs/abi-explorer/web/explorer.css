@@ -810,6 +810,7 @@ dialog strong {
   --teal: #84decc;
   --panel: #192232;
   --chip: #233149;
+  --mint: #143b3b;
 }
 :host([dark]) :is(.paper, dialog, .zoom, #hidden, #canvas:fullscreen) {
   background: var(--panel);
@@ -895,4 +896,43 @@ dialog strong {
 }
 :host([dark]) #drawing .node.selected path {
   stroke: #efcf73;
+}
+
+#comparison {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-inline-start: 3px solid var(--teal);
+  padding: 7px 12px;
+  margin: -3px 0 12px;
+  background: var(--mint);
+  border-radius: 0 8px 8px 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+#comparison .change {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#comparison code {
+  font: 600 12px var(--mono);
+  overflow-wrap: anywhere;
+}
+#comparison #from {
+  color: var(--sub);
+}
+#comparison #to {
+  color: var(--teal);
+}
+#comparison small {
+  font-size: 12px;
+  color: var(--sub);
+}
+#comparison button {
+  margin-inline-start: auto;
+  font-size: 13px;
+  padding: 4px 10px;
 }

@@ -133,3 +133,197 @@ body.dark-mode #reference .markdown a.egg-draw:not([aria-expanded='true']):not(:
     width: 31%;
   }
 }
+
+/* Release-level comparisons share the reader's width and color mode. */
+#reference .egg-quality {
+  --eq-ink: #1c3338;
+  --eq-muted: #556b72;
+  --eq-border: #dbe4e5;
+  --eq-bg: #fafcfc;
+  --eq-active: #d9f3ef;
+  --eq-teal: #086d61;
+  --eq-bar: #249888;
+  --eq-source: #8273c9;
+  padding: 18px 20px 14px;
+  border: 1px solid var(--eq-border);
+  border-radius: 12px;
+  background: var(--eq-bg);
+  color: var(--eq-ink);
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 18px 0;
+  container-type: inline-size;
+}
+body.dark-mode #reference .egg-quality {
+  --eq-ink: #e4ecf3;
+  --eq-muted: #a7b8c4;
+  --eq-border: #323d4c;
+  --eq-bg: #171e28;
+  --eq-active: #143e3c;
+  --eq-teal: #84dfcd;
+  --eq-bar: #52c5b0;
+  --eq-source: #b3a7ed;
+}
+#reference .egg-quality .eq-head,
+#reference .egg-quality .eq-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#reference .egg-quality .eq-title {
+  margin-inline-end: 6px;
+  color: inherit;
+  font-size: 16px;
+  font-weight: 630;
+}
+#reference .egg-quality .eq-tabs {
+  gap: 3px;
+}
+#reference .egg-quality button {
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  border: 0;
+  background: transparent;
+  margin: 0;
+  border-radius: 6px;
+}
+#reference .egg-quality .eq-tabs button {
+  padding: 5px 10px;
+  color: var(--eq-muted);
+  font-size: 13px;
+}
+#reference .egg-quality .eq-tabs button[aria-pressed='true'],
+#reference .egg-quality button:hover {
+  background: var(--eq-active);
+  color: var(--eq-teal);
+}
+#reference .egg-quality :is(button, summary, input):focus-visible {
+  outline: 2px solid var(--eq-teal);
+  outline-offset: 2px;
+}
+#reference .egg-quality .eq-inherit {
+  margin-inline-start: auto;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#reference .egg-quality .eq-inherit input {
+  margin-inline-end: 6px;
+  vertical-align: -1px;
+  accent-color: var(--eq-bar);
+}
+#reference .egg-quality :is(.eq-legend, .eq-count, .eq-evidence, .eq-name small) {
+  font-size: 13px;
+  color: var(--eq-muted);
+}
+#reference .egg-quality .eq-legend {
+  margin: 10px 0 9px;
+}
+#reference .egg-quality .eq-row {
+  display: grid;
+  width: 100%;
+  padding: 8px 5px;
+  grid-template-columns: 84px minmax(30px, 1fr) 76px 155px;
+  text-align: left;
+  align-items: center;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#reference .egg-quality .eq-name,
+#reference .egg-quality .eq-value {
+  font-weight: 600;
+}
+#reference .egg-quality .eq-name small {
+  display: block;
+  font-weight: 400;
+  font-size: 11px;
+}
+#reference .egg-quality :is(.eq-count, .eq-value) {
+  text-align: right;
+  white-space: nowrap;
+}
+#reference .egg-quality .eq-track,
+#reference .egg-quality .eq-bar {
+  display: block;
+  border-radius: 4px;
+  height: 9px;
+  background: var(--eq-border);
+}
+#reference .egg-quality .eq-bar {
+  background: var(--eq-bar);
+  width: 0;
+}
+#reference .egg-quality[data-metric='source'] .eq-bar {
+  background: var(--eq-source);
+}
+#reference .egg-quality details {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+}
+#reference .egg-quality .eq-evidence {
+  margin-top: 10px;
+  border-top: 1px solid var(--eq-border);
+  padding: 12px 4px 0;
+}
+#reference .egg-quality summary {
+  cursor: pointer;
+  color: var(--eq-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  min-height: 0;
+  line-height: 1.55;
+  margin: 0;
+  padding: 0;
+}
+#reference .egg-quality details > summary::before {
+  content: '›';
+  display: inline-block;
+  background: none;
+  position: static;
+  width: auto;
+  height: auto;
+  transform: none;
+  font-size: 17px;
+}
+#reference .egg-quality details[open] > summary::before {
+  transform: rotate(90deg);
+}
+#reference .egg-quality details > summary::after,
+#reference .egg-quality details > summary::-webkit-details-marker {
+  display: none;
+}
+#reference .egg-quality :is(.eq-note, .eq-id) {
+  margin-top: 8px;
+}
+#reference .egg-quality .eq-id code {
+  display: block;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  white-space: normal;
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--eq-ink);
+}
+@container (max-width: 570px) {
+  #reference .egg-quality .eq-row {
+    grid-template-columns: minmax(65px, 1fr) 64px minmax(110px, auto);
+    gap: 4px;
+  }
+  #reference .egg-quality .eq-count {
+    font-size: 12px;
+  }
+  #reference .egg-quality .eq-track {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  #reference .egg-quality .eq-tabs button {
+    padding: 5px 7px;
+  }
+}

@@ -1,3 +1,4 @@
+import { branchChange, mountComparison } from './comparison.mjs'
 import { mountSequence } from './token-sequence.js'
 export function mountReplay(root, params, meta, close) {
   const $ = (id) => root.getElementById(id)
@@ -21,8 +22,10 @@ export function mountReplay(root, params, meta, close) {
 
   let item,
     pending = 0
+  const switchBranch = (id, slot) => load(id, null, slot)
+  const compare = mountComparison(root, switchBranch)
   const sequence = mountSequence($('sample'), {
-    onBranch: (id, slot) => load(id, null, slot),
+    onBranch: switchBranch,
     onChange: syncURL,
     view: ['near', 'all'].includes(params.get('graph')) ? params.get('graph') : 'focus',
     target: params.get('target') === '1',
@@ -70,7 +73,7 @@ export function mountReplay(root, params, meta, close) {
       ],
       [
         'Binding 分叉',
-        '观察同一程序、初态、先前请求、Recipe 与已选父槽下的不同下一地址。点选另一个地址会打开一条对应的完整见证。数量只描述选定发布范围中的记录，无法证明所有合法选择或目标切换。',
+        '观察同一程序、初态、先前请求、Recipe 与已选父槽下的不同下一地址。点选另一个地址会打开一条对应的完整见证。对照条标出改动的槽位，可以切回上一条记录。数量只描述选定发布范围中的记录，无法证明所有合法选择或目标切换。',
       ],
       [
         '操作',
@@ -136,8 +139,9 @@ export function mountReplay(root, params, meta, close) {
     sequence.stop()
     const request = ++pending
     toolbar()
+    $('sample').inert = true
     showError('')
-    if (!available()) {
+    if (!available() && !uid) {
       $('sample').hidden = true
       showError('这个范围没有符合条件的样本，请切换抽样范围。')
       return
@@ -147,8 +151,12 @@ export function mountReplay(root, params, meta, close) {
     try {
       const res = await json('/abi-docs/replay/sample?' + q)
       if (pending !== request) return
+      const change = slot == null ? null : branchChange(item, res, slot)
+      if (slot != null && !change) throw Error('新记录与原来的绑定前缀不符。')
+      compare(change)
       item = res
 
+      $('sample').inert = false
       $('sample').hidden = false
       put('who', item.dataset + '   /   ' + item.title)
       put(
@@ -171,7 +179,8 @@ export function mountReplay(root, params, meta, close) {
       sequence.display(item, step, slot)
     } catch (e) {
       if (pending === request) {
-        $('sample').hidden = true
+        $('sample').inert = false
+        $('sample').hidden = slot == null
         showError(e.message)
       }
     }
