@@ -1,30 +1,12 @@
-"""Index signed local releases. No access to the training runtime or databases."""
+"""Resolve published scopes and Binding continuations without a database."""
 
-import gzip
-import hashlib
 import json
 import secrets
 from collections import defaultdict
-from io import BytesIO
 from typing import NamedTuple
 
-from projection import project
-
-# Each segment is a signed release, not the deduplicated pool or an exposure log.
-SEGMENTS = {
-    "DS1": (18593, 23070, "79600b67", "发布库"),
-    "DS1-grid": (224, 23294, "bfdc932f", "递归分叉增量"),
-    "DS2-P": (81713, 104783, "74145380", "Primitive 增量"),
-    "DS2-H": (31712, 136495, "15089a9f", "Higher 增量"),
-}
-# Digests of the exact local gzip artifacts, in addition to release pins at export.
-EXPORT_DIGESTS = {
-    "DS1-grid": "2d8e1ddb7319b55d33d265ef58a02952da642f1b68b032994a65d90b638ee5e8",
-    "DS1": "1569b9b43d7573ab26cf752c94c73b6d68008db84eb364ee06028749cbba587c",
-    "DS2-H": "09a1af59853ec9c3beb6a6b6e31117a221651a35a00b61185e9858fd3b4bd7c8",
-    "DS2-P": "c86fefc4ef88f59e24a114c1172f72c172092e490da21f399d69331669a1ca1a",
-}
-ANCESTORS = {"DS1": [], "DS1-grid": ["DS1"], "DS2-P": ["DS1"], "DS2-H": ["DS1", "DS2-P"]}
+from .projection import project
+from .releases import SEGMENTS, checked_records
 
 
 class Record(NamedTuple):
@@ -43,25 +25,6 @@ def continuations(entries):
     return result
 
 
-def checked_records(path, name):
-    """Parse the same bytes that were hashed. Retain large frames encoded until requested."""
-    payload = path.read_bytes()
-    if hashlib.sha256(payload).hexdigest() != EXPORT_DIGESTS[name]:
-        raise ValueError(f"file differs from the verified export for {name}")
-    with gzip.GzipFile(fileobj=BytesIO(payload)) as src:
-        for line in src:
-            if line.startswith(b'["frame",'):
-                yield "frame", line.split(b'"', 4)[3].decode("ascii"), line
-                continue
-            record = json.loads(line)
-            if record[0] == "tables":
-                yield "tables", record[1], record[2]
-            elif record[0] == "sample":
-                yield "sample", record[1], line
-            else:
-                raise ValueError("unexpected export record")
-
-
 class Samples:
     """Immutable-after-load index over the available own and inherited release rows."""
 
@@ -75,14 +38,14 @@ class Samples:
                 self._load(path, name)
         for name in self.channels:
             self._add_scope(name, [name])
-            parents = ANCESTORS[name]
+            parents = SEGMENTS[name].ancestors
             if parents and all(p in self.channels for p in parents):
-                self._add_scope(name + "+", parents + [name])
+                self._add_scope(name + "+", (*parents, name))
 
     def _load(self, path, name):
-        expected, pool, release, label = SEGMENTS[name]
+        segment = SEGMENTS[name]
         positions = []
-        for kind, key, value in checked_records(path, name):
+        for kind, key, value in checked_records(path, segment):
             if kind != "sample":
                 index = self.frames if kind == "frame" else self.tables
                 if index.setdefault(key, value) != value:
@@ -102,15 +65,15 @@ class Samples:
             self.samples[uid] = Record(name, value, root, refs)
             self.roots[root].append((uid, refs))
             positions.append(uid)
-        if len(positions) != expected:
-            raise ValueError(f"{name} requires {expected} views")
+        if len(positions) != segment.count:
+            raise ValueError(f"{name} requires {segment.count} views")
         self.channels[name] = positions
         self.meta[name] = {
-            "count": expected,
-            "pool": pool,
-            "release": release,
-            "label": label,
-            "sha256": EXPORT_DIGESTS[name],
+            "count": segment.count,
+            "pool": segment.pool,
+            "release": segment.release,
+            "label": segment.label,
+            "sha256": segment.sha256,
         }
 
     def _siblings(self, scope, root):

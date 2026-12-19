@@ -1,7 +1,7 @@
 // Synthetic cases for layout invariants only. No private records or WASM required.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { layout } from './graph-layout.mjs'
+import { layout } from '../web/graph-layout.mjs'
 
 const port = (id, eq, fields = [], goal = false) => ({
   id,

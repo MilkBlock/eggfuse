@@ -15,11 +15,11 @@ python3 -B docs/abi-explorer/check.py path/to/verified
 
 - 校验和回放只读本机压缩文件，无需训练环境、SSH 或数据库。样本、数据库和导出目录均留在版本库外。不要公开转发本机端口。
 - 打开[本机清单](http://127.0.0.1:8735/abi-docs/replay/datasets)核对已加载的批次、记录数和文件 SHA-256。缺少分片时只能浏览已加载的批次，缺少上游分片时无法启用对应继承范围。摘要或记录数不符会中止加载。
-- 如果缺少 Graphviz 资源，核对 `graph.js` 引用的模块名和 `~/.cache/aidedoc/` 中现有的构建版本。浏览器在本机完成布局，无需将图发送给外部服务。
+- 如果缺少 Graphviz 资源，核对 [web/graph.js](web/graph.js) 引用的模块名和 `~/.cache/aidedoc/` 中现有的构建版本。浏览器在本机完成布局，无需将图发送给外部服务。
 
 ## 数据来自哪里
 
-2026-12-20 按 EggFuse `d1369624` 的规则，从独立快照 `rwkv-ablate.Tqkt8mKg/input.sqlite` 以 `mode=ro&immutable=1` 导出。归档脚本 [export.py](export.py) 记录来源、发布清单、分片校验和 Higher 目标补丁处理，启动和检查均不调用它。页面中的「样本来源」提供程序摘要、分片、零起算偏移、回执及导出摘要。
+2026-12-20 按 EggFuse `d1369624` 的规则，从独立快照 `rwkv-ablate.Tqkt8mKg/input.sqlite` 以 `mode=ro&immutable=1` 导出。归档脚本 [offline/export.py](offline/export.py) 记录来源、发布清单、分片校验和 Higher 目标补丁处理，启动和检查均不调用它。页面中的「样本来源」提供程序摘要、分片、零起算偏移、回执及导出摘要。
 
 | 批次 | 发布摘要前缀 | 默认可抽 | 勾选继承后可抽 | 继承自 |
 |---|---|---:|---:|---|
@@ -46,8 +46,28 @@ DS2-H 的增量清单摘要前缀为 `30ecb03c`。GRID 是独立扩展，未进�
 
 ## 维护入口
 
-1. [samples.py](samples.py) 校验压缩文件并建立内存索引。[projection.py](projection.py) 将一条记录整理为 `frames`、`groups` 和带引用的 Token，保留分叉的候选记录标识。
-2. [server.py](server.py) 扩展本项目的 ABI 阅读页，只为回放增加白名单资源及两个只读接口。`/abi-docs/replay/datasets` 返回各批次的 `own` 与可用的 `combined` 计数。`/abi-docs/replay/sample?scope=DS1-grid&mode=late` 返回一条记录，继承范围用编码后的后缀 `%2B`，如 `scope=DS2-H%2B`。
-3. [inline.js](inline.js) 将文档声明的抽样链接绑定到行内组件，兼容历史版本中的旧链接。每个实例用独立的 Shadow DOM 隔离样式和键盘操作。[explorer.js](explorer.js) 处理抽样与链接恢复，[token-sequence.js](token-sequence.js) 管理逐步选择。[graph-panel.js](graph-panel.js) 负责画布交互，[graph-layout.mjs](graph-layout.mjs) 选取可见邻域，[graph.js](graph.js) 在 Web Worker 中调用 Graphviz。自动聚焦只改变可见范围，分支列表保留全部实测后继。
-4. 运行 `node --test docs/abi-explorer/graph-layout.test.mjs` 检查图折叠、重复绑定和未公开的等价类。测试只依赖 Node 内置模块，不读取发布样本。
-5. 增加发布版时同步更新来源校验、继承关系、[离线检查](check.py)和[质量表](../abi-contracts/dataset-quality.json)，保留历史版本。执行 `aidedoc check` 后，从总览核对每个抽样入口、固定分支和来源面板。
+| 变更内容 | 从这里开始 | 职责 |
+|---|---|---|
+| 启动与站点接入 | [server.py](server.py) 和 [replay/portal.py](replay/portal.py) | 命令行启动 AideDoc，适配器只装饰 ABI 阅读页，保持 API 阅读页原样。 |
+| 发布与继承 | [replay/releases.py](replay/releases.py) | 每批的发布量、合并池大小、摘要、祖先写在同一条声明中。先验文件摘要，再解析同一份字节。 |
+| 分叉统计和抽取 | [replay/samples.py](replay/samples.py) | 构建作用域索引。随机抽取和候选列表共用相同的前缀与记录范围。 |
+| 回放数据结构 | [replay/projection.py](replay/projection.py) | 生成 `frames`、`groups` 和 Token 引用，分开公开端口与事后目标。 |
+| 页内交互 | [web/inline.js](web/inline.js)、[web/explorer.js](web/explorer.js)、[web/token-sequence.js](web/token-sequence.js) | 负责按行挂载、抽样和逐步播放。样式与键盘操作局限于各自的 Shadow DOM。 |
+| 图渲染 | [web/graph-panel.js](web/graph-panel.js)、[web/graph-layout.mjs](web/graph-layout.mjs)、[web/graph.js](web/graph.js) | 画布交互、可见邻域选择、Web Worker 布局各自独立。折叠图形不改变候选列表。 |
+| 导出与核验 | [offline/export.py](offline/export.py) 和 [check.py](check.py) | 离线导出脚本独立存档。检查命令读取已有导出和当前版本契约，无需导入 AideDoc 或离线导出脚本。 |
+
+浏览器沿用 `/abi-docs/replay/` 下的资源地址。只有 [适配器](replay/portal.py) 明确列出的文件可从 `web/` 读取。`GET /abi-docs/replay/datasets` 返回本批 `own` 和可用的继承范围 `combined`。`GET /abi-docs/replay/sample?scope=DS1-grid&mode=late` 返回一条记录。继承范围用编码后的后缀 `%2B`，如 `scope=DS2-H%2B`。
+
+## 回归检查
+
+下面的测试从仓库根目录运行。它们使用内存中的请求与测试数据，无需本机样本、网络或监听端口。
+
+```sh
+(
+  cd docs/abi-explorer || exit 1
+  "$HOME/.local/share/uv/tools/aidedoc/bin/python" -B -m unittest discover -s tests
+  node --test tests/graph-layout.test.mjs
+)
+```
+
+新增发布版时，同步更新发布声明、[全量检查](check.py) 和 [质量表](../abi-contracts/dataset-quality.json)，保留历史版本。使用已有导出执行上方的全量校验，再执行 `aidedoc check`，从总览核对每个抽样入口、固定分支和来源面板。

@@ -7,7 +7,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from urllib.parse import parse_qsl
 
-from samples import SEGMENTS, Samples
+from replay import Samples
+from replay.releases import SEGMENTS
 
 # Published denominators in docs/abi-contracts/dataset-quality.json.
 EXPECTED = {
