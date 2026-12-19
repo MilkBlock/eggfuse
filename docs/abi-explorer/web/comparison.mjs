@@ -4,6 +4,7 @@ export function branchChange(previous, current, slot) {
   const a = previous.source,
     b = current.source
   if (!['program', 'group', 'kind', 'rule'].every((k) => a[k] != null && a[k] === b[k])) return null
+  if (!Array.isArray(a.refs) || !Array.isArray(b.refs)) return null
   const i = slot - 1
   if (i >= a.refs.length || i >= b.refs.length || a.refs[i] === b.refs[i]) return null
   if (!a.refs.slice(0, i).every((ref, k) => b.refs[k] === ref)) return null
@@ -17,6 +18,20 @@ export function branchChange(previous, current, slot) {
   }
 }
 
+// Keep address changes separate from the reason a new terminal goal was produced.
+export function followingSlots(a, b, slot) {
+  const notes = []
+  if (a.run != null && b.run != null && a.run !== b.run) notes.push('Run ' + a.run + ' → ' + b.run)
+  const same = []
+  for (let i = slot; i < Math.max(a.refs.length, b.refs.length); i++) {
+    const label = 'P' + (i + 1)
+    if (a.refs[i] === b.refs[i]) same.push(label)
+    else notes.push(label + ' ' + (a.refs[i] ?? '无此槽') + ' → ' + (b.refs[i] ?? '无此槽'))
+  }
+  if (same.length) notes.push(same.join('、') + ' 保持不变')
+  return notes.join('　·　')
+}
+
 export function mountComparison(root, revisit) {
   const panel = root.getElementById('comparison')
   const back = root.getElementById('revisit')
@@ -27,7 +42,7 @@ export function mountComparison(root, revisit) {
   back.onclick = () => {
     if (active) revisit(active.previousId, active.slot)
   }
-  return (change) => {
+  return (change, previous, current) => {
     active = change
     panel.hidden = !active
     if (!active) return
@@ -38,7 +53,10 @@ export function mountComparison(root, revisit) {
     put('changed', 'P' + slot)
     put('from', from)
     put('to', to)
-    put('caution', later ? '后续父槽也可能变化。' : '')
+    put(
+      'caution',
+      previous && current ? followingSlots(previous, current, slot) : later ? '后续父槽未核对。' : '',
+    )
     back.setAttribute('aria-label', '切回上一条记录的 P' + slot + ' ' + from)
   }
 }

@@ -348,7 +348,7 @@ export function mountReplay(root, params, meta, close) {
       if (pending !== request) return
       const change = slot == null ? null : branchChange(item, res, slot)
       if (slot != null && !change) throw Error('新记录与原来的绑定前缀不符。')
-      compare(change)
+      compare(change, item?.source, res.source)
       item = res
       showNativePanel(root, item)
 

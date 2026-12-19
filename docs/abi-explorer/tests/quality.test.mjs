@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { branchChange } from '../web/comparison.mjs'
+import { branchChange, followingSlots } from '../web/comparison.mjs'
 import { series } from '../web/quality.mjs'
 
 const catalog = JSON.parse(readFileSync(new URL('../replay/catalog.json', import.meta.url), 'utf8'))
@@ -101,4 +101,14 @@ test('third-slot opportunities condition on rows with at least three slots', () 
   }
   input['DS1-grid'].shapeOwn = { three: 0, fork3: 0 }
   assert.equal(row('fork3', false).total, 0)
+})
+
+test('following slots compare exact addresses and mark differing clocks independently', () => {
+  const a = { run: 9, refs: ['a', 'b', '(1,80,1)', '(6,1,5)', '(1,2,1)'] }
+  const b = { run: 9, refs: ['a', 'b', '(1,84,1)', '(7,1,5)', '(1,2,1)'] }
+  assert.equal(followingSlots(a, b, 3), 'P4 (6,1,5) → (7,1,5)　·　P5 保持不变')
+  assert.equal(followingSlots(b, a, 3), 'P4 (7,1,5) → (6,1,5)　·　P5 保持不变')
+  assert.equal(followingSlots(a, b, 5), '')
+  assert.equal(followingSlots(a, { ...b, run: 11 }, 5), 'Run 9 → 11')
+  assert.equal(followingSlots(a, { ...b, refs: b.refs.slice(0, 4) }, 4), 'P5 (1,2,1) → 无此槽')
 })

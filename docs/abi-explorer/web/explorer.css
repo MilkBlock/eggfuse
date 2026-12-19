@@ -925,6 +925,8 @@ dialog strong {
   color: var(--teal);
 }
 #comparison small {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   color: var(--sub);
 }
