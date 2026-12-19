@@ -1,7 +1,7 @@
 * {
   box-sizing: border-box;
 }
-:root {
+:host {
   --ink: #162e32;
   --sub: #617174;
   --hair: #dbe4e3;
@@ -19,8 +19,6 @@
   color: var(--ink);
   background: #f4f7f6;
 }
-body,
-h1,
 h2,
 h3,
 p {
@@ -54,24 +52,6 @@ select:focus-visible {
   outline: 3px solid #52b3a4;
   outline-offset: 3px;
 }
-a {
-  text-decoration: none;
-  color: inherit;
-}
-a:hover {
-  color: var(--teal);
-}
-.wrap {
-  width: min(1520px, 93%);
-  margin: auto;
-}
-header {
-  background: #fff;
-  border-bottom: 1px solid var(--hair);
-}
-.bar,
-.brand,
-nav,
 .head,
 .actions,
 .steps,
@@ -86,61 +66,14 @@ nav,
   align-items: center;
   gap: 10px;
 }
-.bar {
-  min-height: 63px;
-  gap: 36px;
-}
-.brand {
-  font-size: 18px;
-  letter-spacing: -0.5px;
-  font-weight: 740;
-  gap: 8px;
-}
-.brand span {
-  color: #758383;
-  font-weight: 430;
-}
-nav {
-  height: 63px;
-  gap: 26px;
-}
-nav a {
-  display: flex;
-  align-items: center;
-  height: 100%;
-  color: #536668;
-  font-size: 14px;
-  border-bottom: 2px solid transparent;
-}
-a[aria-current] {
-  border-color: var(--teal);
-  color: var(--teal);
-  font-weight: 620;
-}
-#info {
-  margin-left: auto;
-  color: var(--sub);
-  padding-right: 0;
-  border: 0;
-}
-#info span {
-  display: inline-grid;
-  place-items: center;
-  font-weight: bold;
-  font-size: 12px;
-  border-radius: 50%;
-  width: 18px;
-  height: 18px;
-  border: 1.5px solid #78918d;
-  margin-left: 3px;
-}
 .head,
 .meta,
 .line {
   justify-content: space-between;
 }
 .head {
-  margin: 25px 0 17px;
+  margin: 0 0 12px;
+  flex-wrap: wrap;
 }
 .head p,
 .fine,
@@ -175,42 +108,6 @@ h3 {
 }
 .actions > * {
   min-height: 39px;
-}
-.datasets {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.datasets button {
-  position: relative;
-  text-align: left;
-  padding: 12px 16px;
-  border-radius: 12px;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 2px 8px;
-}
-.datasets button strong {
-  font-size: 16px;
-}
-.datasets small {
-  font-size: 12px;
-  color: var(--sub);
-  grid-column: 1/-1;
-}
-.datasets b {
-  font: 500 14px/24px var(--mono);
-  color: var(--sub);
-}
-.datasets button[aria-pressed='true'] {
-  background: #e6f5ef;
-  border-color: #00796a;
-  box-shadow: 0 0 0 0.5px #00796a;
-  color: #005c50;
-}
-.datasets button[aria-pressed='true'] :is(small, b) {
-  color: #14665e;
 }
 .paper {
   background: white;
@@ -327,7 +224,7 @@ h3 {
 #canvas {
   display: flex;
   flex-direction: column;
-  min-height: clamp(480px, min(55vh, 52vw), 740px);
+  min-height: clamp(435px, min(47vh, 52cqi), 575px);
 }
 .canvasbar {
   height: 59px;
@@ -544,7 +441,7 @@ aside section {
   box-shadow: inset 0 0 0 1px currentColor;
 }
 .fine {
-  padding: 12px 0 23px;
+  padding: 10px 0 0;
   font-size: 12px;
 }
 #nodeinfo {
@@ -597,16 +494,13 @@ dialog strong {
   border-radius: 0;
   background: #fff;
 }
-@media (min-width: 841px) {
+@container (min-width: 841px) {
   .actions {
     flex-shrink: 0;
     justify-content: flex-end;
   }
 }
-@media (min-width: 841px) and (max-width: 1199px) {
-  .wrap {
-    width: 95%;
-  }
+@container (min-width: 841px) and (max-width: 1199px) {
   .actions {
     gap: 6px;
   }
@@ -616,7 +510,7 @@ dialog strong {
     padding-inline: 9px;
   }
   .head {
-    margin: 17px 0 14px;
+    margin: 0 0 12px;
   }
   .token {
     font-size: 12px;
@@ -630,7 +524,7 @@ dialog strong {
     padding: 12px 14px;
   }
 }
-@media (max-width: 1120px) {
+@container (max-width: 1120px) {
   .steps {
     align-items: flex-start;
     flex-direction: column;
@@ -639,26 +533,10 @@ dialog strong {
   .pager {
     align-self: flex-end;
   }
-  .datasets button {
-    padding: 10px;
-  }
-  .datasets b {
-    font-size: 12px;
-  }
-  .bar {
-    gap: 20px;
-  }
-  nav {
-    gap: 15px;
-  }
 }
-@media (max-width: 840px) {
+@container (max-width: 760px) {
   .workspace {
     grid-template-columns: 1fr;
-  }
-  .datasets {
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
   }
   .head {
     align-items: stretch;
@@ -667,18 +545,6 @@ dialog strong {
   }
   .actions {
     justify-content: space-between;
-  }
-  .bar {
-    flex-wrap: wrap;
-    padding-top: 10px;
-    gap: 4px;
-  }
-  .bar nav {
-    order: 3;
-    width: 100%;
-    height: 40px;
-    justify-content: space-between;
-    font-size: 12px;
   }
   .meta {
     align-items: start;
@@ -719,12 +585,6 @@ dialog strong {
     padding: 6px 8px;
     font-size: 12px;
   }
-  .datasets button strong {
-    font-size: 14px;
-  }
-  .datasets b {
-    line-height: 21px;
-  }
   #hidden {
     font-size: 11px;
     left: 6px;
@@ -735,9 +595,6 @@ dialog strong {
   }
   .meta button {
     font-size: 12px;
-  }
-  .brand {
-    font-size: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -774,7 +631,7 @@ dialog strong {
 .fine {
   word-break: break-word;
 }
-@media (max-width: 840px) {
+@container (max-width: 760px) {
   .actions label {
     width: 100%;
   }
@@ -789,9 +646,6 @@ dialog strong {
   .meta > div:last-child {
     flex-direction: column;
     align-items: end;
-  }
-  .datasets small {
-    font-size: 11px;
   }
 }
 
@@ -823,7 +677,7 @@ dialog strong {
 #forks button[aria-pressed='true'] {
   order: -1;
 }
-@media (max-width: 540px) {
+@container (max-width: 540px) {
   .canvasbar {
     height: auto;
     flex-wrap: wrap;
@@ -843,4 +697,202 @@ dialog strong {
   .target {
     font-size: 12px;
   }
+}
+
+:host {
+  display: block;
+  container-type: inline-size;
+  letter-spacing: normal;
+  word-break: normal;
+}
+[hidden] {
+  display: none !important;
+}
+#close {
+  font-size: 21px;
+  padding: 3px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--sub);
+}
+#info {
+  background: transparent;
+  border: none;
+  font-size: 12px;
+  color: var(--sub);
+  padding-inline: 6px;
+}
+.head .actions {
+  gap: 6px;
+  margin-left: auto;
+  max-width: 100%;
+  align-items: center;
+}
+.head .actions > * {
+  min-height: 30px;
+}
+#title {
+  font-size: 16px;
+  color: var(--teal);
+}
+#note {
+  font-size: 12px;
+}
+.head .primary,
+.head select {
+  font-size: 13px;
+  padding: 6px 10px;
+}
+#tokens,
+.steps,
+.meta > div,
+.token {
+  min-width: 0;
+}
+.token {
+  overflow-wrap: anywhere;
+}
+#drawing {
+  overscroll-behavior: auto;
+}
+@container (max-width:760px) {
+  .head {
+    position: relative;
+    gap: 8px;
+  }
+  .head .actions {
+    width: 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+  .head .actions label {
+    width: auto;
+  }
+  #close {
+    position: absolute;
+    right: 0;
+    top: -4px;
+  }
+  #info {
+    order: 3;
+  }
+  #canvas {
+    min-height: 390px;
+  }
+  aside {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  aside > *,
+  aside section,
+  .asidehead {
+    min-width: 0;
+    padding: 12px;
+  }
+}
+@container (max-width:495px) {
+  aside {
+    display: block;
+  }
+  #info {
+    padding: 0;
+  }
+  .head .actions label {
+    width: 100%;
+  }
+}
+
+/* Follow the active AideDoc theme, including when it changes during playback. */
+:host([dark]) {
+  --ink: #ecf0fa;
+  --sub: #acb9ce;
+  --hair: #334055;
+  --teal: #84decc;
+  --panel: #192232;
+  --chip: #233149;
+}
+:host([dark]) :is(.paper, dialog, .zoom, #hidden, #canvas:fullscreen) {
+  background: var(--panel);
+}
+:host([dark]) :is(button, select, .segment, .asidehead) {
+  background: var(--chip);
+}
+:host([dark]) :is(button, select):hover:not(:disabled) {
+  background: #30455b;
+  color: #eefffb;
+}
+:host([dark]) :is(.segment button, .meta button, .zoom button, #info, #close) {
+  background: transparent;
+}
+:host([dark]) :is(dialog p, .token.control) {
+  color: #b8c5d7;
+}
+:host([dark]) .segment [aria-pressed='true'] {
+  background: #304a53;
+}
+:host([dark]) .token {
+  color: #accefc;
+  border-color: #354764;
+}
+:host([dark]) :is(.token.recipe, #bound button) {
+  background: #322d51;
+  border-color: #4c4674;
+  color: #d0c4ff;
+}
+:host([dark]) :is(.primary, .token[aria-current='step']) {
+  background: #12786f;
+  border-color: #2a9989;
+  color: #fff;
+  box-shadow: none;
+}
+:host([dark]) .token.fork::after,
+:host([dark]) #forks button {
+  background: #443420;
+  border-color: #695133;
+  color: #ffcd82;
+}
+:host([dark]) #forks button[aria-pressed='true'] {
+  background: #143e3c;
+  border-color: #31766c;
+  color: var(--teal);
+}
+:host([dark]) .target {
+  color: #e9a9d0;
+}
+:host([dark]) aside section {
+  border-color: var(--hair);
+}
+:host([dark]) #stage {
+  background:
+    radial-gradient(#25354a 0.9px, transparent 1px) 0 0 / 17px 17px,
+    #101826;
+}
+:host([dark]) #drawing .cluster :is(path, polygon) {
+  fill: #203247;
+  stroke: #6584a3;
+}
+:host([dark]) #drawing text {
+  fill: #d5e1f4;
+}
+:host([dark]) #drawing .node:not([id^='port-']) :is(path, polygon, ellipse),
+:host([dark]) #drawing .port-plain path {
+  fill: #2a4055;
+  stroke: #607a94;
+}
+:host([dark]) #drawing .port-goal path {
+  fill: #612b50;
+  stroke: #e998d2;
+}
+:host([dark]) #drawing .port-other path {
+  fill: #523812;
+  stroke: #edb458;
+}
+:host([dark]) #drawing :is(.port-now, .port-bound, .port-other, .port-goal) text {
+  fill: white;
+}
+:host([dark]) #drawing .edge :is(path, polygon) {
+  filter: brightness(1.5);
+}
+:host([dark]) #drawing .node.selected path {
+  stroke: #efcf73;
 }

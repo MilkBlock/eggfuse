@@ -1,21 +1,21 @@
 # EggFuse ABI Doc · 真实样本回放
 
-从[数据集质量表](http://127.0.0.1:8735/reference?page=dataset-quality&review=off)点最后一列，即可随机抽取该批次的一条发布记录。要直接比较同一前缀的两个后继，打开 [DS1-grid 第三槽](http://127.0.0.1:8736/abi-docs/samples?dataset=DS1-grid&id=DS1-grid.bd3bbe0d229603ce.31&step=8&target=1)，在「Binding 分叉」里切换地址，核对 P1 和 P2 是否保持不变。
+从[数据集质量表](http://127.0.0.1:8735/reference?page=dataset-quality&review=off)点最后一列，在当前数据集行下面抽取一条真实记录。可同时展开多个数据集，各自筛选、播放和切换分叉。收起时释放本行的布局线程。要直接比较同一前缀的两个后继，打开 [DS1-grid 第三槽](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=DS1-grid&id=DS1-grid.bd3bbe0d229603ce.31&step=8&target=1)，在「Binding 分叉」里切换地址，核对 P1 和 P2 是否保持不变。
 
 ## 用已有离线导出启动
 
-AideDoc 在本机 8735 端口提供文档。独立回放服务只监听 `127.0.0.1:8736`，使用 Python 标准库和本机 AideDoc 缓存中的 Graphviz 浏览器资源。已有服务运行时可直接打开上述链接。
+项目入口复用 AideDoc 的 Portal、目录、评论和 Graphviz 资源，在 `127.0.0.1:8735` 同时提供 ABI 工作台和行内回放。已有服务运行时直接打开上方链接。原版 `aidedoc` 命令只启动通用工作台，使用行内回放时请从下方入口启动。两者不要同时占用 8735。
 
-在仓库根目录执行以下命令。将 `path/to/verified` 换成仓库外存放四个 `<数据集编号>.jsonl.gz` 文件的目录。第一条校验完整导出、文档中的抽样数量和固定分叉链接，第二条在前台启动服务。
+在仓库根目录执行以下命令。将 `path/to/verified` 换成仓库外存放四个 `<数据集编号>.jsonl.gz` 文件的目录。第一条校验完整导出、文档中的抽样数量和固定分叉链接，第二条用已有的 AideDoc 0.4.0 Python 环境在前台启动整个站点。稀疏检出需包含 `docs/abi-contracts` 和 `docs/abi-explorer`。
 
 ```sh
 python3 -B docs/abi-explorer/check.py path/to/verified
-python3 -IBu docs/abi-explorer/server.py path/to/verified
+"$HOME/.local/share/uv/tools/aidedoc/bin/python" -IBu docs/abi-explorer/server.py path/to/verified
 ```
 
 - 校验和回放只读本机压缩文件，无需训练环境、SSH 或数据库。样本、数据库和导出目录均留在版本库外。不要公开转发本机端口。
-- 打开[本机清单](http://127.0.0.1:8736/api/datasets)核对已加载的批次、记录数和文件 SHA-256。缺少分片时只能浏览已加载的批次，缺少上游分片时无法启用对应继承范围。摘要或记录数不符会中止加载。
-- 如果缺少 Graphviz 资源，核对 `server.py` 的静态资源清单和 `~/.cache/aidedoc/` 中现有的构建版本。浏览器在本机完成布局，无需将图发送给外部服务。
+- 打开[本机清单](http://127.0.0.1:8735/abi-docs/replay/datasets)核对已加载的批次、记录数和文件 SHA-256。缺少分片时只能浏览已加载的批次，缺少上游分片时无法启用对应继承范围。摘要或记录数不符会中止加载。
+- 如果缺少 Graphviz 资源，核对 `graph.js` 引用的模块名和 `~/.cache/aidedoc/` 中现有的构建版本。浏览器在本机完成布局，无需将图发送给外部服务。
 
 ## 数据来自哪里
 
@@ -47,7 +47,7 @@ DS2-H 的增量清单摘要前缀为 `30ecb03c`。GRID 是独立扩展，未进�
 ## 维护入口
 
 1. [samples.py](samples.py) 校验压缩文件并建立内存索引。[projection.py](projection.py) 将一条记录整理为 `frames`、`groups` 和带引用的 Token，保留分叉的候选记录标识。
-2. [server.py](server.py) 只提供指定静态文件和两个 GET 接口。`/api/datasets` 返回各批次的 `own` 与可用的 `combined` 计数。`/api/sample?scope=DS1-grid&mode=late` 返回一条记录，继承范围用编码后的后缀 `%2B`，如 `scope=DS2-H%2B`。
-3. [explorer.js](explorer.js) 处理抽样与链接恢复，[token-sequence.js](token-sequence.js) 管理逐步选择。[graph-panel.js](graph-panel.js) 负责画布交互，[graph-layout.mjs](graph-layout.mjs) 选取可见邻域，[graph.js](graph.js) 在 Web Worker 中调用 Graphviz。自动聚焦只改变可见范围，分支列表保留全部实测后继。
+2. [server.py](server.py) 扩展本项目的 ABI 阅读页，只为回放增加白名单资源及两个只读接口。`/abi-docs/replay/datasets` 返回各批次的 `own` 与可用的 `combined` 计数。`/abi-docs/replay/sample?scope=DS1-grid&mode=late` 返回一条记录，继承范围用编码后的后缀 `%2B`，如 `scope=DS2-H%2B`。
+3. [inline.js](inline.js) 将文档声明的抽样链接绑定到行内组件，兼容历史版本中的旧链接。每个实例用独立的 Shadow DOM 隔离样式和键盘操作。[explorer.js](explorer.js) 处理抽样与链接恢复，[token-sequence.js](token-sequence.js) 管理逐步选择。[graph-panel.js](graph-panel.js) 负责画布交互，[graph-layout.mjs](graph-layout.mjs) 选取可见邻域，[graph.js](graph.js) 在 Web Worker 中调用 Graphviz。自动聚焦只改变可见范围，分支列表保留全部实测后继。
 4. 运行 `node --test docs/abi-explorer/graph-layout.test.mjs` 检查图折叠、重复绑定和未公开的等价类。测试只依赖 Node 内置模块，不读取发布样本。
 5. 增加发布版时同步更新来源校验、继承关系、[离线检查](check.py)和[质量表](../abi-contracts/dataset-quality.json)，保留历史版本。执行 `aidedoc check` 后，从总览核对每个抽样入口、固定分支和来源面板。

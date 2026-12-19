@@ -1,0 +1,128 @@
+/* Only the quality table uses the otherwise empty second intro column. */
+#reference .egg-has-samples .section-columns:has(> .section-column:first-child .egg-sample-table) {
+  display: block;
+}
+#reference .egg-has-samples .section-columns > .section-column:has(.egg-sample-table) {
+  width: 100%;
+  max-width: none;
+}
+#reference .markdown table.egg-sample-table {
+  display: table;
+  width: 100%;
+  max-width: 100%;
+  margin-block: 1rem;
+}
+#reference .markdown .egg-sample-table :is(td, th) {
+  vertical-align: middle;
+}
+#reference .markdown .egg-sample-source,
+#reference .markdown p:has(a[data-egg-dataset]) {
+  scroll-margin-top: 146px;
+}
+#reference .markdown a[data-egg-dataset] {
+  cursor: pointer;
+}
+#reference .markdown a.egg-draw {
+  color: #08685e;
+  background: #e4f6f1;
+  border-radius: 7px;
+  padding: 6px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 560;
+  text-decoration: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#reference .markdown a.egg-draw::after {
+  content: '抽样 ↴';
+  font-size: 12px;
+}
+#reference .markdown a.egg-draw[aria-expanded='true']::after {
+  content: '收起 ↑';
+}
+#reference .markdown a.egg-draw:is(:hover, [aria-expanded='true']) {
+  color: white;
+  background: #08685e;
+}
+#reference .markdown .egg-replay-slot > td {
+  padding: 0;
+  white-space: normal;
+  text-align: start;
+}
+#reference egg-sample-replay {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  container-type: inline-size;
+  color: #193a39;
+  background: #f4f8f8;
+  padding: 14px;
+  text-align: left;
+  border-block: 1px solid #dce5e3;
+  white-space: normal;
+  overflow-wrap: normal;
+  min-width: 0;
+  color-scheme: light;
+}
+#reference .markdown div.egg-replay-slot {
+  margin-block: 1rem;
+}
+#reference .markdown div.egg-replay-slot egg-sample-replay {
+  border-radius: 12px;
+}
+@media (max-width: 980px) {
+  #reference .markdown .egg-sample-table :is(td, th) {
+    padding: 6px 5px;
+    font-size: 12px;
+  }
+  #reference .markdown .egg-sample-table .egg-replay-slot td {
+    padding: 0;
+  }
+  #reference .markdown a.egg-draw {
+    flex-wrap: wrap;
+    gap: 4px;
+    white-space: normal;
+  }
+  #reference egg-sample-replay {
+    padding: 8px;
+  }
+}
+@media (max-width: 690px) {
+  #reference .markdown table.egg-sample-table {
+    table-layout: fixed;
+  }
+  #reference .markdown table.egg-sample-table :is(td, th) {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  #reference .markdown a.egg-draw {
+    padding: 5px 3px;
+    white-space: normal;
+    display: grid;
+    font-size: 11px;
+  }
+}
+
+#reference egg-sample-replay[dark] {
+  color-scheme: dark;
+  color: #e3e9f3;
+  background: #111927;
+  border-color: #2e3b4c;
+}
+body.dark-mode #reference .markdown a.egg-draw:not([aria-expanded='true']):not(:hover) {
+  background: #193933;
+  color: #90e6ce;
+}
+@media (min-width: 691px) {
+  #reference .markdown table.egg-sample-table:has(.egg-draw) {
+    table-layout: auto;
+  }
+}
+@media (min-width: 850px) {
+  #reference .markdown table.egg-sample-table:has(.egg-draw) :is(td, th):nth-child(5) {
+    width: 31%;
+  }
+}

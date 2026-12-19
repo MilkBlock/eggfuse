@@ -190,7 +190,7 @@ function portLine({ i, row }, tone) {
   const ref = row.id.replace(/^\((-?\d{8,})(,.*)$/, (_, owner, tail) => '(…' + owner.slice(-5) + tail)
   const subtitle = row.goal ? 'Δ ' + row.id.slice(1) : ref
   const text = row.label.length > 32 ? row.label.slice(0, 30) + '…' : row.label
-  return `n${i} [id="port-${i}", label="${label(text)}\\n${label(subtitle)}", color="${stroke}", fillcolor="${fill}", fontcolor="${ink}", tooltip="${label(row.label + ' ' + row.id)}"];`
+  return `n${i} [id="port-${i}", class="port-${tone || 'plain'}", label="${label(text)}\\n${label(subtitle)}", color="${stroke}", fillcolor="${fill}", fontcolor="${ink}", tooltip="${label(row.label + ' ' + row.id)}"];`
 }
 
 function clusterLines(graph, groups, tone) {

@@ -238,5 +238,13 @@ export function mountSequence(root, { onBranch, onChange, view = 'focus', target
     onChange({ position, mode, target })
     graph.render({ rows, current, bound, other, mode, pin: focus, binding, recipe: item.source.recipe, goal })
   }
-  return { display, handleKey, stop }
+  return {
+    display,
+    handleKey,
+    stop,
+    dispose() {
+      stop()
+      graph.dispose()
+    },
+  }
 }

@@ -41,6 +41,7 @@ export function mountGraph(root, { pinpoint, onError }) {
   $('down').onclick = () => zoom(1 / 1.35)
   $('fit').onclick = fit
   panel.onwheel = (e) => {
+    if (!document.fullscreenElement && !e.ctrlKey && !e.metaKey) return
     e.preventDefault()
     const rect = panel.getBoundingClientRect()
     zoom(Math.exp(-e.deltaY * 0.002), e.clientX - rect.left, e.clientY - rect.top)
@@ -70,7 +71,8 @@ export function mountGraph(root, { pinpoint, onError }) {
     drag = null
     panel.classList.remove('moving')
   }
-  new ResizeObserver(fit).observe(panel)
+  const resize = new ResizeObserver(fit)
+  resize.observe(panel)
   $('expand').onclick = async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen()
@@ -173,5 +175,10 @@ export function mountGraph(root, { pinpoint, onError }) {
     worker.postMessage({ ...model, seq: ++generation })
     timeout = setTimeout(() => failed('布局超时。请切回自动聚焦。'), 18000)
   }
-  return { render, busy: () => !!timeout }
+  function dispose() {
+    clearTimeout(timeout)
+    worker?.terminate()
+    resize.disconnect()
+  }
+  return { render, busy: () => !!timeout, dispose }
 }

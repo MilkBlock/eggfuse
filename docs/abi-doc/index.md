@@ -1,6 +1,6 @@
 # EggFuse ABI Doc
 
-Run `aidedoc` from the repository root. The versioned contracts are kept in [docs/abi-contracts](../abi-contracts/).
+Use the [project AideDoc entry point](../abi-explorer/README.md) to serve the ABI documents and inline dataset replay together. The versioned contracts are kept in [docs/abi-contracts](../abi-contracts/).
 
 - [CPU program execution](../abi-contracts/cpu-execution.json)
 - [Shared execution boundary](../abi-contracts/execution-boundary.json)

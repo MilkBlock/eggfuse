@@ -1,5 +1,5 @@
 // Keep Graphviz/WASM off the UI thread. Layout is independently testable in Node.
-import { instance } from './viz-X7LMNPNL.js'
+import { instance } from '../assets/reference/viz-X7LMNPNL.js'
 import { layout } from './graph-layout.mjs'
 
 const viz = instance()

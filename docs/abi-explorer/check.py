@@ -140,11 +140,12 @@ def check_branch_links(data):
 def check_contracts(data):
     """Keep the links and counts in the current website in sync with the release index."""
     docs = Path(__file__).resolve().parents[1] / "abi-contracts"
-    link = re.compile(r"\[([^\[\]\n]+)\]\(http://127\.0\.0\.1:8736/abi-docs/samples\?([^)]+)\)")
+    link = re.compile(r"\[([^\[\]\n]+)\]\(/reference\?page=dataset-quality&review=off&([^)]+)\)")
     counts, links = set(), 0
     for page in ("overview", "dataset-quality", "token-stream", "metrics"):
         current = json.loads((docs / (page + ".json")).read_text(encoding="utf-8"))["versions"][0]
         assert link.search(current["summary"]), page
+        assert "8736/" not in json.dumps(current), page
         for label, query in link.findall(json.dumps(current, ensure_ascii=False)):
             params = dict(parse_qsl(query))
             ds = params["dataset"]
