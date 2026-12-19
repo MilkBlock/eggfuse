@@ -10,3 +10,10 @@
 - Inspect the index and working tree before staging. Commit only work belonging to the current task; preserve unrelated changes and do not rewrite existing history without user authorization.
 - Do not track build directories, Python caches, generated binary mutation streams, or credentials. Commit the reproducible experiment sources and relevant text results.
 - Document whether a result measures a standalone prototype or the actual egglog runtime. Do not describe logical rule matches as committed mutations.
+
+## EggFuse 数据集与 Metrics 的 ABI 文档
+
+- 在本机 AideDoc 工作台维护数据集和指标。入口由 `aidedoc.toml` 指定，更新 [总览](docs/abi-contracts/overview.json)、[质量对照](docs/abi-contracts/dataset-quality.json) 和 [Metrics](docs/abi-contracts/metrics.json)。只改 Markdown 或单独生成 HTML 不能算网站同步。站点内容更新不包含公开发布或删除。
+- 数据集新增、变更或停用时，保留旧编号、别名和父版本，记录发布与顺序摘要、适用范围、实测日期和证据。用同版 Metrics 比较训练池，分开发布库存、合并池、抽样预测、实际曝光和损失参与。分叉、目标切换、Native 合法性分列。缺测注明原因。
+- Metrics 变更时逐组核对训练仓的 `python/eggfuse/metrics/views.json`、`registry.py`、收集器和报告入口。写明字段、单位、聚合方法、分子分母、缺失状态和适用协议。保留已发布版本供比较，新增入口从总览可达。
+- 交付前执行 `aidedoc check`，从本机总览打开两个页面，核验版本、表格和字段查找。注明所用训练仓快照，不将诊断面板当作训练许可。

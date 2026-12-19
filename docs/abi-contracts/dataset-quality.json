@@ -1,0 +1,77 @@
+{
+  "id": "dataset-quality",
+  "title": "EggFuse · 数据集质量",
+  "versions": [
+    {
+      "version": "1",
+      "status": "recorded",
+      "summary": "[ABI 总览](/reference?page=overview&review=off)　/　[Metrics 字段手册](/reference?page=metrics&review=off)\n\n**看覆盖，先查 DS2-H。看第三槽分叉，先查 DS1-grid。**\n\n| 训练池 | 视图 | 独立转移 | 具名绑定 | 质量观察 |\n|---|---:|---:|---:|---|\n| DS1 | 23,070 | 21,472 | 14,443 | Higher 第二槽 0 个分叉 |\n| DS1-grid | 23,294 | 21,696 | 14,667 | 新增 80 个第三槽对照前缀 |\n| DS2-P | 104,783 | 103,185 | 68,794 | 递归调用仅占 0.59% |\n| DS2-H | 136,495 | 134,897 | 100,498 | 14 项达标，后槽仍稀疏 |\n\n第一阶段要求至少 **100,000** 条转移和 **30,000** 个具名绑定。只有 DS2-P、DS2-H 同时达到这两项。",
+      "source": "EggFuse dataset-scaling 0fd66fee · docs/DATASET_QUALITY_CONTRACT.md · docs/DATASET_SCALING.md · DS1, GRID, DS2 preflight snapshots (2026-12-17/18)",
+      "interfaces": [
+        {
+          "id": "selection",
+          "title": "选数据集 · 先看短板",
+          "description": "**研究递归选择**　优先看 DS1-grid。新增 224 条来自三个母 DSL，提供 80 个第三槽对照前缀。对照是否进入损失仍取决于抽样、同批出现与目标掩码。\n\n**研究规模和覆盖**　先比较 DS1 与 DS2-P，再比较 DS2-P 与 DS2-H。后一个扩展增加 31,712 条 Higher 样本，模板数仍是 1,002。每模板绑定中位数由 8 增至 40。\n\n| 训练池 | 已确认的质量限制 |\n|---|---|\n| DS1 | 第一阶段 12/14。转移、绑定不足，最高频 Recipe 占 8.98%，超出 5% 上限。 |\n| DS1-grid | 两项数量仍不足，最高频 Recipe 占 8.895%。新增轨迹未增加精确拓扑种类。 |\n| DS2-P | Higher 占 7.65%，递归占 0.588%，分别低于 25% 和 1%。 |\n| DS2-H | 第一阶段 14/14，附加约束 3/3。正式目标仍缺转移、绑定、模板、来源占比、拓扑五项。 |\n\n**怎么看缺口**　独立转移方面，DS1 距离第一阶段还差 78,528 条，GRID 还差 78,304 条。DS2-P 虽然过线，增加的 Primitive 视图也稀释了递归样本。DS2-H 的具名绑定超过十万，仍未达到正式目标的三十万。\n\n**报告范围**　2026 年 12 月 17–18 日的签名库存。预检、采样预测和训练结果分开记录。阈值来自 `Metrics.ds_scaling_targets` 和 `DatasetSpec`。库存通过不授予训练权限。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "coverage",
+          "title": "来源覆盖 · 编译变体与母程序",
+          "description": "| 训练池 | 程序 | 初态 | 最大来源 |\n|---|---:|---:|---:|\n| DS1 | 354 | 2,807 | 40.45% |\n| DS1-grid | 372 | 2,825 | 40.61% |\n| DS2-P | 899 | 12,499 | 48.26% |\n| DS2-H | 899 | 13,490 | 39.59% |\n\n最大来源份额按该来源视图数除以全池视图数计算。DS1 与 DS1-grid 的最大来源为 Micro，分别占 9,331 和 9,459 条。DS2-P 为生成的多类型样本 50,564 条。DS2-H 为合并 Mini 后的 Calculus 54,035 条。\n\n**为什么增加程序数仍可能只学到少数来源？**　DS1 与 DS1-grid 都能回溯到 18 个关联母程序。两者的 4,155 条生成 Join 样本含 335 个编译程序，却只来自一个 DSL。按样本频率算出的母程序 D2 只有 2.152 和 2.168。未取得 DS2 两版的同口径母程序 D2。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "identity",
+          "title": "去重 · 每个分母代表什么",
+          "description": "| 训练池 | 独立 Cell | 精确拓扑 | 模板 |\n|---|---:|---:|---:|\n| DS1 | 23,035 | 2,107 | 1,002 |\n| DS1-grid | 23,259 | 2,107 | 1,010 |\n| DS2-P | 104,748 | 2,189 | 1,002 |\n| DS2-H | 136,460 | 2,189 | 1,002 |\n\n**以 DS1 为例**　保留 4,480 个历史视图，追加 18,593 条发布数据，扩展侧剔除 3 个重复请求，得到 23,070 个视图。\n\n| 计数键 | 去重依据 | DS1 |\n|---|---|---:|\n| unique_cells | 起点组与调用 | 23,035 |\n| inverse.transitions | 起点组、调用和结果 | 21,472 |\n| named_bindings | 程序、Recipe 和有序引用 | 14,443 |\n\n四个训练池各包含 1,598 个仅用于策略监督的视图。它们不参加逆动力学转移统计。DS1 的另一种口径保留签发 Run，得到 23,036 个状态调用。它与上表的独立 Cell 相差 1。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "arity",
+          "title": "外部参数 · 多少个 REF",
+          "description": "| 训练池 | 总 REF | 均值 | 中位 / P95 |\n|---|---:|---:|---:|\n| DS1 | 93,136 | 4.037 | 4 / 8 |\n| DS1-grid | 93,744 | 4.024 | 4 / 8 |\n| DS2-P | 522,896 | 4.990 | 6 / 9 |\n| DS2-H | 719,664 | 5.272 | 6 / 9 |\n\n每次完整外层调用计一次。Higher 使用公开边界，内部展开不再增加分母。均值为总 REF 除以视图数。\n\n| 训练池 | ≥ 3 | ≥ 4 | ≥ 8 |\n|---|---:|---:|---:|\n| DS1 | 53.94% | 51.86% | 9.28% |\n| DS1-grid | 54.11% | 51.36% | 9.19% |\n| DS2-P | 61.38% | 60.10% | 26.76% |\n| DS2-H | 70.33% | 69.07% | 23.99% |\n\n三列为累计占比，不能相加。接口很宽时，前面的选择仍可能唯一决定后续引用。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "forks",
+          "title": "后槽分叉 · 目标会改变选择吗",
+          "description": "固定公开起点、Recipe 与已选 REF 前缀，再看下一个版本化地址。观察到多个地址称为**分叉**。两个可区分目标的可选地址集合互不相交，才记一次**目标切换**。\n\n| DS2-H 第二槽 | 切换前缀 / 观察前缀 | 占比 |\n|---|---:|---:|\n| Primitive | 4,144 / 40,339 | 10.27% |\n| 非递归 Higher | 32 / 35,656 | 0.090% |\n| 递归 Higher | 2 / 3,018 | 0.066% |\n\n**DS2-H**　16,864 对等长 Higher 对照只覆盖 34 个第二槽切换前缀。第三槽及以后没有观察到目标切换。\n\n**DS1**　Higher 第一槽有 1,002 组八选一。第二槽在 7,400 个非递归和 616 个递归前缀中观察到 0 个分叉。DS2-P 保留这部分 Higher 数据。\n\n**DS1-grid**　新增的 80 个递归第三槽对照属于另一批前缀，不能与第二槽切换数相加。\n\n这些统计只描述已收集的教师答案。判断是否遗漏合法答案还需要 Native 枚举与目标等价性核验。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "exposure",
+          "title": "实际曝光 · 从样本到损失",
+          "description": "**DS1-grid · seed 71 · 100,000 次完整调用**　下表跟踪新增的递归训练样本。\n\n| 统计阶段 | 计数 | 分母 | 占比 |\n|---|---:|---:|---:|\n| 合并库存 | 224 | 23,294 | 0.96% |\n| 训练中实际抽到 | 896 | 100,000 | 0.90% |\n| 抽到后保留目标 | 677 | 896 | 75.56% |\n\n保留目标是进入条件监督的前提。要检验某个分叉是否真的进入 assignment，还要对齐优化步、首个分歧位置与掩码。\n\n**计划下限**　按训练器的重复量规则，DS1 为 260 万、DS1-grid 为 262 万、DS2-P 为 1,179 万、DS2-H 为 1,535 万完整调用。这里列的是准入检查的目标值。\n\n**读模型结果**　保持同一验证面板、初始化、预算与采样顺序。单独核对动作数、更新数与墙钟。CPU 抽样计划没有优化器更新。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "lineage",
+          "title": "编号与签名 · 复核来源",
+          "description": "| 训练池 | release 前缀 | order 前缀 |\n|---|---:|---:|\n| DS1 | `79600b67` | `54094b28` |\n| DS1-grid | `bfdc932f` | `da5c8b5d` |\n| DS2-P | `74145380` | `43252e57` |\n| DS2-H | `15089a9f` | `f7b7b043` |\n\n- **DS1**　v5 基础池，清单为 `ds1.json`。\n- **DS1-grid**　DS1 的可选递归扩展，使用 `ds_grid_release.py` 中的 BANK。\n- **DS2-P**　v6 在 DS1 上追加 81,713 条 Primitive 投影，清单为 `ds2_primitive.json`。\n- **DS2-H**　v7 在 DS2-P 的内容上再增加 Higher，清单为 `ds2_higher.json`。注册表以 DS1 顺序作为共同基线。\n- `ds2-c`、`ds2-d` 和 `ds3-c`、`ds3-d` 分别标记 DS2-P 和 DS2-H 实验臂。后者并不表示有 DS3 发布版。\n\n**复核路径**　训练仓 `codex/dataset-scaling` 文档快照 `0fd66fee`。完整签名见 `python/eggfuse/training/teachers/` 下的 ds_release、ds_grid_release 和 ds_expanded 模块。摘要前缀只供查找。\n\n| 证据 | 文件 |\n|---|---|\n| 合同与分叉 | docs/DATASET_QUALITY_CONTRACT.md |\n| 扩展、曝光、母来源 | docs/DATASET_SCALING.md |\n| DS1 与 GRID 计划 | runtime/ds/approved-plans.log |\n| DS2 预检 | runtime/ds/ds2-preflight.log、ds2-review.log |\n\n[Metrics 字段手册](/reference?page=metrics&review=off)　/　[Playground 目录](/reference?page=playground-catalog&review=off)",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}
