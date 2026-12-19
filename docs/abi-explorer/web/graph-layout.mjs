@@ -248,12 +248,19 @@ export function layout(params) {
   const groups = new Map()
   for (const i of visible) append(groups, graph.nodes[i].key, graph.nodes[i])
   const columns = Math.max(3, Math.ceil(Math.sqrt(groups.size)))
+  // A wide canvas has room for a dependency chain. Keep a large fan of
+  // parallel Binding arrows side by side instead of stacking all its ports.
+  const horizontal =
+    params.mode === 'focus' &&
+    params.landscape &&
+    (!params.binding || params.current.length + params.bound.length + selection.alternatives.length <= 4)
   const parts = [
     'digraph G {',
     `graph [compound=true, bgcolor="transparent", outputorder=edgesfirst, nodesep=.26, ranksep=.58, pad=.15, fontname="Helvetica", pack=12, packmode="array${columns}", splines=polyline, concentrate=false];`,
     'node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=13, penwidth=1.15, margin=".16,.10", height=.4];',
     'edge [arrowsize=.64, color="#839895", fontname="Helvetica", fontsize=10, fontcolor="#617986", penwidth=1.24];',
   ]
+  if (horizontal) parts.push('graph [rankdir=LR, nodesep=.19, ranksep=.35];')
   if (params.binding && params.mode !== 'all') parts.push(...bindingLines(graph, selection, params))
   parts.push(...clusterLines(graph, groups, tone), ...inputLines(graph, groups, tone), '}')
   return {

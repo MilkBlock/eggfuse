@@ -1,4 +1,60 @@
 // Owns the SVG viewport and the lifetime of its layout worker. Never reads sample data directly.
+// Regions are nested, from the current/pinned ports to all highlighted neighbours.
+export function graphViewport(width, height, image, regions = []) {
+  const usable = Math.max(1, height - 46) // Keep highlighted ports above the floating controls.
+  const fit = (box) => Math.min(Math.max(1, width - 28) / box.width, Math.max(1, usable - 22) / box.height)
+  const full = Math.min(1.48, fit(image))
+  // A DOT label is 13 units tall. Keep the entire diagram when it already
+  // reads at ~12 px. Otherwise prefer the widest readable group of highlights.
+  const subject = full < 0.92 && (regions.findLast((box) => fit(box) >= 0.92) ?? regions[0])
+  const scale = subject ? Math.max(full, Math.min(1, fit(subject))) : full
+  function offset(space, length, margin, center) {
+    const spare = space - length * scale
+    if (!subject || spare >= 2 * margin) return spare / 2
+    return Math.max(spare - margin, Math.min(margin, space / 2 - center * scale))
+  }
+  return {
+    scale,
+    x: offset(width, image.width, 14, subject && subject.x + subject.width / 2),
+    y: offset(usable, image.height, 11, subject && subject.y + subject.height / 2),
+  }
+}
+
+function focusRegions(svg) {
+  // Read the mounted coordinates once. Graphviz translates the graph group
+  // inside the SVG; a node's local getBBox() omits this translation.
+  const frame = svg.getBoundingClientRect()
+  if (!frame.width || !frame.height) return []
+  const sx = svg.viewBox.baseVal.width / frame.width
+  const sy = svg.viewBox.baseVal.height / frame.height
+  const regions = []
+  for (const port of svg.querySelectorAll('g.node[id^="port-"]')) {
+    const classes = port.classList
+    let level
+    if (classes.contains('selected') || classes.contains('port-now')) level = 0
+    else if (classes.contains('port-bound')) level = 1
+    else if (classes.contains('port-other') || classes.contains('port-goal')) level = 2
+    else continue
+    const rect = port.getBoundingClientRect()
+    if (!rect.width || !rect.height) continue
+    for (let i = level; i < 3; i++) {
+      const prev = regions[i] ?? rect
+      regions[i] = {
+        left: Math.min(rect.left, prev.left),
+        top: Math.min(rect.top, prev.top),
+        right: Math.max(rect.right, prev.right),
+        bottom: Math.max(rect.bottom, prev.bottom),
+      }
+    }
+  }
+  return regions.filter(Boolean).map((r) => ({
+    x: (r.left - frame.left) * sx,
+    y: (r.top - frame.top) * sy,
+    width: (r.right - r.left) * sx,
+    height: (r.bottom - r.top) * sy,
+  }))
+}
+
 export function mountGraph(root, { pinpoint, onError }) {
   const $ = (id) => root.querySelector('#' + id)
   const put = (id, v) => {
@@ -9,6 +65,7 @@ export function mountGraph(root, { pinpoint, onError }) {
     timeout = 0,
     rows = [],
     svg = null,
+    regions = [],
     scale = 1,
     x = 0,
     y = 0,
@@ -21,12 +78,10 @@ export function mountGraph(root, { pinpoint, onError }) {
   const panel = $('drawing')
   function fit() {
     if (!svg) return
-    const { width: w, height: h } = svg.viewBox.baseVal
-    const W = panel.clientWidth,
-      H = panel.clientHeight - 46
-    scale = Math.min(1.48, (W - 28) / w, (H - 22) / h)
-    x = (W - w * scale) / 2
-    y = (H - h * scale) / 2
+    const view = graphViewport(panel.clientWidth, panel.clientHeight, svg.viewBox.baseVal, regions)
+    scale = view.scale
+    x = view.x
+    y = view.y
     transform()
   }
   function zoom(f, cx = panel.clientWidth / 2, cy = panel.clientHeight / 2) {
@@ -39,7 +94,10 @@ export function mountGraph(root, { pinpoint, onError }) {
   }
   $('up').onclick = () => zoom(1.35)
   $('down').onclick = () => zoom(1 / 1.35)
-  $('fit').onclick = fit
+  $('fit').onclick = () => {
+    regions = []
+    fit()
+  }
   panel.onwheel = (e) => {
     if (!document.fullscreenElement && !e.ctrlKey && !e.metaKey) return
     e.preventDefault()
@@ -125,6 +183,7 @@ export function mountGraph(root, { pinpoint, onError }) {
       }
     }
     panel.replaceChildren(svg)
+    regions = mode === 'focus' ? focusRegions(svg) : []
     fit()
     put('message', '')
     put(
@@ -172,7 +231,8 @@ export function mountGraph(root, { pinpoint, onError }) {
     put('message', '正在布局 ' + (mode === 'all' ? rows.length + ' 项' : '当前邻域') + '…')
     put('hidden', '计算中…')
     put('frame', '')
-    worker.postMessage({ ...model, seq: ++generation })
+    const landscape = mode === 'focus' && panel.clientWidth > 1.3 * panel.clientHeight
+    worker.postMessage({ ...model, landscape, seq: ++generation })
     timeout = setTimeout(() => failed('布局超时。请切回自动聚焦。'), 18000)
   }
   function dispose() {
