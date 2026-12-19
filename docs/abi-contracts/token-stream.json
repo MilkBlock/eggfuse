@@ -1,0 +1,240 @@
+{
+  "id": "token-stream",
+  "title": "Token 回放 · stream/1",
+  "versions": [
+    {
+      "version": "1",
+      "status": "recorded",
+      "summary": "[ABI 总览](/reference?page=overview&review=off)　·　[数据集质量](/reference?page=dataset-quality&review=off)　·　[Metrics 指标手册](/reference?page=metrics&review=off)\n\n**为什么同一个 `ref 2`，先选规则，再选端口？**　每次都从发布记录末尾向前数。第一段的距离 2 指向规则 R4，第二段的距离 2 已经指向端口 `(1,3,1)`。\n\n**Structural Teacher · seed 71**　点选 `ref 9` 看前两个已绑定的端口，再点 `submit 0` 看完整的三个父槽。\n\n```token-sequence\n{\"title\":\"01　提交前 · 选择三个父端口\",\"frames\":[{\"title\":\"仅列本次绑定引用的端口\",\"left\":\"端口\",\"right\":\"位置\",\"rows\":[{\"id\":\"(-11,0,0)\",\"label\":\"port(-11,0,0)\",\"links\":[[\"位置\",\"ref 12\"]]},{\"id\":\"(-25,0,0)\",\"label\":\"port(-25,0,0)\",\"links\":[[\"位置\",\"ref 19\"]]},{\"id\":\"(-5,0,0)\",\"label\":\"port(-5,0,0)\",\"links\":[[\"位置\",\"ref 9\"]]}]}],\"groups\":[{\"title\":\"Recipe 4\",\"frame\":0,\"tokens\":[{\"text\":\"ref 2 → R4\",\"kind\":\"recipe\",\"refs\":[]},{\"text\":\"ref 12\",\"kind\":\"ref\",\"refs\":[\"(-11,0,0)\"]},{\"text\":\"ref 19\",\"kind\":\"ref\",\"refs\":[\"(-25,0,0)\"]},{\"text\":\"ref 9\",\"kind\":\"ref\",\"refs\":[\"(-5,0,0)\"]},{\"text\":\"submit 0\",\"kind\":\"control\",\"refs\":[]}]}]}\n```\n\n参数齐备后，运行时自动签发。处理提交并发布后，下一段才能读取新端口。\n\n```token-sequence\n{\"title\":\"02　发布后 · 读取上次调用的输出\",\"frames\":[{\"title\":\"仅列本次绑定引用的端口\",\"left\":\"端口\",\"right\":\"位置\",\"rows\":[{\"id\":\"(1,3,1)\",\"label\":\"port(1,3,1)\",\"links\":[[\"位置\",\"ref 2\"]]}]}],\"groups\":[{\"title\":\"Recipe 0\",\"frame\":0,\"tokens\":[{\"text\":\"ref 8 → R0\",\"kind\":\"recipe\",\"refs\":[]},{\"text\":\"ref 2\",\"kind\":\"ref\",\"refs\":[\"(1,3,1)\"]},{\"text\":\"end 0\",\"kind\":\"control\",\"refs\":[]}]}]}\n```\n\n以上只列本次引用的端口。完整的八个动作来自 `docs/STREAM_ABI.md` 第 42–49 行。",
+      "source": "EggFuse d1369624 · docs/STREAM_ABI.md L36–58 · python/eggfuse/abi/stream.py · python/eggfuse/runtime/execution.py · python/eggfuse/metrics/collector.py L2008–2023",
+      "interfaces": [
+        {
+          "id": "addresses",
+          "title": "八个动作逐一对照",
+          "description": "模型在当前候选集合里选择对象，写入动作流时才把它换成相对距离。下面每行左侧是存储的动作，右侧是同一时刻解析出的对象或控制动作。\n\n```token-sequence\n[[\"提交前 · stream/1 → 规范动作\",[[\"recipe\",\"ref 2  →  recipe 4\"],[\"ref\",\"ref 12  →  port(-11,0,0)\"],[\"ref\",\"ref 19  →  port(-25,0,0)\"],[\"ref\",\"ref 9  →  port(-5,0,0)\"],[\"control\",\"submit 0  →  submit 0\"]],\"紫色选规则，蓝色选端口，绿色是控制动作。端口三元组依次为来源、操作位置、版本。\"],[\"发布后 · stream/1 → 规范动作\",[[\"recipe\",\"ref 8  →  recipe 0\"],[\"ref\",\"ref 2  →  port(1,3,1)\"],[\"control\",\"end 0  →  end 0\"]],\"最后一次引用读取请求 1 的第 3 号操作端口，版本为 1。\"]]\n```\n\n**APPLY 在哪里？**　Primitive 与 Higher 都按接口顺序绑定父端口。最后一槽填好后自动签发，两次 APPLY 都计入协议成本，动作数组没有额外的预测位。\n\n**证据范围**　`EggFuse d1369624` 的 `docs/STREAM_ABI.md` 原表没有完整公开图、候选列表或损失掩码。这里展示 V1 Light 的 Teacher 回放，无法据此识别 DS1 的训练样本或某个 RWKV 检查点。",
+          "inputs": [
+            {
+              "name": "actions",
+              "type": "stream/1 action[]",
+              "description": "同一条回放的线格式动作。此处只列动作字段，重放还需要原始任务和发布历史。",
+              "required": true
+            }
+          ],
+          "outputs": [
+            {
+              "name": "choices",
+              "type": "canonical action[]",
+              "description": "同一任务在对应位置解出的规范动作。此例从初态开始。",
+              "required": true
+            }
+          ],
+          "semantics": [],
+          "examples": [
+            {
+              "id": "stream/1",
+              "direction": "input",
+              "description": "Structural Teacher 的八个动作。",
+              "value": {
+                "actions": [
+                  [
+                    "ref",
+                    2
+                  ],
+                  [
+                    "ref",
+                    12
+                  ],
+                  [
+                    "ref",
+                    19
+                  ],
+                  [
+                    "ref",
+                    9
+                  ],
+                  [
+                    "submit",
+                    0
+                  ],
+                  [
+                    "ref",
+                    8
+                  ],
+                  [
+                    "ref",
+                    2
+                  ],
+                  [
+                    "end",
+                    0
+                  ]
+                ]
+              }
+            },
+            {
+              "id": "compose-e/1",
+              "direction": "output",
+              "description": "依次解析得到的规范动作。",
+              "value": {
+                "choices": [
+                  [
+                    "recipe",
+                    4
+                  ],
+                  [
+                    "port",
+                    [
+                      -11,
+                      0,
+                      0
+                    ]
+                  ],
+                  [
+                    "port",
+                    [
+                      -25,
+                      0,
+                      0
+                    ]
+                  ],
+                  [
+                    "port",
+                    [
+                      -5,
+                      0,
+                      0
+                    ]
+                  ],
+                  [
+                    "submit",
+                    0
+                  ],
+                  [
+                    "recipe",
+                    0
+                  ],
+                  [
+                    "port",
+                    [
+                      1,
+                      3,
+                      1
+                    ]
+                  ],
+                  [
+                    "end",
+                    0
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "canonical",
+          "title": "如何重放一条引用流",
+          "description": "**读地址**　若当前共发布过 N 个对象，`ref d` 对应零起算的第 N − d 项。距离 1 指向最新一项。替换或退役的旧项仍占位置，选到它会被拒绝。不能把某个距离当作跨发布的固定身份。\n\n| 记录层与表示 | 重放时要核对 |\n|---|---|\n| `ref d` | d 为正整数。恢复同一发布历史，再检查对象版本和当前槽的候选集合。 |\n| 规范动作 `port(t,o,v)` | 这是解析后的来源、操作位置和版本。不能静默替换成新版本。 |\n| 控制动作 | `submit`、`end`、`compose`、`commit`、`cancel` 携带整数 0。 |\n\n保存 `version`、`objects`、`actions`、`publication_sha256`，另存程序、初态、前缀和预算。发布摘要只用于核验，无法独立证明动作有效。\n\n实现见 `python/eggfuse/abi/stream.py` 的 `AddressStream.resolve` 和 `python/eggfuse/runtime/execution.py` 的请求签发逻辑。",
+          "inputs": [
+            {
+              "name": "version",
+              "type": "string",
+              "description": "本页为 stream/1。",
+              "required": true
+            },
+            {
+              "name": "objects",
+              "type": "integer",
+              "description": "计入恢复前缀的累计发布对象数。",
+              "required": true
+            },
+            {
+              "name": "publication_sha256",
+              "type": "string",
+              "description": "发布记录摘要，用于回放后核对。",
+              "required": true
+            },
+            {
+              "name": "actions",
+              "type": "stream/1 action[]",
+              "description": "相对引用及控制动作。接续任务只保存后缀动作。",
+              "required": true
+            }
+          ],
+          "outputs": [
+            {
+              "name": "choices",
+              "type": "canonical action[]",
+              "description": "恢复到同一上下文后得到的规范动作序列。",
+              "required": true
+            },
+            {
+              "name": "tape",
+              "type": "request[]",
+              "description": "签发的具名请求，带有顺序和版本化父引用。",
+              "required": true
+            }
+          ],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "compose",
+          "title": "Compose E 如何引用历史调用",
+          "description": "在 `compose-e/1` 中，模型选择已经执行并公开的调用实例。在线格式 `stream/1` 中，实例与规则、端口共用相对地址空间。\n\n```token-sequence\n[[\"组合提交路径 · 规范动作示意\",[[\"control\",\"compose 0\"],[\"ref\",\"cell A\"],[\"ref\",\"cell B\"],[\"control\",\"commit 0\"]],\"A、B 代表两个不同的已发布实例。提交后还要核验接线。\"],[\"取消路径 · 规范动作示意\",[[\"control\",\"compose 0\"],[\"ref\",\"cell A\"],[\"control\",\"cancel 0\"]],\"取消本次选择，不注册新定义。\"]]\n```\n\n每次组合选择 2 至 8 个不同实例后才可提交。Native 按真实执行记录核验连接与共享边界。成功后立即公开定义，历史事实不会重复发布。\n\n| 阅读入口 | 适用范围 |\n|---|---|\n| `stream/1` | 本页 V1 Light 的动态引用。无参模型仍默认使用 legacy。 |\n| `stream/2` | 固定词表消融，有独立编码和错误口径。 |\n| [Page Continuation](/reference?page=token-page&review=off) | Harmonic 页内词表，含显式 APPLY。 |\n| [BAKE](/reference?page=token-bake&review=off) · [组合调用草案](/reference?page=token-combined&review=off) | 旧研究分支和提案，各自按原契约解读。 |\n\n输出字段摘自开启 trace_public 时的组合尝试记录。协议依据为 `ABI_CONTRACT.md` 的动作和发布章节。",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "run",
+              "type": "integer",
+              "description": "记录此次组合尝试的 Run。",
+              "required": true
+            },
+            {
+              "name": "members",
+              "type": "owner[]",
+              "description": "已选择的历史实例，按选择次序记录。",
+              "required": true
+            },
+            {
+              "name": "stop",
+              "type": "commit | cancel",
+              "description": "本次选择的终止动作。commit 后仍需 Native 核验。",
+              "required": true
+            }
+          ],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "counts",
+          "title": "八个动作，六次引用，几个监督目标？",
+          "description": "**从 Token 数到指标**　按上面的八个动作手算，有 6 次引用选择，其中 2 次选规则、4 次选父端口。引用距离之和为 2 + 12 + 19 + 9 + 8 + 2 = 52，均值为 **52 ÷ 6 ≈ 8.67**。两次控制动作不进分母。\n\n| 要回答的问题 | 可以从动作表读到什么 |\n|---|---|\n| 选了几次父端口？ | 四次。模型选择规则时也使用 ref，因此本例的 `stream_refs` 比父端口数多二。 |\n| 公开过多少对象？ | 表中没有记录 `objects`。最大距离 19 只给出下界。 |\n| 多少位置进入交叉熵？ | 需读取权重掩码，无法仅从动作表填写 `ce_actions` 或 `complete_ce`。 |\n| 有多少有效贡献？ | 要核对 Native 回执及贡献归属。 |\n\n手算只用于说明 [Metrics · Compute](/reference?page=metrics&review=off) 的口径，依据 `python/eggfuse/metrics/collector.py L2008–2023`。查看 [数据集质量 · 分叉与曝光](/reference?page=dataset-quality&review=off) 可比较不同训练池。",
+          "inputs": [
+            {
+              "name": "actions",
+              "type": "stream/1 action[]",
+              "description": "本例按八个动作演算。正式指标来自符合权限的 rollout 窗口。",
+              "required": true
+            }
+          ],
+          "outputs": [
+            {
+              "name": "stream_refs",
+              "type": "integer",
+              "description": "后缀中的引用选择次数，包含规则、端口和实例。",
+              "required": true
+            },
+            {
+              "name": "stream_ref_distance",
+              "type": "number",
+              "description": "引用距离总和除以引用次数。零次引用时未定义。",
+              "required": true
+            }
+          ],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

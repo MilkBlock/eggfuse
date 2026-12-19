@@ -3,6 +3,580 @@
   "title": "Metrics · 指标手册",
   "versions": [
     {
+      "version": "3.3.1",
+      "status": "recorded",
+      "summary": "[Token 回放](/reference?page=token-stream&review=off)　/　[数据集质量](/reference?page=dataset-quality&review=off)　/　[ABI 总览](/reference?page=overview&review=off)\n\n**75 个注册字段，4 个视图。** 先选统计对象，再核对数值和分母。只有 `measured` 表示已有实测。\n\n| 视图 | 字段 | 主要问题 |\n|---|---:|---|\n| Data | 18 | 实际抽取了哪些样本？ |\n| Learning | 18 | 损失、梯度和保持率怎样变化？ |\n| Capability | 18 | 给定答案前缀与自主执行相差多少？ |\n| Compute | 21 | 每个付费 Cell 产生多少外部操作？ |",
+      "source": "EggFuse 0fd66fee · python/eggfuse/metrics/{views.json,registry.py,collector.py,core.py,native.py} · Token 示例来自 EggFuse d1369624 · docs/STREAM_ABI.md L36–58 · python/eggfuse/abi/stream.py · python/eggfuse/runtime/execution.py · python/eggfuse/metrics/collector.py L2008–2023 · python/eggfuse/metrics/core.py L112–136",
+      "interfaces": [
+        {
+          "id": "observation",
+          "title": "如何读一条观测",
+          "description": "**字段必须出现，数值可以缺失。** 同一个值只有在模型、数据版本、划分、训练步与计量单位一致时才可直接比较。\n\n| 状态 | 阅读方式 |\n|---|---|\n| `measured` | 有有限数值，允许真实的零 |\n| `undefined` | 例如分母为零 |\n| `not_applicable` | 当前协议不适用 |\n| `missing` | 没有对应证据 |\n| `blocked` | 计算受阻，查看 reason |\n\n**合并窗口**　微平均先求分子和分母的总和再相除。宏平均等权平均各组的有效比例。单列缺失组数，不能用零填充。\n\n**版本**　v3.3 的注册项在下方按视图展开。一个 Observation 表示一个字段的值。它们与库存分析报告的键分开维护。预览中的示例只演示结构。",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "value",
+              "type": "number or null",
+              "description": "测得的有限数值。未测得时为 null。",
+              "required": true
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "description": "measured、undefined、not_applicable、missing 或 blocked。",
+              "required": true
+            },
+            {
+              "name": "unit",
+              "type": "string",
+              "description": "计量单位，例如次数、比例或秒。",
+              "required": true
+            },
+            {
+              "name": "numerator",
+              "type": "number or null",
+              "description": "比率分子或空值。",
+              "required": true
+            },
+            {
+              "name": "denominator",
+              "type": "number or null",
+              "description": "比率分母或空值，不能为负。",
+              "required": true
+            },
+            {
+              "name": "samples",
+              "type": "number or null",
+              "description": "样本量，可能与分母不同。",
+              "required": true
+            },
+            {
+              "name": "reason",
+              "type": "string",
+              "description": "非实测状态必须说明原因。",
+              "required": false
+            }
+          ],
+          "semantics": [],
+          "examples": [
+            {
+              "id": "空分母",
+              "direction": "output",
+              "description": "示例。没有受测 REF 时，binding 没有可定义的命中率。",
+              "value": {
+                "value": null,
+                "status": "undefined",
+                "unit": "fraction",
+                "numerator": 0,
+                "denominator": 0,
+                "samples": 0,
+                "reason": "Empty denominator"
+              }
+            }
+          ]
+        },
+        {
+          "id": "metrics-data",
+          "title": "Data · 数据与覆盖",
+          "description": "按同一窗口的完整 CE Cell 计。库存报告中的 Recipe D1 和这里的 Cell D1 使用不同的类别。\n\n**同一条调用，改一个权重**　以下为掩码示意。颜色标注不进入动作数组。运行时自动执行的 APPLY 没有独立监督位。\n\n```token-sequence\n[[\"完整监督 · 权重 1 / 1 / 1\",[[\"recipe\",\"recipe 1\"],[\"ref\",\"port(0,0,1)\"],[\"ref\",\"port(1,0,1)\"]],\"ce_actions 增加 3，complete_ce 增加 1。\"],[\"部分监督 · 权重 1 / 1 / 0\",[[\"recipe\",\"recipe 1\"],[\"ref\",\"port(0,0,1)\"],[\"hole\",\"权重 0 · port(1,0,1)\"]],\"ce_actions 增加 2，complete_ce 增加 0。最后一个端口仍在轨迹里。\"]]\n```\n\n计数依据为 `python/eggfuse/metrics/core.py` 的 `spans` 与 `collector.py` 的 `observe_ce`。[查看同一前缀下的分叉](/reference?page=dataset-quality&review=off)\n\n### 监督身份\n\n| 字段 | 统计口径 |\n|---|---|\n| `unique_programs` | 程序数。窗口内按程序身份去重。生成变体可共享母程序。 |\n| `unique_initial_states` | 初态数。按程序身份和初始世界联合去重。 |\n| `unique_trajectories` | 轨迹数。按初态身份和完整 choices 去重。保留动作次序。 |\n| `unique_complete_cells` | 完整 Cell 种类。按初态、调用前缀、请求和适用的 Higher 定义去重。 |\n| `complete_ce` | 完整 CE 曝光。掩码覆盖完整调用的次数，包含重复。部分监督单独计。 |\n| `ce_actions` | CE 动作。监督权重非零的动作数，包括控制动作。 |\n| `fcd_actions` | FCD 动作。来源标为 fcd 且权重非零的动作数。 |\n| `asd_actions` | ASD 动作。来源标为 asd 且权重非零的动作数。 |\n\n### 频率与覆盖\n\n| 字段 | 统计口径 |\n|---|---|\n| `D0` | 丰富度。完整具名 CE Cell 的非零频类别数。 |\n| `D1` | 熵有效种类。exp(−Σ pᵢ ln pᵢ)，pᵢ 为第 i 类完整 Cell 的曝光占比。 |\n| `D2` | 逆辛普森有效种类。1 / Σ pᵢ²。高频 Cell 的权重更大。 |\n| `repetition` | 平均复用次数。完整曝光次数 ÷ 独立完整 Cell 数。单位为次，不是百分比。 |\n| `difficulty` | 难度。需要配对随机对照和合法动作集分母。缺失时不能用参数个数代替。 |\n| `teacher_ambiguity` | 教师歧义。同一问题的等价合法选择。单个教师答案不能证明唯一性。 |\n| `novelty` | 新颖度。此前未见的独立完整 Cell 数 ÷ 本窗口完整曝光数。需要已验证的历史集合。 |\n| `semantic_integrity` | 语义完整性。需要目标相关性和反事实语义证据。只有语法通过时无法判定。 |\n| `joint_coverage` | 多父覆盖。至少两个父参数的完整 Primitive 调用次数 ÷ 所有完整 CE 调用次数。 |\n| `compose_supervision` | Compose 监督。非零权重的 compose 起始动作数。和成功注册数分开计。 |",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "unique_programs",
+              "type": "Observation",
+              "required": true,
+              "description": "程序数 · 窗口内按程序身份去重。生成变体可共享母程序。"
+            },
+            {
+              "name": "unique_initial_states",
+              "type": "Observation",
+              "required": true,
+              "description": "初态数 · 按程序身份和初始世界联合去重。"
+            },
+            {
+              "name": "unique_trajectories",
+              "type": "Observation",
+              "required": true,
+              "description": "轨迹数 · 按初态身份和完整 choices 去重。保留动作次序。"
+            },
+            {
+              "name": "unique_complete_cells",
+              "type": "Observation",
+              "required": true,
+              "description": "完整 Cell 种类 · 按初态、调用前缀、请求和适用的 Higher 定义去重。"
+            },
+            {
+              "name": "complete_ce",
+              "type": "Observation",
+              "required": true,
+              "description": "完整 CE 曝光 · 掩码覆盖完整调用的次数，包含重复。部分监督单独计。"
+            },
+            {
+              "name": "ce_actions",
+              "type": "Observation",
+              "required": true,
+              "description": "CE 动作 · 监督权重非零的动作数，包括控制动作。"
+            },
+            {
+              "name": "fcd_actions",
+              "type": "Observation",
+              "required": true,
+              "description": "FCD 动作 · 来源标为 fcd 且权重非零的动作数。"
+            },
+            {
+              "name": "asd_actions",
+              "type": "Observation",
+              "required": true,
+              "description": "ASD 动作 · 来源标为 asd 且权重非零的动作数。"
+            },
+            {
+              "name": "D0",
+              "type": "Observation",
+              "required": true,
+              "description": "丰富度 · 完整具名 CE Cell 的非零频类别数。"
+            },
+            {
+              "name": "D1",
+              "type": "Observation",
+              "required": true,
+              "description": "熵有效种类 · exp(−Σ pᵢ ln pᵢ)，pᵢ 为第 i 类完整 Cell 的曝光占比。"
+            },
+            {
+              "name": "D2",
+              "type": "Observation",
+              "required": true,
+              "description": "逆辛普森有效种类 · 1 / Σ pᵢ²。高频 Cell 的权重更大。"
+            },
+            {
+              "name": "repetition",
+              "type": "Observation",
+              "required": true,
+              "description": "平均复用次数 · 完整曝光次数 ÷ 独立完整 Cell 数。单位为次，不是百分比。"
+            },
+            {
+              "name": "difficulty",
+              "type": "Observation",
+              "required": true,
+              "description": "难度 · 需要配对随机对照和合法动作集分母。缺失时不能用参数个数代替。"
+            },
+            {
+              "name": "teacher_ambiguity",
+              "type": "Observation",
+              "required": true,
+              "description": "教师歧义 · 同一问题的等价合法选择。单个教师答案不能证明唯一性。"
+            },
+            {
+              "name": "novelty",
+              "type": "Observation",
+              "required": true,
+              "description": "新颖度 · 此前未见的独立完整 Cell 数 ÷ 本窗口完整曝光数。需要已验证的历史集合。"
+            },
+            {
+              "name": "semantic_integrity",
+              "type": "Observation",
+              "required": true,
+              "description": "语义完整性 · 需要目标相关性和反事实语义证据。只有语法通过时无法判定。"
+            },
+            {
+              "name": "joint_coverage",
+              "type": "Observation",
+              "required": true,
+              "description": "多父覆盖 · 至少两个父参数的完整 Primitive 调用次数 ÷ 所有完整 CE 调用次数。"
+            },
+            {
+              "name": "compose_supervision",
+              "type": "Observation",
+              "required": true,
+              "description": "Compose 监督 · 非零权重的 compose 起始动作数。和成功注册数分开计。"
+            }
+          ],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "metrics-learning",
+          "title": "Learning · 学习与更新",
+          "description": "要判断学习是否有效，先配对相同验证面板和预算，再查验证误差、任务保持率与更新数。\n\n### 损失与回报\n\n| 字段 | 统计口径 |\n|---|---|\n| `ce_loss` | 训练损失。Foundation 按窗口梯度记录数平均训练目标，Loop 按 CE 步数平均。保留训练臂的损失定义。 |\n| `validation_ce` | 验证交叉熵。独立教师批次的交叉熵。normal_dev 按验证符号数加权。须匹配检查点。 |\n| `ce_norm` | CE 梯度范数。窗口内各 CE 步记录的梯度范数之和。比较时同时报告步数。 |\n| `rl_norm` | RL 梯度范数。窗口内各 RL 步记录的梯度范数之和。 |\n| `ticks` | 净奖励。按世界累加 1,000 × effective − 5 × paid − symbols。 |\n| `effective` | 有效贡献。各世界回执的 reward.effective 之和。请求被接受不保证有贡献。 |\n| `rl_worlds` | RL 世界数。该窗口各组实际回放的世界数，含相同起点的不同采样。 |\n| `varying_groups` | 组内贡献有差异。同一初态下 effective 至少取两个值的组数。仅成本变化不计。 |\n\n### 梯度与更新\n\n| 字段 | 统计口径 |\n|---|---|\n| `max_lp` | 重放误差峰值。各组概率重放结果 error 的最大值。用于核对采样与重放。 |\n| `fcd_grad` | FCD 梯度。该来源的梯度证据。没有 FCD 监督动作时无法定义。 |\n| `asd_grad` | ASD 梯度。该来源的梯度证据。没有 ASD 监督动作时无法定义。 |\n| `gradient_distribution` | 梯度分布。标量为各模块、各次更新的非零梯度参数计数之和。明细按模块核对。 |\n| `nonzero_advantage` | 非零优势率。奖励 ticks 不等于本组均值的世界数 ÷ RL 世界数。 |\n| `interference` | 梯度干扰。需要同一组冻结参数上的配对 CE 与 RL 梯度。两个独立范数不足以计算。 |\n| `learnability` | 可学习性。需单列拟合和分布外任务对照，不能从训练损失直接推断。 |\n| `retention` | 保持率。此前解决且本轮仍解决的题数 ÷ 此前解决的题数。 |\n| `optimizer_updates` | 优化器更新。确认执行参数更新的步数。跳过的步骤不计。 |\n| `rloo_loss` | RLOO 损失。Loop 内可微重放损失的累计值 ÷ RL 步数。 |",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "ce_loss",
+              "type": "Observation",
+              "required": true,
+              "description": "训练损失 · Foundation 按窗口梯度记录数平均训练目标，Loop 按 CE 步数平均。保留训练臂的损失定义。"
+            },
+            {
+              "name": "validation_ce",
+              "type": "Observation",
+              "required": true,
+              "description": "验证交叉熵 · 独立教师批次的交叉熵。normal_dev 按验证符号数加权。须匹配检查点。"
+            },
+            {
+              "name": "ce_norm",
+              "type": "Observation",
+              "required": true,
+              "description": "CE 梯度范数 · 窗口内各 CE 步记录的梯度范数之和。比较时同时报告步数。"
+            },
+            {
+              "name": "rl_norm",
+              "type": "Observation",
+              "required": true,
+              "description": "RL 梯度范数 · 窗口内各 RL 步记录的梯度范数之和。"
+            },
+            {
+              "name": "ticks",
+              "type": "Observation",
+              "required": true,
+              "description": "净奖励 · 按世界累加 1,000 × effective − 5 × paid − symbols。"
+            },
+            {
+              "name": "effective",
+              "type": "Observation",
+              "required": true,
+              "description": "有效贡献 · 各世界回执的 reward.effective 之和。请求被接受不保证有贡献。"
+            },
+            {
+              "name": "rl_worlds",
+              "type": "Observation",
+              "required": true,
+              "description": "RL 世界数 · 该窗口各组实际回放的世界数，含相同起点的不同采样。"
+            },
+            {
+              "name": "varying_groups",
+              "type": "Observation",
+              "required": true,
+              "description": "组内贡献有差异 · 同一初态下 effective 至少取两个值的组数。仅成本变化不计。"
+            },
+            {
+              "name": "max_lp",
+              "type": "Observation",
+              "required": true,
+              "description": "重放误差峰值 · 各组概率重放结果 error 的最大值。用于核对采样与重放。"
+            },
+            {
+              "name": "fcd_grad",
+              "type": "Observation",
+              "required": true,
+              "description": "FCD 梯度 · 该来源的梯度证据。没有 FCD 监督动作时无法定义。"
+            },
+            {
+              "name": "asd_grad",
+              "type": "Observation",
+              "required": true,
+              "description": "ASD 梯度 · 该来源的梯度证据。没有 ASD 监督动作时无法定义。"
+            },
+            {
+              "name": "gradient_distribution",
+              "type": "Observation",
+              "required": true,
+              "description": "梯度分布 · 标量为各模块、各次更新的非零梯度参数计数之和。明细按模块核对。"
+            },
+            {
+              "name": "nonzero_advantage",
+              "type": "Observation",
+              "required": true,
+              "description": "非零优势率 · 奖励 ticks 不等于本组均值的世界数 ÷ RL 世界数。"
+            },
+            {
+              "name": "interference",
+              "type": "Observation",
+              "required": true,
+              "description": "梯度干扰 · 需要同一组冻结参数上的配对 CE 与 RL 梯度。两个独立范数不足以计算。"
+            },
+            {
+              "name": "learnability",
+              "type": "Observation",
+              "required": true,
+              "description": "可学习性 · 需单列拟合和分布外任务对照，不能从训练损失直接推断。"
+            },
+            {
+              "name": "retention",
+              "type": "Observation",
+              "required": true,
+              "description": "保持率 · 此前解决且本轮仍解决的题数 ÷ 此前解决的题数。"
+            },
+            {
+              "name": "optimizer_updates",
+              "type": "Observation",
+              "required": true,
+              "description": "优化器更新 · 确认执行参数更新的步数。跳过的步骤不计。"
+            },
+            {
+              "name": "rloo_loss",
+              "type": "Observation",
+              "required": true,
+              "description": "RLOO 损失 · Loop 内可微重放损失的累计值 ÷ RL 步数。"
+            }
+          ],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "metrics-capability",
+          "title": "Capability · 任务能力",
+          "description": "先区分教师给定前缀的命中率和自主执行结果。只有独立留出面板可以填写泛化率。\n\n### 预测与执行\n\n| 字段 | 统计口径 |\n|---|---|\n| `recipe_discovery` | Recipe 命中率。教师前缀下正确的 Recipe 首选次数 ÷ 受测 Recipe 决策数。 |\n| `binding` | REF 命中率。教师前缀下正确的 Port 首选次数 ÷ 受测 Port 决策数。单槽命中不保证整组正确。 |\n| `temporal` | 时序辨别。需要固定旧 REF 并配对改变 Native 水位的实测对照。 |\n| `run_coverage` | 跨 Run 覆盖。按 Run 归属的参考出生节点在终图中的命中数 ÷ 参考出生节点总数。 |\n| `fingerprints` | 终图指纹。更新后开发面板中不同的非空指纹数，另列面板世界数。 |\n| `thinking` | Thinking 动作。Compose E 没有独立 Thinking 动作，记为不适用。 |\n| `joint_issued` | 联合请求。实际签发的多父 Primitive 请求数。未限制是否被接受。 |\n| `native_accepted` | Native 接受。回执 counts.accepted 求和。重复请求和有效贡献另计。 |\n| `native_rejected` | Native 拒绝。回执各拒绝类别的计数之和，定位原因时展开 rejected。 |\n\n### 组合与泛化\n\n| 字段 | 统计口径 |\n|---|---|\n| `opportunities` | 组合机会。公开决策域中至少包含一次 compose 选项的决策位置数。 |\n| `compose` | 组合尝试。实际选择 compose 的次数，后续取消仍算尝试。 |\n| `registrations` | 组合注册。产生的注册记录条数。和尝试、调用分别计量。 |\n| `calls` | Higher 调用。回放 tape 中带 graph 的调用次数，不含仅注册的模板。 |\n| `recursive_reuse` | 递归复用。有有效贡献的嵌套调用。出现 Higher 时需要内部归属证据。 |\n| `working_goals` | 当前模型达标。更新后开发面板满足全部目标的世界数。 |\n| `working_regions` | 当前模型区域。更新后各世界达成目标区域数之和。 |\n| `champion_goals` | 最佳模型达标。保留模型在对应开发面板满足全部目标的世界数。 |\n| `generalization` | 独立泛化。当前检查点在独立留出面板上全目标成功的世界数 ÷ 该面板世界数，须标注 split。 |",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "recipe_discovery",
+              "type": "Observation",
+              "required": true,
+              "description": "Recipe 命中率 · 教师前缀下正确的 Recipe 首选次数 ÷ 受测 Recipe 决策数。"
+            },
+            {
+              "name": "binding",
+              "type": "Observation",
+              "required": true,
+              "description": "REF 命中率 · 教师前缀下正确的 Port 首选次数 ÷ 受测 Port 决策数。单槽命中不保证整组正确。"
+            },
+            {
+              "name": "temporal",
+              "type": "Observation",
+              "required": true,
+              "description": "时序辨别 · 需要固定旧 REF 并配对改变 Native 水位的实测对照。"
+            },
+            {
+              "name": "run_coverage",
+              "type": "Observation",
+              "required": true,
+              "description": "跨 Run 覆盖 · 按 Run 归属的参考出生节点在终图中的命中数 ÷ 参考出生节点总数。"
+            },
+            {
+              "name": "fingerprints",
+              "type": "Observation",
+              "required": true,
+              "description": "终图指纹 · 更新后开发面板中不同的非空指纹数，另列面板世界数。"
+            },
+            {
+              "name": "thinking",
+              "type": "Observation",
+              "required": true,
+              "description": "Thinking 动作 · Compose E 没有独立 Thinking 动作，记为不适用。"
+            },
+            {
+              "name": "joint_issued",
+              "type": "Observation",
+              "required": true,
+              "description": "联合请求 · 实际签发的多父 Primitive 请求数。未限制是否被接受。"
+            },
+            {
+              "name": "native_accepted",
+              "type": "Observation",
+              "required": true,
+              "description": "Native 接受 · 回执 counts.accepted 求和。重复请求和有效贡献另计。"
+            },
+            {
+              "name": "native_rejected",
+              "type": "Observation",
+              "required": true,
+              "description": "Native 拒绝 · 回执各拒绝类别的计数之和，定位原因时展开 rejected。"
+            },
+            {
+              "name": "opportunities",
+              "type": "Observation",
+              "required": true,
+              "description": "组合机会 · 公开决策域中至少包含一次 compose 选项的决策位置数。"
+            },
+            {
+              "name": "compose",
+              "type": "Observation",
+              "required": true,
+              "description": "组合尝试 · 实际选择 compose 的次数，后续取消仍算尝试。"
+            },
+            {
+              "name": "registrations",
+              "type": "Observation",
+              "required": true,
+              "description": "组合注册 · 产生的注册记录条数。和尝试、调用分别计量。"
+            },
+            {
+              "name": "calls",
+              "type": "Observation",
+              "required": true,
+              "description": "Higher 调用 · 回放 tape 中带 graph 的调用次数，不含仅注册的模板。"
+            },
+            {
+              "name": "recursive_reuse",
+              "type": "Observation",
+              "required": true,
+              "description": "递归复用 · 有有效贡献的嵌套调用。出现 Higher 时需要内部归属证据。"
+            },
+            {
+              "name": "working_goals",
+              "type": "Observation",
+              "required": true,
+              "description": "当前模型达标 · 更新后开发面板满足全部目标的世界数。"
+            },
+            {
+              "name": "working_regions",
+              "type": "Observation",
+              "required": true,
+              "description": "当前模型区域 · 更新后各世界达成目标区域数之和。"
+            },
+            {
+              "name": "champion_goals",
+              "type": "Observation",
+              "required": true,
+              "description": "最佳模型达标 · 保留模型在对应开发面板满足全部目标的世界数。"
+            },
+            {
+              "name": "generalization",
+              "type": "Observation",
+              "required": true,
+              "description": "独立泛化 · 当前检查点在独立留出面板上全目标成功的世界数 ÷ 该面板世界数，须标注 split。"
+            }
+          ],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "metrics-compute",
+          "title": "Compute · 计算成本",
+          "description": "比较效率时同时给出外部操作、付费 Cell 和时间边界。分母为零时保留未定义状态。\n\n**[Structural Teacher · seed 71 回放](/reference?page=token-stream&review=off)**　从八个动作中筛出六个引用。\n\n```token-sequence\n[[\"stream_refs · 6 个引用，按原序排列\",[[\"recipe\",\"ref 2\"],[\"ref\",\"ref 12\"],[\"ref\",\"ref 19\"],[\"ref\",\"ref 9\"],[\"recipe\",\"ref 8\"],[\"ref\",\"ref 2\"]],\"紫色为两次规则选择，蓝色为四次父端口选择。控制动作不计入引用距离。\"]]\n```\n\n本例的 `stream_ref_distance` 为 **52 ÷ 6 ≈ 8.67**。分母包含规则选择。该值由 `docs/STREAM_ABI.md` 第 42–49 行手算，仅用于解释公式。\n\n### 符号与效率\n\n| 字段 | 统计口径 |\n|---|---|\n| `fixed_fault_rate` | 固定宽度错误率。stream/2 以 fault 终止的世界数 ÷ 固定宽度世界数。 |\n| `fixed_digits` | 固定宽度数字。stream/2 输出的数字符号总数，含并行数字。 |\n| `stream_refs` | 引用决策。流式后缀中的引用决策数。stream/2 先还原引用。 |\n| `stream_objects` | 公开对象。流式记录中计入前缀的已发布对象数，按世界累计。 |\n| `stream_ref_distance` | 引用距离。向后相对地址距离总和 ÷ 后缀引用决策数。 |\n| `EPT` | 每次付费贡献。签名外部操作总数 ÷ 付费 Cell 数。 |\n| `EPS` | 每秒贡献。签名外部操作总数 ÷ 单独测得的 rollout 秒数。 |\n| `continuation_EPT` | 后续每次付费贡献。无 Higher 调用时，首个正贡献请求之后的操作数 ÷ 其后付费 Cell 数。 |\n| `FEPT` | 前沿效率。需核验显式提议和最终存活的新节点之间的去重映射。缺失时不能由 EPT 推算。 |\n\n### 计费与时间\n\n| 字段 | 统计口径 |\n|---|---|\n| `paid` | 付费 Cell。回执 reward.paid 之和，应与对应 tape 长度合计一致。 |\n| `decisions` | 决策数。回放中记录的动作位置数。与付费 Cell 数分开。 |\n| `native_seconds` | Native 耗时。各回执的 runtime_s 之和，单位秒。并行累计时间可能高于墙钟时间。 |\n| `teacher_seconds` | 教师耗时。教师调用的累计秒数。没有调用和计时缺失要分开。 |\n| `compose_verify_seconds` | 组合验证耗时。各证书记录的 compile_s 累计秒数。 |\n| `seconds` | 窗口耗时。训练入口记录的窗口秒数，计时边界按运行配置核对。 |\n| `flops` | 浮点运算量。需操作符级计算追踪，不能从参数量直接换算。 |\n| `io` | I/O 耗时。明确记录的读写阶段秒数。 |\n| `rss` | 峰值常驻内存。进程峰值 RSS，统一换算为字节，不代表 GPU 显存。 |\n| `neural_symbols` | 神经符号数。各世界奖励中计费的协议符号总数。 |\n| `native_operations` | Native 操作数。回执 credit.signed_external 的操作数之和。 |\n| `end_to_end_seconds` | 端到端耗时。覆盖完整任务边界的墙钟秒数。缺少总计时器时不能把重叠阶段相加。 |",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "fixed_fault_rate",
+              "type": "Observation",
+              "required": true,
+              "description": "固定宽度错误率 · stream/2 以 fault 终止的世界数 ÷ 固定宽度世界数。"
+            },
+            {
+              "name": "fixed_digits",
+              "type": "Observation",
+              "required": true,
+              "description": "固定宽度数字 · stream/2 输出的数字符号总数，含并行数字。"
+            },
+            {
+              "name": "stream_refs",
+              "type": "Observation",
+              "required": true,
+              "description": "引用决策 · 流式后缀中的引用决策数。stream/2 先还原引用。"
+            },
+            {
+              "name": "stream_objects",
+              "type": "Observation",
+              "required": true,
+              "description": "公开对象 · 流式记录中计入前缀的已发布对象数，按世界累计。"
+            },
+            {
+              "name": "stream_ref_distance",
+              "type": "Observation",
+              "required": true,
+              "description": "引用距离 · 向后相对地址距离总和 ÷ 后缀引用决策数。"
+            },
+            {
+              "name": "EPT",
+              "type": "Observation",
+              "required": true,
+              "description": "每次付费贡献 · 签名外部操作总数 ÷ 付费 Cell 数。"
+            },
+            {
+              "name": "EPS",
+              "type": "Observation",
+              "required": true,
+              "description": "每秒贡献 · 签名外部操作总数 ÷ 单独测得的 rollout 秒数。"
+            },
+            {
+              "name": "continuation_EPT",
+              "type": "Observation",
+              "required": true,
+              "description": "后续每次付费贡献 · 无 Higher 调用时，首个正贡献请求之后的操作数 ÷ 其后付费 Cell 数。"
+            },
+            {
+              "name": "FEPT",
+              "type": "Observation",
+              "required": true,
+              "description": "前沿效率 · 需核验显式提议和最终存活的新节点之间的去重映射。缺失时不能由 EPT 推算。"
+            },
+            {
+              "name": "paid",
+              "type": "Observation",
+              "required": true,
+              "description": "付费 Cell · 回执 reward.paid 之和，应与对应 tape 长度合计一致。"
+            },
+            {
+              "name": "decisions",
+              "type": "Observation",
+              "required": true,
+              "description": "决策数 · 回放中记录的动作位置数。与付费 Cell 数分开。"
+            },
+            {
+              "name": "native_seconds",
+              "type": "Observation",
+              "required": true,
+              "description": "Native 耗时 · 各回执的 runtime_s 之和，单位秒。并行累计时间可能高于墙钟时间。"
+            },
+            {
+              "name": "teacher_seconds",
+              "type": "Observation",
+              "required": true,
+              "description": "教师耗时 · 教师调用的累计秒数。没有调用和计时缺失要分开。"
+            },
+            {
+              "name": "compose_verify_seconds",
+              "type": "Observation",
+              "required": true,
+              "description": "组合验证耗时 · 各证书记录的 compile_s 累计秒数。"
+            },
+            {
+              "name": "seconds",
+              "type": "Observation",
+              "required": true,
+              "description": "窗口耗时 · 训练入口记录的窗口秒数，计时边界按运行配置核对。"
+            },
+            {
+              "name": "flops",
+              "type": "Observation",
+              "required": true,
+              "description": "浮点运算量 · 需操作符级计算追踪，不能从参数量直接换算。"
+            },
+            {
+              "name": "io",
+              "type": "Observation",
+              "required": true,
+              "description": "I/O 耗时 · 明确记录的读写阶段秒数。"
+            },
+            {
+              "name": "rss",
+              "type": "Observation",
+              "required": true,
+              "description": "峰值常驻内存 · 进程峰值 RSS，统一换算为字节，不代表 GPU 显存。"
+            },
+            {
+              "name": "neural_symbols",
+              "type": "Observation",
+              "required": true,
+              "description": "神经符号数 · 各世界奖励中计费的协议符号总数。"
+            },
+            {
+              "name": "native_operations",
+              "type": "Observation",
+              "required": true,
+              "description": "Native 操作数 · 回执 credit.signed_external 的操作数之和。"
+            },
+            {
+              "name": "end_to_end_seconds",
+              "type": "Observation",
+              "required": true,
+              "description": "端到端耗时 · 覆盖完整任务边界的墙钟秒数。缺少总计时器时不能把重叠阶段相加。"
+            }
+          ],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "inventory",
+          "title": "库存与曝光报告",
+          "description": "[回到四个数据集的实测表](/reference?page=dataset-quality&review=off)\n\n| Metrics 入口 | 问题与分母 |\n|---|---|\n| `ds_quality` | 合并池有多少去重 Cell、独立转移和具名 Binding？ |\n| `ds_scaling_targets` | 同一份质量报告满足哪些目标？14 项库存目标与 3 项约束分列。 |\n| `ds_fork_coverage` | 每个槽位按起点、Recipe、已选前缀去重，有多少前缀可分叉？ |\n| `ds_ref_contrasts` | 目标可区分时，哪些先前选择相同的样本可形成对照？ |\n| `training_inventory` | 按传入候选计算外层调用和参数分布。 |\n| `jepa_inventory` | 按问题、菜单和可用选项检查候选结构。 |\n| `jepa_exposure` | 按训练 Journal 区分实际抽取与保留目标的调用。 |\n| `jepa_assignment_exposure` | 按更新核对同批前缀、目标遮蔽和实际配对。 |\n| `ds_autonomous` | 独立加载冻结权重，按开发世界统计 Native 结果。 |\n\n**核对实现**　训练仓 `0fd66fee` 的 `python/eggfuse/metrics/` 内，字段来自 `views.json`，状态来自 `registry.py`，计数与聚合见 `collector.py`、`core.py` 和 `native.py`。不同训练路径的损失分别见 `training/foundation.py` 和 `training/loop.py`。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    },
+    {
       "version": "3.3",
       "status": "recorded",
       "summary": "[数据集质量](/reference?page=dataset-quality&review=off)　/　[ABI 总览](/reference?page=overview&review=off)\n\n**75 个注册字段，4 个视图。** 先选统计对象，再核对数值和分母。只有 `measured` 表示已有实测。\n\n| 视图 | 字段 | 主要问题 |\n|---|---:|---|\n| Data | 18 | 实际抽取了哪些样本？ |\n| Learning | 18 | 损失、梯度和保持率怎样变化？ |\n| Capability | 18 | 给定答案前缀与自主执行相差多少？ |\n| Compute | 21 | 每个付费 Cell 产生多少外部操作？ |",
