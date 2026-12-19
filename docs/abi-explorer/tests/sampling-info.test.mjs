@@ -95,7 +95,7 @@ test('unmatched, missing, duplicated or inconsistent evidence cannot populate th
   assert.equal(nativeGrid(example().nativePanel, ['wrong', 'pair']), null)
 })
 
-test('cell clicks change only the details, and a sample without evidence clears every result', () => {
+function nativeElements() {
   // Only the four evidence elements exist here. A call into the player or graph would fail.
   function node(tag) {
     return {
@@ -122,6 +122,11 @@ test('cell clicks change only the details, and a sample without evidence clears 
     nativeCoverage = node('p')
   const elements = { nativePanel, nativeGrid, nativeDetail, nativeCoverage }
   const root = { getElementById: (id) => elements[id] }
+  return { root, ...elements }
+}
+
+test('cell clicks change only the details, and a sample without evidence clears every result', () => {
+  const { root, nativePanel, nativeGrid, nativeDetail, nativeCoverage } = nativeElements()
   const item = example()
   const original = structuredClone(item)
   showNativePanel(root, item)
@@ -156,6 +161,73 @@ test('cell clicks change only the details, and a sample without evidence clears 
   assert.equal(nativeCoverage.text, '')
   assert.equal(nativeGrid.text, '')
   assert.equal(nativeDetail.text, '')
+})
+
+function siblingExample(fixedFinal) {
+  const item = example()
+  Object.assign(item.nativePanel, { varying: [1, 2], bothSigned: true, fixedFinal })
+  if (!fixedFinal) item.nativePanel.outcomes[1].final = 'c'.repeat(64)
+  return item
+}
+
+test('two signed positives require the matching explicit final-state relation in both replay directions', () => {
+  for (const fixed of [false, true]) {
+    const { nativePanel: panel, source } = siblingExample(fixed)
+    const matrix = nativeGrid(panel, source.refs)
+    assert.equal(matrix.total, 364 ** 2)
+    assert.deepEqual(matrix.slots, [0, 1])
+    assert.equal(matrix.signed, panel.outcomes[0])
+    assert.equal(matrix.cells[0][1], panel.outcomes[1])
+    const [a, b, c, d] = panel.outcomes
+    assert.equal(nativeGrid({ ...panel, outcomes: [b, a, d, c] }, b.refs).signed, b)
+    for (const change of [
+      (p) => delete p.bothSigned,
+      (p) => delete p.fixedFinal,
+      (p) => delete p.varying,
+      (p) => (p.bothSigned = false),
+      (p) => (p.bothSigned = 1),
+      (p) => (p.fixedFinal = String(fixed)),
+      (p) => (p.fixedFinal = !fixed),
+      (p) => (p.varying = [2, 1]),
+      (p) => (p.varying = [1, 2, 3]),
+      (p) => (p.outcomes = [a, c, b, d]),
+      (p) => (p.outcomes[1].refs[1] = 'other'),
+      (p) => (p.outcomes[2].credit = 1),
+      (p) => (p.outcomes[3].accepted = true),
+      (p) => (p.outcomes[3].final = ''),
+    ]) {
+      const bad = structuredClone(panel)
+      change(bad)
+      assert.equal(nativeGrid(bad, source.refs), null)
+    }
+  }
+  for (const item of [example(), tupleExample()]) {
+    assert.equal(nativeGrid({ ...item.nativePanel, bothSigned: true }, item.source.refs), null)
+  }
+})
+
+test('signed siblings and rejected exchanges display distinct evidence without changing the replay', () => {
+  const { root, nativePanel, nativeGrid, nativeDetail, nativeCoverage } = nativeElements()
+  for (const fixed of [true, false]) {
+    const item = siblingExample(fixed)
+    const before = structuredClone(item)
+    showNativePanel(root, item)
+    assert.equal(nativePanel.hidden, false)
+    const relation = fixed ? '相同' : '不同'
+    assert.ok(nativeCoverage.text.includes('两正例均已签发 · 两原配终图' + relation))
+    assert.match(nativeDetail.text, /当前签发 · 成功/)
+    const row = nativeGrid.children[1]
+    row.children[2].children[0].onclick()
+    assert.match(nativeDetail.text, /另一签发正例 · 成功/)
+    assert.ok(nativeDetail.text.includes('与当前终图' + relation))
+    row.children[1].children[0].onclick()
+    assert.match(nativeDetail.text, /交换 P1 · Binding 拒绝.*交叉对照，回放不变/)
+    assert.deepEqual(item, before)
+    delete item.nativePanel.bothSigned
+    showNativePanel(root, item)
+    assert.equal(nativePanel.hidden, true)
+    assert.equal(nativeCoverage.text + nativeDetail.text + nativeGrid.text, '')
+  }
 })
 
 test('pair reservation and protection remain distinct from missing settings', () => {

@@ -1,26 +1,23 @@
 // The clicked cell updates provenance only. The bank's replay always remains authoritative.
 export function nativeGrid(panel, signedRefs) {
-  const { choices, outcomes, sha256 } = panel ?? {}
+  const { choices, outcomes, sha256, varying, fixedFinal, bothSigned } = panel ?? {}
   const digest = (s) => typeof s === 'string' && /^[0-9a-f]{64}$/.test(s)
   if (!Array.isArray(signedRefs)) return null
   const width = signedRefs.length
-  const tuple =
-    width === 5 &&
-    panel?.fixedFinal === false &&
-    Array.isArray(panel?.varying) &&
-    panel.varying.length === 2 &&
-    panel.varying[0] === 3 &&
-    panel.varying[1] === 4
-  const original = width === 2 && panel?.fixedFinal === undefined && panel?.varying === undefined
+  const varies = (x, y) => Array.isArray(varying) && varying.length === 2 && varying[0] === x && varying[1] === y
+  const tuple = width === 5 && bothSigned === undefined && fixedFinal === false && varies(3, 4)
+  const original = width === 2 && bothSigned === undefined && fixedFinal === undefined && varying === undefined
+  const siblings = width === 2 && bothSigned === true && typeof fixedFinal === 'boolean' && varies(1, 2)
   const vector = (v) => Array.isArray(v) && v.length === width
   if (
-    (!tuple && !original) ||
+    (!tuple && !original && !siblings) ||
     !digest(sha256) ||
     !Number.isSafeInteger(choices) ||
     choices < 2 ||
     !Number.isSafeInteger(choices ** width) ||
     !Array.isArray(outcomes) ||
-    outcomes.length !== 4
+    outcomes.length !== 4 ||
+    (siblings && outcomes[1]?.accepted !== true)
   )
     return null
   const slots = tuple ? [2, 3] : [0, 1]
@@ -52,7 +49,7 @@ export function nativeGrid(panel, signedRefs) {
     const swapped = (cell.ids[x] === signed.ids[x]) !== (cell.ids[y] === signed.ids[y])
     if (swapped && (cell.accepted || cell.credit !== 0)) return null
     if (!swapped && (!cell.accepted || cell.credit <= 0)) return null
-    if (!swapped && cell !== signed && (cell.final === signed.final) !== original) return null
+    if (!swapped && cell !== signed && (cell.final === signed.final) !== (original || fixedFinal)) return null
   }
   if (
     signed.refs.some((ref, i) => ref !== signedRefs[i]) ||

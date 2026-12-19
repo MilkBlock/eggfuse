@@ -182,3 +182,60 @@ class TupleMatrix(unittest.TestCase):
             sections[section][key] = value
             with self.subTest(section=section, key=key), self.assertRaises(ValueError):
                 _tuple_panels(data, rows)
+
+
+class BothSigned(unittest.TestCase):
+    def setup_case(self):
+        data, rows = tuple_fixture()
+        data["issued"] = 4
+        data["decisions"] = []
+        positives = []
+        pairs = []
+        for rule, run in ((90,11), (91,7)):
+            pair, _ = fixture()
+            fixed = rule == 90
+            pair.update(rule=rule, run=run, crossed_slot=1, productive_witness=True,
+                        identical_positive_finals=fixed, fixed_final_witness=True if fixed else None)
+            pair["panel"].update(combinations=4, productive=2, rejected_binding=2)
+            for i, obs in enumerate(pair["outcomes"]):
+                obs["index"] = len(positives) if i < 2 else None
+                if i >= 2:
+                    continue
+                if not fixed and i:
+                    obs["final"] = "distinct"
+                j = len(positives)
+                group = f"prior{rule}"
+                obs["receipt"] = f"receipt{j}"
+                data["decisions"].append(dict(index=j, index_in_bank=j, diagnostic="productive",
+                                              publication=f"pub{j}", key=[group, f"call{j}"]))
+                row = dict(rows[0][1], source_index=j, index=j, publication=f"pub{j}",
+                           group=group, receipt=obs["receipt"], rule=rule, run=run, sizes=[105,3,3],
+                           goal=[[7, {"0": 2 if fixed else j}]],
+                           refs=[f"(1,{k},1)" for k in obs["ids"]])
+                positives.append((f"id{j}",row))
+            pairs.append(pair)
+        data["cross"].update(same_final_rejections=1, pairs=pairs)
+        return data, positives
+
+    def test_signed_rows_are_bound_to_both_outcomes_in_each_direction(self):
+        from replay.native_panel import _paired_panels
+        data, rows = self.setup_case()
+        result = _paired_panels("Fresh-Same90", data, rows)
+        for i, (uid, row) in enumerate(rows):
+            panel = result[uid]
+            self.assertTrue(panel["bothSigned"])
+            self.assertEqual(panel["fixedFinal"], i < 2)
+            self.assertEqual(panel["outcomes"][0]["refs"], row["refs"])
+            self.assertEqual(panel["outcomes"][1]["refs"], rows[i^1][1]["refs"])
+
+    def test_endpoint_projection_and_control_must_each_match(self):
+        from replay.native_panel import _paired_panels
+        for key,value in (("goal", [[7, {"0": 1}]]), ("frame", "elsewhere"), ("source_index", 0)):
+            data, rows = self.setup_case()
+            rows[1][1][key] = value
+            with self.assertRaises(ValueError):
+                _paired_panels("Fresh-Same90", data, rows)
+        data, rows = self.setup_case()
+        data["cross"]["pairs"][0]["outcomes"][1]["final"] = "different"
+        with self.assertRaises(ValueError):
+            _paired_panels("Fresh-Same90", data, rows)

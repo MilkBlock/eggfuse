@@ -41,6 +41,11 @@ PINNED_BRANCHES = {
     FRESH: ("Fresh-EggCC.adc716410aa3a760.1", "3", 2),
     "Fresh-Finish": ("Fresh-Finish.fed358b4f1503a4f.1", "3", 2),
 }
+SIBLINGS = {
+    "Fresh-Same90": ("Fresh-Same90.bc1334d068380fab.2", "2", 1),
+    "Fresh-PairFirst": ("Fresh-PairFirst.bc1334d068380fab.2", "2", 1),
+    "Fresh-PairPlus": ("Fresh-PairPlus.bc1334d068380fab.2", "2", 1),
+}
 DISTINCT_PAIR = ("Fresh-Distinct.e7a21c6e8be270ef.10", "Fresh-Distinct.e7a21c6e8be270ef.12")
 
 
@@ -97,6 +102,8 @@ def check_view(data, scope, example):
     """Independently count witnesses, including repeated addresses in later slots."""
     uid = example["id"]
     row = data.samples[uid]
+    goal = json.loads(row.line)[1]["goal"]
+    assert example["source"]["goalProjection"] == json.dumps(goal, sort_keys=True, separators=(",", ":"))
     tokens = example["groups"][0]["tokens"]
     assert tuple(t["text"] for t in tokens if t["kind"] == "ref") == row.refs
     assert [t["size"] for t in tokens[:-2]] == example["source"]["sizes"]
@@ -349,6 +356,31 @@ def check_tuple_witness(data, view, token):
         assert view["nativePanel"]["outcomes"][0]["ids"] == [167,168,169,370,130]
 
 
+def check_siblings(data, scope, view, token):
+    """Verify each endpoint's own action and proof, not just the first example."""
+    assert token["slot"] == 1 and len(token["options"]) == 2
+    assert view["source"]["rule"] == 90
+    linked = {uid for uid in data.panels if uid.startswith(scope + ".")}
+    assert not linked or linked == set(data.channels[scope][:4])
+    for i in range(4):
+        uid = data.channels[scope][i]
+        a = data.sample(scope, "all", uid)
+        b = data.sample(scope, "all", data.channels[scope][i ^ 1])
+        start = a["groups"][0]["tokens"][1]
+        assert {x["id"] for x in start["options"]} == {uid, b["id"]}
+        assert a["frames"][0] == b["frames"][0]
+        assert (a["source"]["goalProjection"] == b["source"]["goalProjection"]) == (i >= 2)
+        assert a["source"]["rule"] == (90 if i >= 2 else 91)
+        assert a["source"]["refs"][1] != b["source"]["refs"][1]
+        if linked:
+            panel = a["nativePanel"]
+            assert panel["bothSigned"] is True and panel["fixedFinal"] == (i >= 2)
+            assert panel["varying"] == [1, 2] and panel["choices"] == (364 if i >= 2 else 357)
+            assert [x["accepted"] for x in panel["outcomes"]] == [True, True, False, False]
+            assert panel["outcomes"][0]["refs"] == a["source"]["refs"]
+            assert panel["outcomes"][1]["refs"] == b["source"]["refs"]
+
+
 def check_contracts(data):
     """Keep the links and counts in the current website in sync with the release index."""
     docs = Path(__file__).resolve().parents[1] / "abi-contracts"
@@ -378,6 +410,8 @@ def check_contracts(data):
                 elif scope == "Fresh-Distinct":
                     assert params["id"] in DISTINCT_PAIR
                     uid, step, slot = params["id"], "3", 2
+                elif scope in SIBLINGS:
+                    uid, step, slot = SIBLINGS[scope]
                 else:
                     uid, step, slot = PINNED_BRANCHES[scope]
                     pinned.add(scope)
@@ -419,6 +453,9 @@ def check_contracts(data):
                     continue
                 if scope == "Fresh-Tuples":
                     check_tuple_witness(data, view, t)
+                    continue
+                if scope in SIBLINGS:
+                    check_siblings(data, scope, view, t)
                     continue
                 assert t["slot"] == slot and len(t["options"]) == 2
                 branch = next(o["id"] for o in t["options"] if o["id"] != view["id"])

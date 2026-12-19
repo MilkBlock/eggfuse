@@ -75,6 +75,7 @@ export function showNativePanel(root, item) {
     return th
   }
   const { signed, rows, columns, cells, total, slots, width } = matrix
+  const { bothSigned, fixedFinal } = item.nativePanel
   const [x, y] = slots
   const left = 'P' + (x + 1),
     right = 'P' + (y + 1)
@@ -82,7 +83,9 @@ export function showNativePanel(root, item) {
   coverage.append(
     el('b', '4 / ' + total.toLocaleString('en-US')),
     ' 种组合已核验（' + item.nativePanel.choices + (width === 5 ? '⁵）' : '²）'),
-    width === 5 ? ' · 固定 P1、P2、P5 · 两正例终图不同' : ' · 两正例终图相同',
+    bothSigned
+      ? ' · 两正例均已签发 · 两原配终图' + (fixedFinal ? '相同' : '不同')
+      : width === 5 ? ' · 固定 P1、P2、P5 · 两正例终图不同' : ' · 两正例终图相同',
   )
   const headings = el('tr')
   headings.append(el('th', '菜单'), ...columns.map((c) => header('col', right + ' · ' + c)))
@@ -104,7 +107,8 @@ export function showNativePanel(root, item) {
         button.setAttribute('aria-pressed', 'true')
         active = button
         const changed = cell.ids[x] === signed.ids[x] ? right : left
-        const label = cell === signed ? '当前签发' : cell.accepted ? '另一正例' : '交换 ' + changed
+        const other = bothSigned ? '另一签发正例' : '另一正例'
+        const label = cell === signed ? '当前签发' : cell.accepted ? other : '交换 ' + changed
         const status = el('strong', label + ' · ' + kind)
         status.className = button.className
         const head = el('div')
@@ -116,7 +120,8 @@ export function showNativePanel(root, item) {
         const caption = el('p', '终图 ')
         caption.append(final)
         if (cell !== signed && cell.accepted)
-          caption.append(cell.final === signed.final ? ' · 与签发终图相同' : ' · 与签发终图不同')
+          caption.append((bothSigned ? ' · 与当前终图' : ' · 与签发终图') + (cell.final === signed.final ? '相同' : '不同'))
+        if (bothSigned && !cell.accepted) caption.append(' · 交叉对照，回放不变')
         detail.replaceChildren(head, refs, caption)
       }
       if (cell === signed) button.onclick()

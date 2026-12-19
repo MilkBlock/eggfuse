@@ -2,6 +2,22 @@
 
 从[数据集质量表](http://127.0.0.1:8735/reference?page=dataset-quality&review=off)点最后一列，在当前数据集行下面抽取一条真实记录。可同时展开多个数据集，各自筛选、播放和切换分叉。收起时释放本行的布局线程。要直接比较同一前缀的两个后继，打开 [DS1-grid 第三槽](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=DS1-grid&id=DS1-grid.bd3bbe0d229603ce.31&step=8&target=1)，在「Binding 分叉」里切换地址，核对 P1 和 P2 是否保持不变。
 
+## 用两条都正确的记录看联合 Binding
+
+[打开同终图 R90](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Same90&id=Fresh-Same90.bc1334d068380fab.2&step=2&target=1)。切换 P1 会打开另一条签发记录，P2 随之变化。对照条按源文件中的表序与共享字段别名核对目标投影。终图是否相同由四格核验的独立 Native 回执回答。交叉控制不加入抽样，也不替换当前回放。
+
+主仓 b5b56b2b 的 `Fresh-Same90.jsonl.gz` 含 R90、R91 各两条。可选的 `Fresh-Same90.native.json` 摘要前缀 292fa735，末步四格核验分别覆盖 4/364² 和 4/357²。原配终图前者相同、后者不同。两组正例都经签发，不能将交叉拒绝当作模型得分。
+
+同一批 39 份回执有三种保留顺序，均为 646 条签发、269 种完整具名调用、165 个有序祖先。分片名加 `.jsonl.gz`，分叉按各自保留的原始位置重算。三个范围都不继承其他分片。各行的抽样入口均在质量页内嵌展开。
+
+| 回放分片 | 位置声明 | 输入顺序 | 可换第三槽 | 同投影仍有分叉 |
+|---|---|---|---:|---:|
+| Fresh-Append | [all39.json](replay/all39.json) | 新批最后 | 13 / 52 | 0 / 50 |
+| Fresh-PairFirst | [rep39.json](replay/rep39.json) | 新批最前 | 13 / 52 | 2 / 54 |
+| Fresh-PairPlus | [both39.json](replay/both39.json) | 新批最前，Fresh-Third1B 第二 | 17 / 52 | 2 / 58 |
+
+静态核算使用 [projected_forks.py](offline/projected_forks.py)。从本目录运行 `python3 -IB offline/projected_forks.py /ABS/verified /ABS/eggfuse/python/eggfuse/metrics/ds_projected_forks.py`，只向标准输出写 JSON。第二个参数须为主仓 b5b56b2b 已核对摘要的独立统计模块。只读现有分片，按发布、继承与私有范围分别输出，签名不符即停止。完整回放数据上的 33 个范围核验见 Metrics 手册 ds_projected_forks_v1。没有训练曝光和验证集结果。
+
 ## 用已有离线导出启动
 
 项目入口复用 AideDoc 的 Portal、目录、评论和 Graphviz 资源，在 `127.0.0.1:8735` 同时提供 ABI 工作台和行内回放。已有服务运行时直接打开上方链接。原版 `aidedoc` 命令只启动通用工作台，使用行内回放时请从下方入口启动。两者不要同时占用 8735。

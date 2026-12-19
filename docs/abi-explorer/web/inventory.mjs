@@ -105,8 +105,13 @@ export function mountInventory(table, index, draw) {
     )
     panel.replaceChildren(stats, ribbon, legend, actions, foot)
   }
+  const orders = new Map([
+    ['Fresh-Append', '原序追加'],
+    ['Fresh-PairFirst', '同终图优先'],
+    ['Fresh-PairPlus', '再保留 P3'],
+  ])
   for (const [a, d] of entries) {
-    const tab = node('button', '', d.studies + ' 批')
+    const tab = node('button', '', orders.get(a.dataset.eggDataset) ?? d.studies + ' 批')
     tab.type = 'button'
     tab.dataset.name = a.dataset.eggDataset
     tab.onclick = () => choose(a, d)

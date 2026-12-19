@@ -8,6 +8,7 @@ PINS = {
     # A second, isolated study observed both exchanges after sealing the same order.
     "Fresh-Relations": "cd3d8559ae0da6da7a52d9676f9296a02e70a2a5fa88ac07fb3417913b741835",
     "Fresh-Tuples": "6040b8bc522f3974e87583f84accd4c37255d9fd75df2cc3cc4ac9e939723972",
+    "Fresh-Same90": "292fa735df7cdb08fb965e5cddc25320deb6b882972d0e3af2a66a9027222d1b",
 }
 
 
@@ -83,7 +84,7 @@ def _project(pair, row):
     return dict(choices=size, outcomes=outcomes)
 
 
-def _tuple_rows(data, rows):
+def _issued_rows(data, rows):
     """Join by source index. The two bank positions need not be adjacent or in probe order."""
     decisions = {d["index"]: d for d in data["decisions"]}
     _require(len(decisions) == len(data["decisions"]) and all(type(i) is int for i in decisions))
@@ -110,29 +111,41 @@ def _tuple_rows(data, rows):
 
 
 def _tuple_panels(data, rows):
+    return _paired_panels("Fresh-Tuples", data, rows)
+
+
+def _paired_panels(name, data, rows):
+    """Require both positive bank positions before exposing a switchable control."""
+    binary = name == "Fresh-Same90"
+    varying = [1, 2] if binary else [3, 4]
     probe = data["cross"]
     _require(
         data["status"] == "VERIFIED_SHARD"
         and data["independent_validation"] is None and probe["independent_validation"] is None
         and probe["confirmed_rejections"] == probe["attempted"] == len(probe["pairs"])
-        and probe["same_final_rejections"] == 0
+        and probe["same_final_rejections"] == int(binary)
     )
-    issued, excluded = _tuple_rows(data, rows)
+    issued, excluded = _issued_rows(data, rows)
+    if binary:
+        _require(not excluded and len(issued) == 4 and len(probe["pairs"]) == 2)
+        _require({(p["rule"], p["run"]) for p in probe["pairs"]} == {(90, 11), (91, 7)})
     result = {}
     for pair in probe["pairs"]:
         panel = pair["panel"]
         size = pair["choices"]
+        fixed = binary and pair["rule"] == 90
+        width = 2 if binary else 5
         _require(
-            pair["rule"] == 105 and pair["run"] == 9 and pair["width"] == 5
-            and pair["identical_positive_finals"] is False
-            and pair["productive_witness"] is True and pair["fixed_final_witness"] is None
-            and pair["crossed_slot"] == 3 and panel["combinations"] == 4
+            (binary or (pair["rule"] == 105 and pair["run"] == 9))
+            and pair["width"] == width and pair["identical_positive_finals"] is fixed
+            and pair["productive_witness"] is True and pair["fixed_final_witness"] is (True if fixed else None)
+            and pair["crossed_slot"] == varying[0] and panel["combinations"] == 4
             and panel["productive"] == panel["rejected_binding"] == 2
         )
-        outcomes = _outcomes(pair, [3, 4])
+        outcomes = _outcomes(pair, varying)
         a, b, c, d = pair["outcomes"]
         _require(
-            a["final"] != b["final"] and a["index"] != b["index"]
+            (a["final"] == b["final"]) == fixed and a["index"] != b["index"]
             and type(a["index"]) is int and type(b["index"]) is int
             and c["index"] is None and d["index"] is None
         )
@@ -143,23 +156,31 @@ def _tuple_panels(data, rows):
         endpoints = [issued[a["index"]], issued[b["index"]]]
         left, right = (row for _, row in endpoints)
         _require(all(left[k] == right[k] for k in ("group", "frame", "prefix_receipt", "kind")))
+        if binary:
+            _require(bool(left["goal"]) and bool(right["goal"]) and (left["goal"] == right["goal"]) == fixed)
         for i, (uid, row) in enumerate(endpoints):
             _require(
                 uid not in result and row["rule"] == pair["rule"] and row["run"] == pair["run"]
-                and row["sizes"][-5:] == [size] * 5
+                and row["sizes"][-width:] == [size] * width
                 and row["receipt"] == pair["outcomes"][i]["receipt"]
                 and row["refs"] == outcomes[i]["refs"]
             )
             # Reverse the two positives and their corresponding crosses for the second replay.
             result[uid] = dict(
-                sha256=PINS["Fresh-Tuples"], choices=size, varying=[3, 4], fixedFinal=False,
+                sha256=PINS[name], choices=size, varying=varying, fixedFinal=fixed,
                 outcomes=[outcomes[j] for j in ((1, 0, 3, 2) if i else (0, 1, 2, 3))],
             )
+            if binary:
+                result[uid]["bothSigned"] = True
     _require(result)
     return result
 
 
 def panels(folder, name, rows):
+    # Only these two orderings retain all four positions in this exact bank.
+    reordered = name in ("Fresh-PairFirst", "Fresh-PairPlus")
+    if reordered:
+        name = "Fresh-Same90"
     if name not in PINS:
         return {}
     path = folder / (name + ".native.json")
@@ -180,6 +201,10 @@ def panels(folder, name, rows):
     )
     if name == "Fresh-Tuples":
         return _tuple_panels(data, rows)
+    if name == "Fresh-Same90":
+        if reordered:
+            rows = [(uid, r) for uid, r in rows if r["bank"] == data["bank"]]
+        return _paired_panels(name, data, rows)
     eligible = {
         p["outcomes"][0]["index"]: p
         for p in probe["pairs"]

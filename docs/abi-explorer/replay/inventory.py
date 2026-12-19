@@ -10,7 +10,14 @@ from .releases import ALL_SEGMENTS, Segment
 NAME = "Fresh-Union"
 EXPANDED = "Fresh-Expanded"
 AUDIT = "Fresh-Audit"
-SCOPES = ((NAME, "inventory.json"), (EXPANDED, "expanded.json"), (AUDIT, "audit.json"))
+SCOPES = (
+    (NAME, "inventory.json"),
+    (EXPANDED, "expanded.json"),
+    (AUDIT, "audit.json"),
+    ("Fresh-Append", "all39.json"),
+    ("Fresh-PairFirst", "rep39.json"),
+    ("Fresh-PairPlus", "both39.json"),
+)
 
 
 class Inventory(NamedTuple):

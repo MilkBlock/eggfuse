@@ -1,5 +1,7 @@
 """Project one signed invocation onto the ABI Doc token-sequence wire format."""
 
+import json
+
 
 def render_rows(values, tables, goal=False):
     rows = []
@@ -37,6 +39,8 @@ def project(uid, dataset, source, ports, tables, choices):
         raise ValueError("missing versioned port")
     delta = render_rows(source["goal"], tables, goal=True)
     s = {k: v for k, v in source.items() if k != "goal"}
+    # Preserve row order and aliases. This metadata is never an input to the graph or sampler.
+    s["goalProjection"] = json.dumps(source["goal"], sort_keys=True, separators=(",", ":"))
     tokens = []
     for i, (op, value) in enumerate(s["prefix"]):
         # Instances are signed owners. Never infer an alias for a missing output.

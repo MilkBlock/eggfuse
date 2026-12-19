@@ -1,9 +1,12 @@
-// Compare the chosen addresses only. E-class numbers and goal aliases are local to each record.
+function sameRoot(a, b) {
+  return ['program', 'group', 'kind', 'rule'].every((k) => a?.[k] != null && a[k] !== '' && a[k] === b?.[k])
+}
+
 export function branchChange(previous, current, slot) {
   if (!previous || !current || !Number.isSafeInteger(slot) || slot < 1) return null
   const a = previous.source,
     b = current.source
-  if (!['program', 'group', 'kind', 'rule'].every((k) => a[k] != null && a[k] === b[k])) return null
+  if (!sameRoot(a, b)) return null
   if (!Array.isArray(a.refs) || !Array.isArray(b.refs)) return null
   const i = slot - 1
   if (i >= a.refs.length || i >= b.refs.length || a.refs[i] === b.refs[i]) return null
@@ -32,6 +35,38 @@ export function followingSlots(a, b, slot) {
   return notes.join('　·　')
 }
 
+function hasProjection(value) {
+  if (typeof value !== 'string') return false
+  try {
+    const rows = JSON.parse(value)
+    if (!Array.isArray(rows) || !rows.length) return false
+    return rows.every((row) => {
+      if (!Array.isArray(row) || row.length !== 2) return false
+      const [table, fields] = row
+      return Number.isSafeInteger(table) && fields !== null && typeof fields === 'object' && !Array.isArray(fields)
+    })
+  } catch {
+    return false
+  }
+}
+
+// Compare the server's canonical projection strings. Rendered E-numbers are local to a record.
+function projectionNote(a, b) {
+  if (
+    !sameRoot(a, b) ||
+    !Number.isSafeInteger(a.run) ||
+    a.run !== b.run ||
+    typeof a.frame !== 'string' ||
+    !/^[0-9a-f]{64}$/.test(a.frame) ||
+    a.frame !== b.frame ||
+    !hasProjection(a.goalProjection) ||
+    !hasProjection(b.goalProjection)
+  )
+    return ''
+  const result = a.goalProjection === b.goalProjection ? '目标投影相同' : '目标投影有变化'
+  return result + '。仅凭投影无法判断终图是否相同。'
+}
+
 export function mountComparison(root, revisit) {
   const panel = root.getElementById('comparison')
   const back = root.getElementById('revisit')
@@ -53,10 +88,11 @@ export function mountComparison(root, revisit) {
     put('changed', 'P' + slot)
     put('from', from)
     put('to', to)
-    put(
-      'caution',
-      previous && current ? followingSlots(previous, current, slot) : later ? '后续父槽未核对。' : '',
-    )
+    const notes =
+      previous && current
+        ? [followingSlots(previous, current, slot), projectionNote(previous, current)]
+        : [later ? '后续父槽未核对。' : '']
+    put('caution', notes.filter(Boolean).join('　·　'))
     back.setAttribute('aria-label', '切回上一条记录的 P' + slot + ' ' + from)
   }
 }

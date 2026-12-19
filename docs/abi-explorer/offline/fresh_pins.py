@@ -416,4 +416,18 @@ PINS = {
         refs=70,
         decisions=24,
     ),
+    "unified-fresh-8KuB2078rTWx": Pin(
+        name="Fresh-Same90",
+        revision="b5b56b2b296f97333e37ca7818e6c8a321f575f8",
+        issuance_sha256="292fa735df7cdb08fb965e5cddc25320deb6b882972d0e3af2a66a9027222d1b",
+        ledger_sha256="59998be691156117ad49915655cd82da44243b4f19dcad37893fbcee2b38b3fe",
+        bank="03766be9588d5cbcca535e61f87e7120155ad9bd4c6101570d0ee5ef7932f6bd",
+        evidence="1f863516151791678feed98e260d92e4cac16b423b056e8ca3c196a37ce7a0f2",
+        order="1a3bb1e9d80f0a2d6f5a69925ff0ca4bcbe9c2915bc43de30051d37534385c2d",
+        program="d1423790c896fd40f6df577f4d79710721fde6954afba60989512a3a58bf38b6",
+        issued=4,
+        positions=24,
+        refs=8,
+        decisions=4,
+    ),
 }
