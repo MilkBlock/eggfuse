@@ -1,0 +1,53 @@
+# EggFuse ABI Doc · 真实样本回放
+
+从[数据集质量表](http://127.0.0.1:8735/reference?page=dataset-quality&review=off)点最后一列，即可随机抽取该批次的一条发布记录。要直接比较同一前缀的两个后继，打开 [DS1-grid 第三槽](http://127.0.0.1:8736/abi-docs/samples?dataset=DS1-grid&id=DS1-grid.bd3bbe0d229603ce.31&step=8&target=1)，在「Binding 分叉」里切换地址，核对 P1 和 P2 是否保持不变。
+
+## 用已有离线导出启动
+
+AideDoc 在本机 8735 端口提供文档。独立回放服务只监听 `127.0.0.1:8736`，使用 Python 标准库和本机 AideDoc 缓存中的 Graphviz 浏览器资源。已有服务运行时可直接打开上述链接。
+
+在仓库根目录执行以下命令。将 `path/to/verified` 换成仓库外存放四个 `<数据集编号>.jsonl.gz` 文件的目录。第一条校验完整导出、文档中的抽样数量和固定分叉链接，第二条在前台启动服务。
+
+```sh
+python3 -B docs/abi-explorer/check.py path/to/verified
+python3 -IBu docs/abi-explorer/server.py path/to/verified
+```
+
+- 校验和回放只读本机压缩文件，无需训练环境、SSH 或数据库。样本、数据库和导出目录均留在版本库外。不要公开转发本机端口。
+- 打开[本机清单](http://127.0.0.1:8736/api/datasets)核对已加载的批次、记录数和文件 SHA-256。缺少分片时只能浏览已加载的批次，缺少上游分片时无法启用对应继承范围。摘要或记录数不符会中止加载。
+- 如果缺少 Graphviz 资源，核对 `server.py` 的静态资源清单和 `~/.cache/aidedoc/` 中现有的构建版本。浏览器在本机完成布局，无需将图发送给外部服务。
+
+## 数据来自哪里
+
+2026-12-20 按 EggFuse `d1369624` 的规则，从独立快照 `rwkv-ablate.Tqkt8mKg/input.sqlite` 以 `mode=ro&immutable=1` 导出。归档脚本 [export.py](export.py) 记录来源、发布清单、分片校验和 Higher 目标补丁处理，启动和检查均不调用它。页面中的「样本来源」提供程序摘要、分片、零起算偏移、回执及导出摘要。
+
+| 批次 | 发布摘要前缀 | 默认可抽 | 勾选继承后可抽 | 继承自 |
+|---|---|---:|---:|---|
+| DS1 | `79600b67` | 18,593 | — | — |
+| DS1-grid | `bfdc932f` | 224 | 18,817 | DS1 |
+| DS2-P | `74145380` | 81,713 | 100,306 | DS1 |
+| DS2-H | `15089a9f` | 31,712 | 132,018 | DS1、DS2-P |
+
+DS2-H 的增量清单摘要前缀为 `30ecb03c`。GRID 是独立扩展，未进入 DS2 两版。默认列合计 132,242 条发布记录。继承列存在重叠，不能加总。早期 4,480 条基线和合并去重映射未包含在导出中。以 DS1 为例，历史合并池按 4,480 + 18,593 − 3 得到 23,070 条。页面抽样无法还原训练器的实际曝光或损失参与。
+
+## 如何解释图和分叉
+
+每条记录展示一次受监督的外层调用。可逐步查看规范动作、父槽绑定以及自动签发的 APPLY。图只绘制公开端口及已知等价关系，绑定期间变化的是焦点和已选参数。目标 Δ 用事后标签叠加输出，不补全 Native 后继快照。图中 E 编号只在当前记录内有意义。
+
+同一程序、初态、先前请求、调用类型、规则和有序父槽前缀下，下一槽出现至少两个版本化地址才计分叉。Higher 的规则身份包含模板和布局。服务按所选发布范围计算后继。其他分支来自共享此前缀的真实记录，未枚举所有 Native 合法选项，也未验证目标切换。
+
+| 抽样条件 | 计入分母的记录 |
+|---|---|
+| `all` | 选定范围的全部发布记录 |
+| `fork` | 至少一个父槽出现分叉 |
+| `late` | 第二槽或之后至少一个父槽出现分叉 |
+
+每条符合条件的记录只计一次，抽样等概率，连续抽取时有其他可选记录便跳过当前记录。手动切换分支按地址定位另一条记录，后续槽的分叉情况可能随之变化。复制链接可复看指定记录和步骤。
+
+## 维护入口
+
+1. [samples.py](samples.py) 校验压缩文件并建立内存索引。[projection.py](projection.py) 将一条记录整理为 `frames`、`groups` 和带引用的 Token，保留分叉的候选记录标识。
+2. [server.py](server.py) 只提供指定静态文件和两个 GET 接口。`/api/datasets` 返回各批次的 `own` 与可用的 `combined` 计数。`/api/sample?scope=DS1-grid&mode=late` 返回一条记录，继承范围用编码后的后缀 `%2B`，如 `scope=DS2-H%2B`。
+3. [explorer.js](explorer.js) 处理抽样与链接恢复，[token-sequence.js](token-sequence.js) 管理逐步选择。[graph-panel.js](graph-panel.js) 负责画布交互，[graph-layout.mjs](graph-layout.mjs) 选取可见邻域，[graph.js](graph.js) 在 Web Worker 中调用 Graphviz。自动聚焦只改变可见范围，分支列表保留全部实测后继。
+4. 运行 `node --test docs/abi-explorer/graph-layout.test.mjs` 检查图折叠、重复绑定和未公开的等价类。测试只依赖 Node 内置模块，不读取发布样本。
+5. 增加发布版时同步更新来源校验、继承关系、[离线检查](check.py)和[质量表](../abi-contracts/dataset-quality.json)，保留历史版本。执行 `aidedoc check` 后，从总览核对每个抽样入口、固定分支和来源面板。
