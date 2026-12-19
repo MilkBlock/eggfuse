@@ -4,6 +4,7 @@ import gzip
 import hashlib
 import json
 import re
+from typing import Optional
 from io import BytesIO
 from pathlib import Path
 from typing import NamedTuple
@@ -11,8 +12,10 @@ from typing import NamedTuple
 
 class Segment(NamedTuple):
     count: int  # Signed rows in this segment.
-    pool: int  # Published size after the separate training merge and deduplication.
-    release: str
+    pool: Optional[
+        int
+    ]  # Published size after the separate training merge and deduplication.
+    release: Optional[str]
     label: str
     sha256: str  # Digest of the local gzip export.
     ancestors: tuple = ()  # All inherited segments, in publication order.
@@ -27,7 +30,8 @@ def segments_from(catalog):
     for name, record in entries.items():
         ancestors = tuple(record["ancestors"])
         if name in ancestors or any(
-            parent not in entries or tuple(entries[parent]["ancestors"]) != ancestors[:i]
+            parent not in entries
+            or tuple(entries[parent]["ancestors"]) != ancestors[:i]
             for i, parent in enumerate(ancestors)
         ):
             raise ValueError(f"inconsistent release lineage: {name}")
@@ -54,8 +58,42 @@ def segments_from(catalog):
     return result
 
 
-CATALOG = json.loads(Path(__file__).with_name("catalog.json").read_text(encoding="utf-8"))
+CATALOG = json.loads(
+    Path(__file__).with_name("catalog.json").read_text(encoding="utf-8")
+)
 SEGMENTS = segments_from(CATALOG)
+ISSUANCES = json.loads(
+    Path(__file__).with_name("issuances.json").read_text(encoding="utf-8")
+)
+
+
+def segments_with_issuances(releases, issuances):
+    """Independent issue keys cannot join a published denominator."""
+    result = dict(releases)
+    for name, issue in issuances.items():
+        if (
+            name in result
+            or not re.fullmatch("Fresh-[A-Za-z0-9-]+", name)
+            or any(
+                issue[k] is not None
+                for k in ("release", "training_exposure", "independent_validation")
+            )
+            or not re.fullmatch("[0-9a-f]{40}", issue["revision"])
+            or not all(
+                re.fullmatch("[0-9a-f]{64}", issue[k])
+                for k in ("sha256", "bank", "evidence", "order", "program")
+            )
+            or type(issue["issued"]) is not int
+            or not 0 < issue["issued"] <= issue["counts"]["productive"]
+        ):
+            raise ValueError(f"inconsistent issuance: {name}")
+        result[name] = Segment(
+            issue["issued"], None, None, issue["label"], issue["sha256"]
+        )
+    return result
+
+
+ALL_SEGMENTS = segments_with_issuances(SEGMENTS, ISSUANCES)
 
 
 def checked_records(path, segment):

@@ -6,7 +6,7 @@ from collections import defaultdict
 from typing import NamedTuple
 
 from .projection import project
-from .releases import SEGMENTS, checked_records
+from .releases import ALL_SEGMENTS as SEGMENTS, ISSUANCES, checked_records
 
 
 class Record(NamedTuple):
@@ -52,6 +52,13 @@ class Samples:
                     raise ValueError(f"conflicting {kind} for {key}")
                 continue
             row = key
+            if name in ISSUANCES:
+                receipt = ISSUANCES[name]
+                if row["index"] != len(positions) or any(
+                    row[key] != receipt[key]
+                    for key in ("bank", "program", "evidence", "revision", "order")
+                ):
+                    raise ValueError("unverified issuance identity")
             uid = f"{name}.{row['part'][:16]}.{row['offset']}"
             if (
                 uid in self.samples
@@ -76,9 +83,16 @@ class Samples:
             "sha256": segment.sha256,
         }
 
+        if name in ISSUANCES:
+            self.meta[name]["issuance"] = ISSUANCES[name]
+
     def _siblings(self, scope, root):
         members = self.members[scope]
-        return [(uid, refs) for uid, refs in self.roots[root] if self.samples[uid].release in members]
+        return [
+            (uid, refs)
+            for uid, refs in self.roots[root]
+            if self.samples[uid].release in members
+        ]
 
     def _add_scope(self, scope, names):
         self.members[scope] = frozenset(names)
@@ -91,7 +105,10 @@ class Samples:
             # Draw eligibility and the displayed branches must use the very same witness set.
             tree = continuations(entries)
             for uid, refs in entries:
-                last = next((i for i in reversed(range(len(refs))) if len(tree[refs[:i]]) > 1), -1)
+                last = next(
+                    (i for i in reversed(range(len(refs))) if len(tree[refs[:i]]) > 1),
+                    -1,
+                )
                 if last >= 0:
                     fork.append(uid)
                 if last >= 1:
@@ -117,4 +134,6 @@ class Samples:
         ports = json.loads(self.frames[source["frame"]])[2]
         tree = continuations(self._siblings(scope, record.root))
         options = [tree[record.refs[:i]] for i in range(len(record.refs))]
-        return project(uid, record.release, source, ports, self.tables[source["program"]], options)
+        return project(
+            uid, record.release, source, ports, self.tables[source["program"]], options
+        )

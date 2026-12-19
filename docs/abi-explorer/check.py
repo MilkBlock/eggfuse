@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import parse_qsl
 
 from replay import Samples
-from replay.releases import SEGMENTS
+from replay.releases import ISSUANCES, SEGMENTS
 
 # Published denominators in docs/abi-contracts/dataset-quality.json.
 EXPECTED = {
@@ -20,13 +20,20 @@ EXPECTED = {
     "DS2-H": (31712, 31712, 1088),
     "DS2-H+": (132018, 123344, 57984),
 }
+FRESH = "Fresh-EggCC"
+FRESH_COUNTS = {"all": 18, "fork": 5, "late": 2}
+# A step is a one-based Token position, not the one-based REF slot.
+PINNED_BRANCHES = {
+    "DS1-grid": ("DS1-grid.bd3bbe0d229603ce.31", "8", 3),
+    FRESH: ("Fresh-EggCC.adc716410aa3a760.1", "3", 2),
+}
 
 
 def check_records(data):
     frames = {}
     starts = {}
     grid = defaultdict(set)
-    count = 0
+    count = published = 0
     for uid, record in data.samples.items():
         s = json.loads(record.line)[1]
         fid = s["frame"]
@@ -43,7 +50,9 @@ def check_records(data):
         assert s["goal"] and all(s["sizes"]), uid
         context = (fid, s["program"], s["recipe"], s["prefix"])
         assert starts.setdefault(record.root, context) == context, uid
-        count += len(record.refs)
+        if record.release in SEGMENTS:
+            published += 1
+            count += len(record.refs)
         for table, fields in s["goal"]:
             assert all(0 <= int(i) < len(tables[table][2]) for i in fields), uid
         if record.release == "DS1-grid":
@@ -51,10 +60,10 @@ def check_records(data):
                 grid[record.root, record.refs[:i]].add(addr)
     widths = Counter((len(prefix) + 1, len(opts)) for (_, prefix), opts in grid.items() if len(opts) > 1)
     assert widths == {(1, 2): 18, (2, 4): 36, (3, 2): 80}, widths
-    assert len(data.samples) == 132242 and count == 711738
-    print(
-        len(data.samples), "records,", count, "resolved port references,", len(frames), "public frames"
-    )
+    assert published == 132242 and count == 711738
+    assert len(data.samples) == published + len(data.channels.get(FRESH, ()))
+    print(published, "published records,", count, "resolved published port references")
+    print(len(frames), "public frames across all loaded scopes")
 
 
 def check_view(data, scope, example):
@@ -88,11 +97,14 @@ def check_view(data, scope, example):
 
 
 def check_scopes(data):
-    assert data.scopes.keys() == EXPECTED.keys()
+    expected = dict(EXPECTED)
+    if FRESH in data.channels:
+        expected[FRESH] = tuple(FRESH_COUNTS[k] for k in ("all", "fork", "late"))
+    assert data.scopes.keys() == expected.keys()
     for scope, pools in data.scopes.items():
         counts = {k: len(v) for k, v in pools.items()}
         print(scope, counts)
-        assert (counts["all"], counts["fork"], counts["late"]) == EXPECTED[scope]
+        assert (counts["all"], counts["fork"], counts["late"]) == expected[scope]
         assert set(pools["late"]) <= set(pools["fork"]) <= set(pools["all"])
         for mode, choices in pools.items():
             example = data.sample(scope, mode, "", exclude=choices[0])
@@ -113,6 +125,46 @@ def check_scopes(data):
         except ValueError:
             continue
         raise AssertionError(f"GRID unexpectedly visible in {scope}")
+
+
+def check_issuance(data):
+    """Keep independent training views out of every published and inherited scope."""
+    for name in SEGMENTS:
+        assert "issuance" not in data.meta[name]
+        assert data.meta[name]["release"] == SEGMENTS[name].release
+        assert data.meta[name]["pool"] == SEGMENTS[name].pool
+    if FRESH not in data.channels:
+        return
+    meta = data.meta[FRESH]
+    assert meta["issuance"] == ISSUANCES[FRESH]
+    assert meta["pool"] is None and meta["release"] is None and "combined" not in meta
+    assert meta["count"] == meta["issuance"]["issued"] == 18 and meta["own"] == FRESH_COUNTS
+    assert data.members[FRESH] == {FRESH}
+    ids = set(data.channels[FRESH])
+    assert set(data.scopes[FRESH]["all"]) == ids
+    for scope in EXPECTED:
+        assert FRESH not in data.members[scope] and ids.isdisjoint(data.scopes[scope]["all"])
+
+    arities, rules = Counter(), set()
+    second = defaultdict(set)
+    positions = 0
+    for index, uid in enumerate(data.channels[FRESH]):
+        view = data.sample(FRESH, "all", uid)
+        check_view(data, FRESH, view)
+        source = view["source"]
+        assert view["dataset"] == FRESH and source["index"] == index
+        for field in ("bank", "order", "program", "evidence", "revision"):
+            assert source[field] == meta["issuance"][field], (uid, field)
+        arities[len(source["refs"])] += 1
+        rules.add(source["rule"])
+        positions += source["ordinal"] + 1
+        if len(source["refs"]) == 2:
+            first, last = source["refs"]
+            second[data.samples[uid].root, first].add(last)
+    assert arities == {1: 10, 2: 8} and len(rules) == 6 and positions == 196
+    assert Counter(map(len, second.values())) == {1: 6, 2: 1}
+    assert sum(len(data.samples[uid].refs) for uid in ids) == 26
+    print(FRESH, "18 independent views, 26 resolved port references, 196 path positions")
 
 
 def check_branch_links(data):
@@ -142,7 +194,8 @@ def check_contracts(data):
     """Keep the links and counts in the current website in sync with the release index."""
     docs = Path(__file__).resolve().parents[1] / "abi-contracts"
     link = re.compile(r"\[([^\[\]\n]+)\]\(/reference\?page=dataset-quality&review=off&([^)]+)\)")
-    counts, links = set(), 0
+    counts, pinned = set(), set()
+    links = skipped = 0
     for page in ("overview", "project-map", "dataset-quality", "token-stream", "metrics"):
         current = json.loads((docs / (page + ".json")).read_text(encoding="utf-8"))["versions"][0]
         assert link.search(current["summary"]), page
@@ -152,21 +205,37 @@ def check_contracts(data):
             ds = params["dataset"]
             mode = params.get("mode", "all")
             scope = ds + ("+" if params.get("inherit") == "1" else "")
+            if "id" in params:
+                uid, step, slot = PINNED_BRANCHES[scope]
+                assert (params["id"], params["step"], params["target"]) == (uid, step, "1")
+                pinned.add(scope)
+            if ds == FRESH and FRESH not in data.channels:
+                assert scope == FRESH and mode in FRESH_COUNTS
+                skipped += 1
+                continue
             n = len(data.scopes[scope][mode])
             links += 1
             if "id" in params:
                 view = data.sample(scope, mode, params["id"])
                 t = view["groups"][0]["tokens"][int(params["step"]) - 1]
-                assert t["slot"] == 3 and len(t["options"]) == 2 and params["target"] == "1"
+                assert t["slot"] == slot and len(t["options"]) == 2
                 branch = next(o["id"] for o in t["options"] if o["id"] != view["id"])
                 sibling = data.sample(scope, mode, branch)
                 assert sibling["frames"][0] == view["frames"][0]
                 assert sibling["frames"][1] != view["frames"][1]
-                assert sibling["source"]["refs"][:2] == view["source"]["refs"][:2]
-                assert sibling["source"]["refs"][2] != view["source"]["refs"][2]
+                i = slot - 1
+                assert sibling["source"]["refs"][:i] == view["source"]["refs"][:i]
+                assert sibling["source"]["refs"][i] != view["source"]["refs"][i]
+                if ds == FRESH:
+                    assert view["source"]["recipe"] == sibling["source"]["recipe"] == 495
+                    assert view["source"]["refs"] == ["(1,290,1)", "(1,292,1)"]
+                    assert sibling["source"]["refs"] == ["(1,290,1)", "(1,328,1)"]
             elif page == "dataset-quality" and re.fullmatch(r"(?:发布 |新增 )?[0-9,]+", label):
                 assert label.split()[-1] == f"{n:,}", (label, scope, n)
                 counts.add((scope, params.get("mode", "default")))
+    assert pinned == PINNED_BRANCHES.keys()
+    if FRESH not in data.channels:
+        print(f"SKIP {skipped} optional {FRESH} sample links: {FRESH}.jsonl.gz not available")
     for name in data.channels:
         for mode in ("default", "all", "fork", "late"):
             assert (name, mode) in counts, (name, mode)
@@ -177,9 +246,10 @@ def check(folder):
     if not __debug__:
         raise RuntimeError("assertions must be enabled")
     data = Samples(folder)
-    assert data.channels.keys() == SEGMENTS.keys()
+    assert SEGMENTS.keys() <= data.channels.keys() <= SEGMENTS.keys() | {FRESH}
     check_records(data)
     check_scopes(data)
+    check_issuance(data)
     check_branch_links(data)
     check_contracts(data)
 

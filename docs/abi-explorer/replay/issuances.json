@@ -1,0 +1,24 @@
+{
+  "Fresh-EggCC": {
+    "bank": "a5db9d64eddd9983728255069a5b1b18f91015d5a426f28889a767bcb0a74709",
+    "revision": "fdea387f63039a0df906207687b8d80415b58fa5",
+    "order": "805d2ba6cfc9da412af08949fe4105f1fb2714039f04b25326dae5bbc8bdf2e8",
+    "evidence": "54f77830e4d37f6c551b8175f64857b1f23631fecc80cc946fe4f080857a11d1",
+    "issued": 18,
+    "created": "2026-12-19T20:31:42.612675+00:00",
+    "counts": {
+      "candidates": 212,
+      "receiver_calls": 665,
+      "cross_round_duplicates": 171,
+      "selected": 24,
+      "productive": 24,
+      "repeat_ancestry": 6
+    },
+    "release": null,
+    "training_exposure": null,
+    "independent_validation": null,
+    "program": "d1423790c896fd40f6df577f4d79710721fde6954afba60989512a3a58bf38b6",
+    "sha256": "cd9c15083781464836a1e391d30e9473b87619c6cb58621560848f7b172fb6f3",
+    "label": "独立签发 · 未发布"
+  }
+}

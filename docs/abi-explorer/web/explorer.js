@@ -3,6 +3,7 @@ import { mountSequence } from './token-sequence.js'
 export function mountReplay(root, params, meta, close) {
   const $ = (id) => root.getElementById(id)
   const ds = params.get('dataset')
+  const issuance = meta[ds]?.issuance
   const controller = new AbortController()
   const { signal } = controller
   let sampleURL = ''
@@ -57,7 +58,9 @@ export function mountReplay(root, params, meta, close) {
     openInfo('如何读图', [
       [
         '抽样范围',
-        '默认在本版发布库或新增分片中等概率抽取一条训练视图。连续抽样跳过当前记录。筛选只限定随机抽取。切换分支可以进入同一范围内的其他记录。勾选继承后也包含父版本的发布分片。这里没有早期 4,480 条基线和合并时的去重映射。',
+        issuance
+          ? '在当前独立分片内随机抽取一条已核验记录。连续抽取时跳过当前记录。这些记录尚未发布，没有合并池、继承范围或训练曝光。'
+          : '默认在本版发布库或新增分片中等概率抽取一条训练视图。连续抽样跳过当前记录。筛选只限定随机抽取。切换分支可以进入同一范围内的其他记录。勾选继承后也包含父版本的发布分片。这里没有早期 4,480 条基线和合并时的去重映射。',
       ],
       [
         'Token 与时序',
@@ -73,7 +76,7 @@ export function mountReplay(root, params, meta, close) {
       ],
       [
         'Binding 分叉',
-        '观察同一程序、初态、先前请求、Recipe 与已选父槽下的不同下一地址。点选另一个地址会打开一条对应的完整见证。对照条标出改动的槽位，可以切回上一条记录。数量只描述选定发布范围中的记录，无法证明所有合法选择或目标切换。',
+        '观察同一程序、初态、先前请求、Recipe 与已选父槽下的不同下一地址。点选另一个地址会打开一条对应的完整见证。对照条标出改动的槽位，可以切回上一条记录。数量只描述当前抽样范围中的记录，无法证明所有合法选择或目标切换。',
       ],
       [
         '操作',
@@ -85,12 +88,18 @@ export function mountReplay(root, params, meta, close) {
       m = meta[item.dataset]
     openInfo('样本来源', [
       [
-        item.dataset + ' · ' + m.label + ' · ' + m.release,
-        item.id + '\n训练角色 train，发布分片内偏移从 0 计。',
+        item.dataset + ' · ' + m.label + ' · ' + (issuance ? s.bank.slice(0, 8) : m.release),
+        item.id + '\n训练角色 train，分片内偏移从 0 计。',
       ],
       [
         '核对范围',
-        '离线快照 rwkv-ablate.Tqkt8mKg/input.sqlite · 源码 d1369624\n来自发布记录的规范动作与匿名等价类投影。未执行模型或重新回放 Native。',
+        issuance
+          ? '源码 ' +
+            s.revision.slice(0, 8) +
+            ' · 原始 EggCC sum-divisors · 采样种子 ' +
+            s.mine_seed +
+            '\n签发时已通过 Native 重放。此处只读已核验分片，序号从 0 计。没有模型评估或训练曝光。'
+          : '离线快照 rwkv-ablate.Tqkt8mKg/input.sqlite · 源码 d1369624\n来自发布记录的规范动作与匿名等价类投影。未执行模型或重新回放 Native。',
       ],
       ['程序 SHA-256', s.program],
       ['公开起点', s.group],
@@ -102,7 +111,18 @@ export function mountReplay(root, params, meta, close) {
       ['Part · ' + s.offset, s.part],
       ...(s.overlay ? [['Overlay', s.overlay]] : []),
       ['Receipt', s.receipt],
-      ['本机发布导出 SHA-256', m.sha256],
+      ...(issuance
+        ? [
+            ['签发证据', s.evidence],
+            ['目标顺序', s.order],
+            ['原始程序与初态', s.world],
+            ['具名重放', s.publication],
+            ['前缀回执', s.prefix_receipt],
+            ['公开菜单投影', s.public_digest],
+            ['有序监督动作', s.label],
+          ]
+        : []),
+      ['本机导出 SHA-256', m.sha256],
     ])
   }
   function showError(text) {
@@ -133,7 +153,12 @@ export function mountReplay(root, params, meta, close) {
     $('combined').disabled = !meta[ds].combined
     $('draw').disabled = available() === 0
     const range = combined() ? '含继承' : meta[ds].label
-    put('note', range + '可抽 ' + fmt(available()) + ' 条　/　合并池 ' + fmt(meta[ds].pool) + ' 条')
+    put(
+      'note',
+      issuance
+        ? '独立签发　可抽 ' + fmt(available()) + ' / ' + fmt(issuance.issued) + ' 条　·　未发布'
+        : range + '可抽 ' + fmt(available()) + ' 条　/　合并池 ' + fmt(meta[ds].pool) + ' 条',
+    )
   }
   async function load(uid = '', step = null, slot = null) {
     sequence.stop()
@@ -168,7 +193,7 @@ export function mountReplay(root, params, meta, close) {
         '来源  ·  ' +
           item.dataset +
           '  /  ' +
-          meta[item.dataset].release +
+          (issuance ? '签发 ' + item.source.bank.slice(0, 8) : meta[item.dataset].release) +
           '  ·  ' +
           item.source.part.slice(0, 10) +
           ' #' +
@@ -205,7 +230,7 @@ export function mountReplay(root, params, meta, close) {
     sequence.dispose()
   }
   if (!Object.hasOwn(meta, ds) || (params.get('inherit') === '1' && !meta[ds].combined)) {
-    showError('本机没有该版完整的发布分片，无法抽样。')
+    showError('本机没有该版完整的已核验分片，无法抽样。')
     $('filter').disabled = $('combined').disabled = true
     return { dispose }
   }
