@@ -46,6 +46,8 @@ DS2-H 的增量清单摘要前缀为 `30ecb03c`。GRID 是独立扩展，未进�
 
 ## 维护入口
 
+[项目结构](http://127.0.0.1:8735/reference?page=project-map&review=off) 从一条真实分叉追到主项目和本机回放源码。[契约导航测试](tests/test_catalog.py) 检查当前版本的站内链接，以及每份契约能否从总览到达。
+
 | 变更内容 | 从这里开始 | 职责 |
 |---|---|---|
 | 启动与站点接入 | [server.py](server.py) 和 [replay/portal.py](replay/portal.py) | 命令行启动 AideDoc，适配器只装饰 ABI 阅读页，保持 API 阅读页原样。 |

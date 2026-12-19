@@ -1,0 +1,41 @@
+{
+  "id": "project-map",
+  "title": "EggFuse · 项目结构",
+  "versions": [
+    {
+      "version": "1",
+      "status": "implemented",
+      "summary": "[返回总览](/reference?page=overview&review=off)　·　[看一条真实分叉](/reference?page=dataset-quality&review=off&dataset=DS1-grid&id=DS1-grid.bd3bbe0d229603ce.31&step=8&target=1)　·　[查指标口径](/reference?page=metrics&review=off)\n\n**从 DS1-grid 的第三个父槽开始。** 为什么这里能切换两条分支？主项目定义分叉如何计数。本机工作台从已核验的发布记录中找到共享前两槽的样本，再将选择和结果画在同一行。",
+      "source": "主项目 d1369624 → codex/architecture-d1369624 @ 1441abb3 · 结构键 911bcd69 · Metrics 9d6ed616 · 本机 ABI Doc 回放 b4c70d99",
+      "interfaces": [
+        {
+          "id": "follow-fork",
+          "title": "从一个分叉找到源码",
+          "description": "| 想核对什么 | 先看哪里 | 追到哪一步 |\n|---|---|---|\n| 第三槽为什么有两个选择 | [数据集质量](/reference?page=dataset-quality&review=off) | 主项目的 `Metrics.ds_fork_coverage` 经 `_reports/binding.py` 调用 `ds_forks.py` 的 `coverage`。 |\n| 为什么抽到了这条记录 | [DS1-grid 增量](/reference?page=dataset-quality&review=off&dataset=DS1-grid) | 本机的 `replay/releases.py` 固定发布身份，`replay/samples.py` 按所选范围查同起点、同规则、同有序前缀。 |\n| 切换后哪些东西变了 | [Token 回放](/reference?page=token-stream&review=off) | `replay/projection.py` 分开公开帧和事后目标，`web/graph-layout.mjs` 决定可见邻域。折叠节点不会删掉候选。 |\n\n**证据范围**　这里能看到同一前缀的已发布后继。完整合法菜单需要 [Native 执行证据](/reference?page=token-native&review=off)。判断训练时有没有抽到该记录，还要查对应运行的实际曝光。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "sdk",
+          "title": "主项目 · SDK 与运行时",
+          "description": "主项目以 `d1369624` 为基线。这里列出的目录来自隔离分支 `codex/architecture-d1369624` 的 `1441abb3`。历史训练和检查点仍以各自的运行记录为准。\n\n| 任务 | 相对主仓根目录的入口 |\n|---|---|\n| 定位命令、公开 API 与调用链 | `eggfuse` → `tools/unified.py`，查 `SDK.md` 和 `ARCHITECTURE.md` |\n| 追踪一次动作 | `python/eggfuse/abi/stream.py` → `python/eggfuse/runtime/execution.py` → `native/python/` |\n| 核对结构键 | `engine/structural-key/src/` 中，`lib.rs` 定义键，`wire.rs` 读写 DAG，`abi.rs` 检查类型签名 |\n| 查指标与报告 | `python/eggfuse/metrics/` 中，`registry.py` 与 `views.json` 定义字段和视图，`collector.py` 负责收集，`_reports/` 按主题组织入口 |\n| 追溯协议和历史结果 | `ABI_CONTRACT.md` → `docs/ABI_GUIDE.md`，其他专题和历史实测从 `docs/README.md` 进入 |\n\n业务代码统一从 `eggfuse.metrics` 导入 `Metrics`。已有报告的入口按主题拆分，字段、计算公式和分母沿用原定义。[指标手册](/reference?page=metrics&review=off) 中的证据仍指向各自标明的版本。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "portal",
+          "title": "本机 ABI Doc · 从页面到真实记录",
+          "description": "`aidedoc.toml` 指向 `docs/abi-contracts/`。网页与行内抽样共用同一工作台。以下路径相对于 `docs/abi-explorer/`。\n\n| 目录或文件 | 职责 |\n|---|---|\n| `server.py` 和 `replay/portal.py` | 启动 AideDoc，挂载阅读页和同站抽样接口 |\n| `replay/` | 核验本机文件摘要，建立发布和继承范围，查找分支并生成每步视图 |\n| `web/` | 在每一行独立挂载 Token、E-graph 和播放控件 |\n| `offline/` | 保存导出程序。阅读和校验只使用已有压缩文件 |\n| `tests/` 和 `check.py` | 分别核对组件行为与完整导出，检查分母和固定分叉链接 |\n\n维护数据集时，先核对发布摘要与祖先，再同步[质量表](/reference?page=dataset-quality&review=off)和抽样范围。保留旧版契约，在总览补充入口，按 `docs/abi-explorer/README.md` 做回归。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    }
+  ]
+}

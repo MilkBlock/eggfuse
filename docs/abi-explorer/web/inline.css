@@ -1,3 +1,10 @@
+/* Keep each link in a multi-link navigation paragraph a single click target. */
+#reference .markdown p:has(> a[href^='/reference?']:nth-of-type(2)) > a[href^='/reference?'] {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+}
+
 /* Only the quality table uses the otherwise empty second intro column. */
 #reference .egg-has-samples .section-columns:has(> .section-column:first-child .egg-sample-table) {
   display: block;

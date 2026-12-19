@@ -143,7 +143,7 @@ def check_contracts(data):
     docs = Path(__file__).resolve().parents[1] / "abi-contracts"
     link = re.compile(r"\[([^\[\]\n]+)\]\(/reference\?page=dataset-quality&review=off&([^)]+)\)")
     counts, links = set(), 0
-    for page in ("overview", "dataset-quality", "token-stream", "metrics"):
+    for page in ("overview", "project-map", "dataset-quality", "token-stream", "metrics"):
         current = json.loads((docs / (page + ".json")).read_text(encoding="utf-8"))["versions"][0]
         assert link.search(current["summary"]), page
         assert "8736/" not in json.dumps(current), page
