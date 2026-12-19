@@ -7,7 +7,9 @@ from typing import NamedTuple
 
 from .native_panel import panels
 from .projection import project
-from .releases import ALL_SEGMENTS as SEGMENTS, ISSUANCES, checked_records
+from .releases import ISSUANCES, checked_records
+from . import inventory
+from .inventory import SEGMENTS
 
 
 class Record(NamedTuple):
@@ -54,6 +56,9 @@ class Samples:
                     raise ValueError(f"conflicting {kind} for {key}")
                 continue
             row = key
+            if name == inventory.NAME:
+                batch, index = inventory.POSITIONS[len(positions)]
+                inventory.require_row(row, batch, index, inventory.META)
             if name in ISSUANCES:
                 receipt = ISSUANCES[name]
                 if row["index"] != len(positions) or any(
@@ -92,6 +97,10 @@ class Samples:
             "sha256": segment.sha256,
         }
 
+        if name == inventory.NAME:
+            self.meta[name]["inventory"] = {
+                k: inventory.META[k] for k in ("index", "order", "studies", "counts")
+            }
         if name in ISSUANCES:
             self.meta[name]["issuance"] = ISSUANCES[name]
 
@@ -153,6 +162,9 @@ class Samples:
         result = project(
             uid, record.release, source, ports, self.tables[source["program"]], options
         )
+        if record.release == inventory.NAME:
+            batch = next(b for b in inventory.META["sources"] if b["bank"] == source["bank"])
+            result["origin"] = {k:batch[k] for k in ("request","summary")}
         if uid in self.panels:
             result["nativePanel"] = self.panels[uid]
         return result

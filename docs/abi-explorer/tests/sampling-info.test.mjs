@@ -150,3 +150,17 @@ test('cell clicks change only the details, and a sample without evidence clears 
   assert.equal(nativeGrid.text, '')
   assert.equal(nativeDetail.text, '')
 })
+
+test('pair reservation and protection remain distinct from missing settings', () => {
+  const { inline, sections } = samplingInfo({
+    prefer_novel: true,
+    reserve_first: true,
+    protect_pairs: true,
+    cross_panel: false,
+  })
+  assert.match(inline, /预留配对.*保护配对祖先/)
+  assert.match(sections[0][1], /reserve_first　开/)
+  assert.match(sections[0][1], /protect_pairs　开/)
+  assert.match(sections[0][1], /cross_panel　关/)
+  assert.doesNotMatch(samplingInfo({}).sections[0][1], /reserve_first|protect_pairs/)
+})

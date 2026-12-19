@@ -1057,3 +1057,63 @@ dialog strong {
     min-height: 38px;
   }
 }
+
+.retention-panel:not([hidden]) {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.retention-panel header,
+.retention-panel p,
+.retention-panel li > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+}
+.retention-panel header span,
+.retention-panel p {
+  color: var(--sub);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.retention-panel ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 18px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.retention-panel li > div {
+  justify-content: space-between;
+}
+.retention-panel b {
+  color: var(--ink);
+  font-size: 15px;
+}
+.retention-track {
+  display: flex;
+  overflow: hidden;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 5px;
+  background: var(--hair);
+}
+.retention-track i {
+  background: var(--teal);
+}
+.retention-track em {
+  background: color-mix(in srgb, var(--gold), var(--ink) 24%);
+}
+.retention-panel p strong {
+  color: var(--ink);
+}
+@container (max-width: 560px) {
+  .retention-panel ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

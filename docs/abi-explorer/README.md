@@ -50,8 +50,19 @@ DS2-H 的增量清单摘要前缀为 `30ecb03c`。GRID 是独立扩展，未进�
 | Fresh-Novel | 17b9e658 | 21 | 7 | 4 | 0 | 0 |
 | Fresh-Shared | 3ed2bc04 | 12 | 5 | 2 | 0 | 0 |
 | Fresh-Relations | 12798d32 | 12 | 0 | 2 | 0 | 无分母 |
+| Fresh-Protected | d9a4ff05 | 16 | 5 | 2 | 0 | 0 |
+| Fresh-Feed64 | f960c46e | 57 | 14 | 7 | 0 | 0 |
+| Fresh-Finish | 37424a4b | 16 | 5 | 4 | 2 | 0 |
 
-[离线输入签名](offline/fresh_pins.py) 固定每次独立签发的来源和验收记录。导出结果为上表第一列后接 `.jsonl.gz`。目录之外不读样本。八个分片共 130 条可读记录，存在跨批重复。首轮跨批核对用 `1c482af1` 重跑的原策略及四变体，要求原签发和复跑的顺序摘要相同。核对结果见质量页的「签发观察」。
+[离线输入签名](offline/fresh_pins.py) 固定每次独立签发的来源和验收记录。导出结果为上表第一列后接 `.jsonl.gz`。目录之外不读样本。十一个分片共 219 条可读记录，存在跨批重复。首轮跨批核对用 `1c482af1` 重跑的原策略及四变体，要求原签发和复跑的顺序摘要相同。核对结果见质量页的「签发观察」。
+
+### 核对去重前后留住了什么
+
+[打开 Fresh-Finish 的配对](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Finish&id=Fresh-Finish.fed358b4f1503a4f.1&step=3&target=1)。按顺序开启 `reserve_first`、`protect_pairs`、`finish_pair` 后，四组末槽分叉中保住一组。[保留图](web/retention.mjs) 从候选、抽中、有贡献追到签发，按前缀计，独立于按记录计数的筛选按钮。此批 16 条对首轮并集新增 0 条。请到质量页查看同预算配对及局限。
+
+[从 Fresh-Union 抽一条](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Union)。首轮 23 批含未单列的复跑和对照。按固定顺序对完整调用及有序祖先取首次出现，414 → 176 → 129，14 批有贡献。129 条记录与上表有重叠。28 条为三槽，34 条有分叉，只有两条能换后槽，均来自首批复跑。全部来自同一程序。未发布，未提供训练曝光和独立验证。
+
+[离线导出器](offline/index_export.py) 按顺序接收 `kept.json` 的绝对路径与 SHA-256、原始压缩分片目录、签发摘要目录和分片目录下 `sha256.json` 的 SHA-256。核对位置、回执与原始投影后，向标准输出写 gzip 数据。只能写到仓库外的空白新目的地。站点可选加载 `Fresh-Union.jsonl.gz`。由 [inventory.py](replay/inventory.py) 比对原 bank 和零基偏移。未加载时不回退到单独分片，保留位置索引不授予训练许可。
 
 ### 单独核对 Native 的交叉拒绝
 

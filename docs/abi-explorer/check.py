@@ -7,7 +7,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from urllib.parse import parse_qsl
 
-from replay import Samples
+from replay import Samples, inventory
 from replay.releases import ISSUANCES, SEGMENTS
 
 # Published denominators in docs/abi-contracts/dataset-quality.json.
@@ -38,11 +38,17 @@ EXPECTED_SHAPES = {
 PINNED_BRANCHES = {
     "DS1-grid": ("DS1-grid.bd3bbe0d229603ce.31", "8", 3),
     FRESH: ("Fresh-EggCC.adc716410aa3a760.1", "3", 2),
+    "Fresh-Finish": ("Fresh-Finish.fed358b4f1503a4f.1", "3", 2),
 }
 DISTINCT_PAIR = ("Fresh-Distinct.e7a21c6e8be270ef.10", "Fresh-Distinct.e7a21c6e8be270ef.12")
 
 
+UNPUBLISHED = {**ISSUANCES, inventory.NAME: inventory.META}
+
+
 def issuance_counts(name):
+    if name == inventory.NAME:
+        return inventory.META["draws"]
     counts = FRESH_COUNTS if name == FRESH else ISSUANCES[name]["draws"]
     assert counts.keys() == set(MODES) and all(type(n) is int for n in counts.values()), name
     assert 0 <= counts["late"] <= counts["fork"] <= counts["all"] == ISSUANCES[name]["issued"], name
@@ -81,7 +87,7 @@ def check_records(data):
     widths = Counter((len(prefix) + 1, len(opts)) for (_, prefix), opts in grid.items() if len(opts) > 1)
     assert widths == {(1, 2): 18, (2, 4): 36, (3, 2): 80}, widths
     assert published == 132242 and count == 711738
-    assert len(data.samples) == published + sum(len(data.channels.get(name, ())) for name in ISSUANCES)
+    assert len(data.samples) == published + sum(len(data.channels.get(name, ())) for name in UNPUBLISHED)
     print(published, "published records,", count, "resolved published port references")
     print(len(frames), "public frames across all loaded scopes")
 
@@ -152,7 +158,7 @@ def check_shapes(data, scope, pools):
 
 def check_scopes(data):
     expected = dict(EXPECTED)
-    for name in ISSUANCES.keys() & data.channels.keys():
+    for name in UNPUBLISHED.keys() & data.channels.keys():
         counts = issuance_counts(name)
         expected[name] = tuple(counts[k] for k in MODES)
     assert data.scopes.keys() == expected.keys()
@@ -194,6 +200,22 @@ def check_scopes(data):
 
 def check_issuance(data):
     """Keep independent training views out of every published and inherited scope."""
+    if inventory.NAME in data.channels:
+        name = inventory.NAME
+        assert data.meta[name]["inventory"]["index"] == inventory.META["index"]
+        assert data.meta[name]["pool"] is None and data.meta[name]["release"] is None
+        assert data.members[name] == {name}
+        assert data.meta[name]["shapeOwn"] == inventory.META["shape"]
+        records = [json.loads(data.samples[uid].line)[1] for uid in data.channels[name]]
+        assert dict(Counter(str(len(row["refs"])) for row in records)) == inventory.META["arity"]
+        assert sum(len(row["refs"]) for row in records) == inventory.META["refs"]
+        assert len({row["rule"] for row in records}) == inventory.META["rules"]
+        assert all(name not in members for scope,members in data.members.items() if scope != name)
+        for uid,(batch,idx) in zip(data.channels[name],inventory.POSITIONS,strict=True):
+            example = data.sample(name,"all",uid)
+            check_view(data,name,example)
+            inventory.require_row(example["source"],batch,idx,inventory.META)
+            assert example["origin"]["summary"] == batch["summary"]
     for name in SEGMENTS:
         assert "issuance" not in data.meta[name]
         assert data.meta[name]["release"] == SEGMENTS[name].release
@@ -312,7 +334,7 @@ def check_contracts(data):
                     uid, step, slot = PINNED_BRANCHES[scope]
                     pinned.add(scope)
                 assert (params["id"], params["step"], params["target"]) == (uid, step, "1")
-            if ds in ISSUANCES:
+            if ds in UNPUBLISHED:
                 assert scope == ds
                 if mode in MODES:
                     assert issuance_counts(ds)[mode] > 0, (scope, mode, "empty sample link")
@@ -356,7 +378,7 @@ def check_contracts(data):
                 assert label.split()[-1] == f"{n:,}", (label, scope, n)
                 counts.add((scope, params.get("mode", "default")))
     assert matrix_link and pinned == PINNED_BRANCHES.keys()
-    for name in sorted(ISSUANCES.keys() - data.channels.keys()):
+    for name in sorted(UNPUBLISHED.keys() - data.channels.keys()):
         print(f"SKIP {skipped[name]} optional {name} sample links: {name}.jsonl.gz not available")
     for name in data.channels:
         for mode in ("default", *MODES):
@@ -370,7 +392,7 @@ def check(folder):
     if not __debug__:
         raise RuntimeError("assertions must be enabled")
     data = Samples(folder)
-    assert SEGMENTS.keys() <= data.channels.keys() <= SEGMENTS.keys() | ISSUANCES.keys()
+    assert SEGMENTS.keys() <= data.channels.keys() <= SEGMENTS.keys() | UNPUBLISHED.keys()
     check_records(data)
     check_scopes(data)
     check_issuance(data)

@@ -9,6 +9,8 @@ from io import BytesIO
 from pathlib import Path
 from typing import NamedTuple
 
+from .retention import check_retention
+
 
 class Segment(NamedTuple):
     count: int  # Signed rows in this segment.
@@ -122,6 +124,14 @@ def _check_series(issue):
                 and not request.get("cross_checks")
             )
         )
+        or any(
+            flag in request and (
+                type(request[flag]) is not bool
+                or (request[flag] and request.get(dependency) is not True)
+            )
+            for flag, dependency in (("reserve_first","prefer_novel"), ("protect_pairs","reserve_first"),
+                                     ("finish_pair","protect_pairs"))
+        )
         or counts["selected"] > request["draws"]
         or counts["receiver_calls"] > request["rounds"] * request["trials"]
     ):
@@ -142,6 +152,7 @@ def _check_series(issue):
         raise ValueError("inconsistent terminal arity or positions")
 
     _check_modes(issue["draws"], issue["third"], arity, issued)
+    check_retention(issue)
 
 
 def _check_modes(draws, third, arity, issued):

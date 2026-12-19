@@ -1,4 +1,5 @@
 import { branchChange, mountComparison } from './comparison.mjs'
+import { mountRetention } from './retention.mjs'
 import { mountSequence } from './token-sequence.js'
 
 // Settings belong to the signed shard. The viewer's current random draw is independent.
@@ -10,6 +11,9 @@ export function samplingInfo(request) {
     prefix && '前缀 ' + prefix,
     eligibility && '筛选 ' + eligibility,
     priority && '新祖先优先 ' + priority,
+    request.reserve_first && '预留配对',
+    request.protect_pairs && '保护配对祖先',
+    request.finish_pair && '补齐已选配对',
     coverage_seed != null && '覆盖种子 ' + coverage_seed,
     cross_checks != null && '交叉检查请求上限 ' + cross_checks + ' 组',
   ]
@@ -21,6 +25,15 @@ export function samplingInfo(request) {
     '同成本优先选新祖先 prefer_novel　' + (priority ?? '未记录'),
     '覆盖种子 coverage_seed　' + (coverage_seed ?? '未记录'),
   ]
+  for (const [key, title] of [
+    ['reserve_first', '优先满足配对预留'],
+    ['protect_pairs', '延后使用配对祖先'],
+    ['finish_pair', '优先补齐已开始的配对'],
+    ['cross_panel', '展开二选一组合'],
+  ]) {
+    if (typeof request[key] === 'boolean')
+      strategy.push(title + ' ' + key + '　' + (request[key] ? '开' : '关'))
+  }
   if (draws != null) strategy.push('计划抽取 draws　' + draws + ' 条路径')
   const sections = [['签发时的采样配置', strategy.join('\n')]]
   if (cross_checks != null) {
@@ -173,8 +186,11 @@ export function showNativePanel(root, item) {
 export function mountReplay(root, params, meta, close) {
   const $ = (id) => root.getElementById(id)
   const ds = params.get('dataset')
+  const inventory = meta[ds]?.inventory
   const issuance = meta[ds]?.issuance
+  const fresh = issuance || inventory
   const sampling = samplingInfo(issuance?.request)
+  mountRetention($('retention'), issuance?.retention)
   const controller = new AbortController()
   const { signal } = controller
   let sampleURL = ''
@@ -233,9 +249,11 @@ export function mountReplay(root, params, meta, close) {
     openInfo('如何读图', [
       [
         '抽样范围',
-        issuance
-          ? '在当前独立分片内随机抽取一条已核验记录。连续抽取时跳过当前记录。此分片尚未发布，没有合并池或继承范围。签发记录不提供训练曝光数据。'
-          : '默认在本版发布库或新增分片中等概率抽取一条训练视图。连续抽样跳过当前记录。筛选只限定随机抽取。切换分支可以进入同一范围内的其他记录。勾选继承后也包含父版本的发布分片。这里没有早期 4,480 条基线和合并时的去重映射。',
+        inventory
+          ? '在筛选范围内等概率抽取保留位置，连续抽样时有其他候选就跳过当前记录。保留原始分片、回执和零基序号。不同策略和代码版本均来自一个程序，未发布，未提供训练曝光。'
+          : issuance
+            ? '在当前独立分片内随机抽取一条已核验记录。连续抽取时跳过当前记录。此分片尚未发布，没有合并池或继承范围。签发记录不提供训练曝光数据。'
+            : '默认在本版发布库或新增分片中等概率抽取一条训练视图。连续抽样跳过当前记录。筛选只限定随机抽取。切换分支可以进入同一范围内的其他记录。勾选继承后也包含父版本的发布分片。这里没有早期 4,480 条基线和合并时的去重映射。',
       ],
       [
         'Token 与时序',
@@ -263,12 +281,12 @@ export function mountReplay(root, params, meta, close) {
       m = meta[item.dataset]
     openInfo('样本来源', [
       [
-        item.dataset + ' · ' + m.label + ' · ' + (issuance ? s.bank.slice(0, 8) : m.release),
+        item.dataset + ' · ' + m.label + ' · ' + (fresh ? s.bank.slice(0, 8) : m.release),
         item.id + '\n训练角色 train，分片内偏移从 0 计。',
       ],
       [
         '核对范围',
-        issuance
+        fresh
           ? '源码 ' +
             s.revision.slice(0, 8) +
             ' · 原始 EggCC sum-divisors · 本条探索种子 ' +
@@ -276,7 +294,25 @@ export function mountReplay(root, params, meta, close) {
             '\n签发时已通过 Native 重放。此处只读已核验分片，序号从 0 计。独立验证和训练曝光均未记录。'
           : '离线快照 rwkv-ablate.Tqkt8mKg/input.sqlite · 源码 d1369624\n来自发布记录的规范动作与匿名等价类投影。未执行模型或重新回放 Native。',
       ],
-      ...sampling.sections,
+      ...(inventory
+        ? [
+            [
+              '跨批去重',
+              inventory.studies +
+                ' 批 · ' +
+                inventory.counts.raw_issued +
+                ' 条签发 → ' +
+                inventory.counts.unique_cells +
+                ' 条不同调用 → ' +
+                inventory.counts.dual_unique +
+                ' 个不同祖先',
+            ],
+            ['原分片签发摘要', item.origin.summary],
+            ['保留位置索引 SHA-256', inventory.index],
+            ['跨批首见顺序', inventory.order],
+          ]
+        : []),
+      ...(inventory ? samplingInfo(item.origin.request) : sampling).sections,
       ...($('nativePanel').hidden ? [] : [['Native 交叉核验 SHA-256', item.nativePanel.sha256]]),
       ['程序 SHA-256', s.program],
       ['公开起点', s.group],
@@ -288,9 +324,9 @@ export function mountReplay(root, params, meta, close) {
       ['Part · ' + s.offset, s.part],
       ...(s.overlay ? [['Overlay', s.overlay]] : []),
       ['Receipt', s.receipt],
-      ...(issuance
+      ...(fresh
         ? [
-            ...(issuance.summary ? [['签发摘要 SHA-256', issuance.summary]] : []),
+            ...(issuance?.summary ? [['签发摘要 SHA-256', issuance.summary]] : []),
             ['签发证据', s.evidence],
             ['目标顺序', s.order],
             ['原始程序与初态', s.world],
@@ -344,9 +380,11 @@ export function mountReplay(root, params, meta, close) {
     const quantity = fmt(denominator) + label + '可抽 ' + fmt(available()) + ' 条'
     put(
       'note',
-      issuance
-        ? '独立签发　' + quantity + '　·　未发布'
-        : range + '　' + quantity + '　·　合并池 ' + fmt(meta[ds].pool) + ' 条',
+      inventory
+        ? '跨批去重　' + quantity + '　·　同一母程序　·　未发布'
+        : issuance
+          ? '独立签发　' + quantity + '　·　未发布'
+          : range + '　' + quantity + '　·　合并池 ' + fmt(meta[ds].pool) + ' 条',
     )
   }
   async function load(uid = '', step = null, slot = null) {
@@ -383,19 +421,16 @@ export function mountReplay(root, params, meta, close) {
         '来源  ·  ' +
           item.dataset +
           '  /  ' +
-          (issuance ? '签发 ' + item.source.bank.slice(0, 8) : meta[item.dataset].release) +
+          (fresh ? '签发 ' + item.source.bank.slice(0, 8) : meta[item.dataset].release) +
           '  ·  ' +
           item.source.part.slice(0, 10) +
           ' #' +
           item.source.offset +
           '　　训练视图，非抽样日志。仅展示当前调用的公开端口和目标投影，等价类编号限本样本。',
       )
-      if (sampling.inline) {
-        $('provenance').prepend(
-          el('strong', '签发配置　'),
-          document.createTextNode(sampling.inline),
-          el('br'),
-        )
+      const context = inventory ? samplingInfo(item.origin.request) : sampling
+      if (context.inline) {
+        $('provenance').prepend(el('strong', '签发配置　'), document.createTextNode(context.inline), el('br'))
       }
 
       const selected = filter()

@@ -102,6 +102,15 @@ class QualitySeriesTest(unittest.TestCase):
             with self.subTest(patch=patch), self.assertRaises(ValueError):
                 self.verify(dict(issue, request=dict(req, **patch)))
 
+    def test_protection_is_a_refinement_of_existing_pairing(self):
+        issue = example()
+        request = dict(issue["request"], eligibility="visible", prefer_novel=True,
+                       reserve_first=True, protect_pairs=True)
+        self.assertEqual(self.verify(dict(issue, request=request)).count, 4)
+        for edit in (dict(prefer_novel=False), dict(reserve_first=False), dict(protect_pairs=1)):
+            with self.subTest(edit=edit), self.assertRaises(ValueError):
+                self.verify(dict(issue, request=dict(request, **edit)))
+
     def test_counts_require_real_nonnegative_integers(self):
         for block in ("counts", "draws", "request", "arity", "third"):
             for key, n in example()[block].items():

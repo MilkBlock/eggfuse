@@ -20,6 +20,7 @@ ASSETS = {
     "graph-panel.js": "text/javascript",
     "graph-layout.mjs": "text/javascript",
     "graph.js": "text/javascript",
+    "retention.mjs": "text/javascript",
     "quality.mjs": "text/javascript",
     "comparison.mjs": "text/javascript",
 }
