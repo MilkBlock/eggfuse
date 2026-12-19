@@ -22,11 +22,31 @@ EXPECTED = {
 }
 FRESH = "Fresh-EggCC"
 FRESH_COUNTS = {"all": 18, "fork": 5, "late": 2}
+MODES = ("all", "fork", "late")
+SHAPES = ("three", "fork3")
+EXPECTED_SHAPES = {
+    "DS1": (12177, 197),
+    "DS1-grid": (160, 160),
+    "DS1-grid+": (12337, 357),
+    "DS2-P": (51876, 15529),
+    "DS2-P+": (64053, 15726),
+    "DS2-H": (31680, 0),
+    "DS2-H+": (95733, 15726),
+    FRESH: (0, 0),
+}
 # A step is a one-based Token position, not the one-based REF slot.
 PINNED_BRANCHES = {
     "DS1-grid": ("DS1-grid.bd3bbe0d229603ce.31", "8", 3),
     FRESH: ("Fresh-EggCC.adc716410aa3a760.1", "3", 2),
 }
+DISTINCT_PAIR = ("Fresh-Distinct.e7a21c6e8be270ef.10", "Fresh-Distinct.e7a21c6e8be270ef.12")
+
+
+def issuance_counts(name):
+    counts = FRESH_COUNTS if name == FRESH else ISSUANCES[name]["draws"]
+    assert counts.keys() == set(MODES) and all(type(n) is int for n in counts.values()), name
+    assert 0 <= counts["late"] <= counts["fork"] <= counts["all"] == ISSUANCES[name]["issued"], name
+    return counts
 
 
 def check_records(data):
@@ -61,7 +81,7 @@ def check_records(data):
     widths = Counter((len(prefix) + 1, len(opts)) for (_, prefix), opts in grid.items() if len(opts) > 1)
     assert widths == {(1, 2): 18, (2, 4): 36, (3, 2): 80}, widths
     assert published == 132242 and count == 711738
-    assert len(data.samples) == published + len(data.channels.get(FRESH, ()))
+    assert len(data.samples) == published + sum(len(data.channels.get(name, ())) for name in ISSUANCES)
     print(published, "published records,", count, "resolved published port references")
     print(len(frames), "public frames across all loaded scopes")
 
@@ -96,21 +116,70 @@ def check_view(data, scope, example):
                 assert branch["id"] == uid
 
 
+def check_hidden(data, scope, uid):
+    try:
+        data.sample(scope, "all", uid)
+    except ValueError:
+        return
+    raise AssertionError(f"{uid} unexpectedly visible in {scope}")
+
+
+def check_shapes(data, scope, pools):
+    """Derive exact third-slot witnesses independently from every scoped row."""
+    first, branching = {}, set()
+    members = [uid for name in data.members[scope] for uid in data.channels[name]]
+    assert set(members) == set(pools["all"]) and len(members) == len(pools["all"])
+    for uid in members:
+        row = data.samples[uid]
+        if len(row.refs) >= 3:
+            prefix = (row.root, row.refs[:2])
+            if first.setdefault(prefix, row.refs[2]) != row.refs[2]:
+                branching.add(prefix)
+    three, fork3 = set(pools["three"]), set(pools["fork3"])
+    assert len(three) == len(pools["three"]) and len(fork3) == len(pools["fork3"])
+    assert fork3 <= three and fork3 <= set(pools["late"])
+    for uid in members:
+        row = data.samples[uid]
+        assert (uid in three) == (len(row.refs) >= 3), (scope, uid)
+        assert (uid in fork3) == (len(row.refs) >= 3 and (row.root, row.refs[:2]) in branching), (scope, uid)
+    combined = scope.endswith("+")
+    meta = data.meta[scope.rstrip("+")]
+    assert meta["combined" if combined else "own"] == {k: len(pools[k]) for k in MODES}
+    assert meta["shapeCombined" if combined else "shapeOwn"] == {k: len(pools[k]) for k in SHAPES}
+    if scope in EXPECTED_SHAPES:
+        assert (len(three), len(fork3)) == EXPECTED_SHAPES[scope]
+
+
 def check_scopes(data):
     expected = dict(EXPECTED)
-    if FRESH in data.channels:
-        expected[FRESH] = tuple(FRESH_COUNTS[k] for k in ("all", "fork", "late"))
+    for name in ISSUANCES.keys() & data.channels.keys():
+        counts = issuance_counts(name)
+        expected[name] = tuple(counts[k] for k in MODES)
     assert data.scopes.keys() == expected.keys()
     for scope, pools in data.scopes.items():
         counts = {k: len(v) for k, v in pools.items()}
         print(scope, counts)
-        assert (counts["all"], counts["fork"], counts["late"]) == expected[scope]
+        assert counts.keys() == set(MODES + SHAPES) and tuple(counts[k] for k in MODES) == expected[scope]
         assert set(pools["late"]) <= set(pools["fork"]) <= set(pools["all"])
+        check_shapes(data, scope, pools)
         for mode, choices in pools.items():
+            if not choices:
+                try:
+                    data.sample(scope, mode, "")
+                except ValueError as error:
+                    assert str(error) == "empty selection", (scope, mode, error)
+                    continue
+                raise AssertionError(f"{scope} returned a sample for empty mode {mode}")
             example = data.sample(scope, mode, "", exclude=choices[0])
-            assert example["id"] != choices[0] and example["id"] in choices
+            assert example["id"] in choices and (len(choices) == 1 or example["id"] != choices[0])
             check_view(data, scope, example)
-            if mode != "all":
+            if mode == "three":
+                assert len(example["source"]["refs"]) >= 3
+            elif mode == "fork3":
+                assert any(
+                    t.get("slot") == 3 and len(t["options"]) > 1 for t in example["groups"][0]["tokens"]
+                )
+            elif mode != "all":
                 assert any(
                     len(t.get("options", [])) > 1 and t["slot"] >= (2 if mode == "late" else 1)
                     for t in example["groups"][0]["tokens"]
@@ -120,11 +189,7 @@ def check_scopes(data):
         check_view(data, "DS1-grid", data.sample("DS1-grid", "all", uid))
     assert data.sample("DS1-grid+", "all", grid[0])["id"] == grid[0]
     for scope in ("DS1", "DS2-P+", "DS2-H+"):
-        try:
-            data.sample(scope, "all", grid[0])
-        except ValueError:
-            continue
-        raise AssertionError(f"GRID unexpectedly visible in {scope}")
+        check_hidden(data, scope, grid[0])
 
 
 def check_issuance(data):
@@ -133,26 +198,40 @@ def check_issuance(data):
         assert "issuance" not in data.meta[name]
         assert data.meta[name]["release"] == SEGMENTS[name].release
         assert data.meta[name]["pool"] == SEGMENTS[name].pool
-    if FRESH not in data.channels:
-        return
-    meta = data.meta[FRESH]
-    assert meta["issuance"] == ISSUANCES[FRESH]
+    for name in ISSUANCES:
+        if name in data.channels:
+            check_issued_views(data, name)
+
+
+def check_issued_views(data, name):
+    meta = data.meta[name]
+    issue = ISSUANCES[name]
+    assert meta["issuance"] == issue
     assert meta["pool"] is None and meta["release"] is None and "combined" not in meta
-    assert meta["count"] == meta["issuance"]["issued"] == 18 and meta["own"] == FRESH_COUNTS
-    assert data.members[FRESH] == {FRESH}
-    ids = set(data.channels[FRESH])
-    assert set(data.scopes[FRESH]["all"]) == ids
-    for scope in EXPECTED:
-        assert FRESH not in data.members[scope] and ids.isdisjoint(data.scopes[scope]["all"])
+    assert "shapeCombined" not in meta
+    assert meta["count"] == issue["issued"] and meta["own"] == issuance_counts(name)
+    assert data.members[name] == {name}
+    ids = set(data.channels[name])
+    assert len(ids) == issue["issued"] and set(data.scopes[name]["all"]) == ids
+    for scope in data.scopes.keys() - {name}:
+        assert name not in data.members[scope] and ids.isdisjoint(data.scopes[scope]["all"])
+        check_hidden(data, name, data.scopes[scope]["all"][0])
+        for uid in ids:
+            check_hidden(data, scope, uid)
 
     arities, rules = Counter(), set()
     second = defaultdict(set)
     positions = 0
-    for index, uid in enumerate(data.channels[FRESH]):
-        view = data.sample(FRESH, "all", uid)
-        check_view(data, FRESH, view)
+    for index, uid in enumerate(data.channels[name]):
+        assert data.samples[uid].release == name and uid.startswith(name + "."), uid
+        view = data.sample(name, "all", uid)
+        check_view(data, name, view)
+        forks = [t["slot"] for t in view["groups"][0]["tokens"] if len(t.get("options", [])) > 1]
+        assert (uid in data.scopes[name]["fork"]) == bool(forks), uid
+        assert (uid in data.scopes[name]["late"]) == any(slot >= 2 for slot in forks), uid
+        assert (uid in data.scopes[name]["fork3"]) == (3 in forks), uid
         source = view["source"]
-        assert view["dataset"] == FRESH and source["index"] == index
+        assert view["dataset"] == name and source["index"] == index
         for field in ("bank", "order", "program", "evidence", "revision"):
             assert source[field] == meta["issuance"][field], (uid, field)
         arities[len(source["refs"])] += 1
@@ -161,13 +240,28 @@ def check_issuance(data):
         if len(source["refs"]) == 2:
             first, last = source["refs"]
             second[data.samples[uid].root, first].add(last)
-    assert arities == {1: 10, 2: 8} and len(rules) == 6 and positions == 196
-    assert Counter(map(len, second.values())) == {1: 6, 2: 1}
-    assert sum(len(data.samples[uid].refs) for uid in ids) == 26
-    print(FRESH, "18 independent views, 26 resolved port references, 196 path positions")
+    refs = sum(len(data.samples[uid].refs) for uid in ids)
+    if name == FRESH:
+        assert issue["issued"] == 18 and meta["own"] == FRESH_COUNTS
+        assert arities == {1: 10, 2: 8} and len(rules) == 6 and positions == 196
+        assert Counter(map(len, second.values())) == {1: 6, 2: 1}
+        assert refs == 26
+    else:
+        assert {str(k): v for k, v in arities.items()} == issue["arity"], name
+        assert positions == issue["positions"] and refs == issue["refs"], name
+    print(name, len(ids), "independent views,", refs, "resolved port references,", positions, "path positions")
 
 
 def check_branch_links(data):
+    if "Fresh-Distinct" in data.channels:
+        a, b = [data.sample("Fresh-Distinct", "late", uid) for uid in DISTINCT_PAIR]
+        assert a["frames"][0] == b["frames"][0] and a["frames"][1] != b["frames"][1]
+        assert a["source"]["recipe"] == b["source"]["recipe"] == 495
+        assert a["source"]["refs"] == ["(1,290,1)", "(1,328,1)"]
+        assert b["source"]["refs"] == ["(1,290,1)", "(1,292,1)"]
+        for view in (a, b):
+            step = view["groups"][0]["tokens"][2]
+            assert step["slot"] == 2 and {v["id"] for v in step["options"]} == set(DISTINCT_PAIR)
     pair = [data.sample("DS1-grid", "all", "DS1-grid.bd3bbe0d229603ce." + n) for n in ("31", "30")]
     assert pair[0]["frames"][0] == pair[1]["frames"][0]
     assert pair[0]["frames"][1] != pair[1]["frames"][1]
@@ -195,7 +289,7 @@ def check_contracts(data):
     docs = Path(__file__).resolve().parents[1] / "abi-contracts"
     link = re.compile(r"\[([^\[\]\n]+)\]\(/reference\?page=dataset-quality&review=off&([^)]+)\)")
     counts, pinned = set(), set()
-    links = skipped = 0
+    links, skipped = 0, Counter()
     for page in ("overview", "project-map", "dataset-quality", "token-stream", "metrics"):
         current = json.loads((docs / (page + ".json")).read_text(encoding="utf-8"))["versions"][0]
         assert link.search(current["summary"]), page
@@ -205,17 +299,27 @@ def check_contracts(data):
             ds = params["dataset"]
             mode = params.get("mode", "all")
             scope = ds + ("+" if params.get("inherit") == "1" else "")
+            assert mode in MODES + SHAPES, mode
             if "id" in params:
-                uid, step, slot = PINNED_BRANCHES[scope]
+                if scope == "Fresh-Distinct":
+                    assert params["id"] in DISTINCT_PAIR
+                    uid, step, slot = params["id"], "3", 2
+                else:
+                    uid, step, slot = PINNED_BRANCHES[scope]
+                    pinned.add(scope)
                 assert (params["id"], params["step"], params["target"]) == (uid, step, "1")
-                pinned.add(scope)
-            if ds == FRESH and FRESH not in data.channels:
-                assert scope == FRESH and mode in FRESH_COUNTS
-                skipped += 1
-                continue
+            if ds in ISSUANCES:
+                assert scope == ds
+                if mode in MODES:
+                    assert issuance_counts(ds)[mode] > 0, (scope, mode, "empty sample link")
+                if ds not in data.channels:
+                    skipped[ds] += 1
+                    continue
             n = len(data.scopes[scope][mode])
+            assert n > 0, (scope, mode, "empty sample link")
             links += 1
             if "id" in params:
+                assert params["id"] in data.scopes[scope][mode], (scope, mode, params["id"])
                 view = data.sample(scope, mode, params["id"])
                 t = view["groups"][0]["tokens"][int(params["step"]) - 1]
                 assert t["slot"] == slot and len(t["options"]) == 2
@@ -234,10 +338,12 @@ def check_contracts(data):
                 assert label.split()[-1] == f"{n:,}", (label, scope, n)
                 counts.add((scope, params.get("mode", "default")))
     assert pinned == PINNED_BRANCHES.keys()
-    if FRESH not in data.channels:
-        print(f"SKIP {skipped} optional {FRESH} sample links: {FRESH}.jsonl.gz not available")
+    for name in sorted(ISSUANCES.keys() - data.channels.keys()):
+        print(f"SKIP {skipped[name]} optional {name} sample links: {name}.jsonl.gz not available")
     for name in data.channels:
-        for mode in ("default", "all", "fork", "late"):
+        for mode in ("default", *MODES):
+            if mode != "default" and not data.scopes[name][mode]:
+                continue
             assert (name, mode) in counts, (name, mode)
     print(links, "sample links,", len(counts), "documented draw counts")
 
@@ -246,7 +352,7 @@ def check(folder):
     if not __debug__:
         raise RuntimeError("assertions must be enabled")
     data = Samples(folder)
-    assert SEGMENTS.keys() <= data.channels.keys() <= SEGMENTS.keys() | {FRESH}
+    assert SEGMENTS.keys() <= data.channels.keys() <= SEGMENTS.keys() | ISSUANCES.keys()
     check_records(data)
     check_scopes(data)
     check_issuance(data)

@@ -3,6 +3,113 @@
   "title": "EggFuse · 数据集质量",
   "versions": [
     {
+      "version": "1.6",
+      "status": "recorded",
+      "summary": "[ABI 总览](/reference?page=overview&review=off)　·　[Token 回放](/reference?page=token-stream&review=off)　·　[Metrics 指标手册](/reference?page=metrics&review=off)\n\n**第三槽还能换一个父对象吗？**　DS1-grid 增量中有 160 条至少三槽，160 条都能换。DS2-H 增量有 31,680 条至少三槽，能换的有 0 条。　点末列抽样，或在表下点分叉条形，只抽符合条件的记录。左侧数量取自合并去重池。\n\n| 训练池 | 池内视图 | 独立转移 | 具名绑定 | 质量观察 | 可抽记录 |\n|---|---:|---:|---:|---|---|\n| DS1 | 23,070 | 21,472 | 14,443 | Higher 第二槽 0 个分叉 | [发布 18,593](/reference?page=dataset-quality&review=off&dataset=DS1&panel=quality) |\n| DS1-grid | 23,294 | 21,696 | 14,667 | 新增 80 个第三槽对照前缀 | [新增 224](/reference?page=dataset-quality&review=off&dataset=DS1-grid&panel=quality) |\n| DS2-P | 104,783 | 103,185 | 68,794 | 递归调用仅占 0.59% | [新增 81,713](/reference?page=dataset-quality&review=off&dataset=DS2-P&panel=quality) |\n| DS2-H | 136,495 | 134,897 | 100,498 | 14 项达标，后槽仍稀疏 | [新增 31,712](/reference?page=dataset-quality&review=off&dataset=DS2-H&panel=quality) |\n\n[对照第三槽的两条真实记录](/reference?page=dataset-quality&review=off&dataset=DS1-grid&id=DS1-grid.bd3bbe0d229603ce.31&step=8&target=1)　切换 P3 后，对照条会标出相同的 P1、P2 和变化的地址。点「切回上一条」返回原记录。\n\n第一阶段的数量门槛是 **100,000** 条独立转移和 **30,000** 个具名绑定。DS2-P 和 DS2-H 同时达到这两项。\n\n**独立签发 · 未发布**　以下各批独立签发，在行内抽样和回放。批次间有重叠，均无 DS 发布编号。\n\n| 分片 | 去重候选 | 抽中 | 有贡献 | 祖先重复 | 可抽 Cell |\n|---|---:|---:|---:|---:|---:|\n| Fresh-EggCC | 212 | 24 | 24 | 6 | [18](/reference?page=dataset-quality&review=off&dataset=Fresh-EggCC) |\n\n[固定 P1，切换 P2](/reference?page=dataset-quality&review=off&dataset=Fresh-EggCC&id=Fresh-EggCC.adc716410aa3a760.1&step=3&target=1)　Fresh-EggCC 的 2 条后槽分叉记录共享一个前缀。\n\n**新采样策略**　从「三槽」直接进入第三个 REF。每列按当前行的签发记录计数，0 表示没有可抽记录。\n\n| 分片 | 抽取路径 | 通过签发 | 三槽 | 任意槽分叉 | 后槽分叉 | 随机抽样 |\n|---|---:|---:|---:|---:|---:|---:|\n| Fresh-Feeders | 24 | [16](/reference?page=dataset-quality&review=off&dataset=Fresh-Feeders&mode=all) | [4](/reference?page=dataset-quality&review=off&dataset=Fresh-Feeders&mode=three) | 0 | 0 | [16](/reference?page=dataset-quality&review=off&dataset=Fresh-Feeders) |\n| Fresh-Visible | 24 | [18](/reference?page=dataset-quality&review=off&dataset=Fresh-Visible&mode=all) | [7](/reference?page=dataset-quality&review=off&dataset=Fresh-Visible&mode=three) | [2](/reference?page=dataset-quality&review=off&dataset=Fresh-Visible&mode=fork) | 0 | [18](/reference?page=dataset-quality&review=off&dataset=Fresh-Visible) |\n| Fresh-Distinct | 24 | [21](/reference?page=dataset-quality&review=off&dataset=Fresh-Distinct&mode=all) | [6](/reference?page=dataset-quality&review=off&dataset=Fresh-Distinct&mode=three) | [6](/reference?page=dataset-quality&review=off&dataset=Fresh-Distinct&mode=fork) | [2](/reference?page=dataset-quality&review=off&dataset=Fresh-Distinct&mode=late) | [21](/reference?page=dataset-quality&review=off&dataset=Fresh-Distinct) |\n| Fresh-Wave | 12 | [12](/reference?page=dataset-quality&review=off&dataset=Fresh-Wave&mode=all) | [5](/reference?page=dataset-quality&review=off&dataset=Fresh-Wave&mode=three) | [4](/reference?page=dataset-quality&review=off&dataset=Fresh-Wave&mode=fork) | 0 | [12](/reference?page=dataset-quality&review=off&dataset=Fresh-Wave) |\n\n[看去重后的第二槽分叉](/reference?page=dataset-quality&review=off&dataset=Fresh-Distinct&id=Fresh-Distinct.e7a21c6e8be270ef.10&step=3&target=1)　·　[随机检查一条三槽调用](/reference?page=dataset-quality&review=off&dataset=Fresh-Visible&mode=three)　·　[只抽第三槽能换父对象的 GRID 记录](/reference?page=dataset-quality&review=off&dataset=DS1-grid&mode=fork3)\n\n这四批共有 22 条三槽签发记录，逐批查找均未看到第三槽分叉。跨批有重复，不能当作 22 个独立问题。",
+      "source": "EggFuse dataset-scaling 0fd66fee · docs/DATASET_QUALITY_CONTRACT.md · docs/DATASET_SCALING.md · DS1, GRID, DS2 preflight snapshots (2026-12-17/18) · Token 示例来自 EggFuse d1369624 · tests/unified/test_ds_fork_metrics.py · ConditionalDiversity.test_length_shortcuts_and_multiple_answers · 本机样本回放 2026-12-20 · docs/abi-explorer · EggFuse d1369624 · python/eggfuse/metrics/ds_forks.py · python/eggfuse/training/teachers/ds_higher_view.py · AideDoc 页内回放 · 质量对照 0fd66fee ABI_CONTRACT.md L11–34 · docs/abi-explorer/replay/catalog.json · EggFuse fdea387f · ds-fresh/1 · 2026-12-20 04:31:42 UTC+8 · issuance.json 13083973 · docs/abi-explorer/replay/issuances.json · 2026-12-20 UTC+8 · 1c482af1、08abbe55、cb7ad92c · ds_issue_v1 · docs/abi-explorer/replay/issuances.json · 主仓 5a96f1b1 tools/issue-union.py",
+      "interfaces": [
+        {
+          "id": "third-slot",
+          "title": "第三槽 · 有多少次真正的选择",
+          "description": "**先统计有第三槽的记录，再固定前两槽。**　第一列仅看参数数量。第二列需要同一起点和规则、相同 P1 和 P2，但第三槽的版本化地址有两种或更多。点数字随机抽样，直接定位第三槽。\n\n| 本批记录 | 至少三槽 | 第三槽分叉 | 分叉比例 |\n|---|---:|---:|---:|\n| DS1 | [12,177](/reference?page=dataset-quality&review=off&dataset=DS1&mode=three) | [197](/reference?page=dataset-quality&review=off&dataset=DS1&mode=fork3) | 1.62% |\n| DS1-grid | [160](/reference?page=dataset-quality&review=off&dataset=DS1-grid&mode=three) | [160](/reference?page=dataset-quality&review=off&dataset=DS1-grid&mode=fork3) | 100.00% |\n| DS2-P | [51,876](/reference?page=dataset-quality&review=off&dataset=DS2-P&mode=three) | [15,529](/reference?page=dataset-quality&review=off&dataset=DS2-P&mode=fork3) | 29.93% |\n| DS2-H | [31,680](/reference?page=dataset-quality&review=off&dataset=DS2-H&mode=three) | 0 | 0.00% |\n\n**为什么同一版的比例会变？**　上表使用本批可读记录。打开页首「质量对照 → 第三槽分叉」，勾选继承分片后，GRID 的分母会从 160 变成 12,337，分子从 160 变成 357。每条记录计一次，GRID 的 160 条来自 80 个分叉前缀。第三槽分叉不会证明多个参数必须联合求解。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "sampling-observations",
+          "title": "签发观察 · 样本在哪一步减少",
+          "description": "**三槽题的瓶颈在前缀。**　Fresh-Feeders 的 241 条路径里，113 条至少三槽。只有 40 条三槽调用的外部 REF 在前缀中出现过。即使保留全部 40 条，固定前两槽后仍没有看到第三槽分叉。\n\n| 策略 | 候选 | 三槽候选 | 抽取位置 | 签发位置 | 签发 Cell | 末步规则 / 548 |\n|---|---:|---:|---:|---:|---:|---:|\n| 原策略复跑 | 212 | 0 | 256 | 196 | 18 | 6 |\n| Feeders | 241 | 113 | 152 | 97 | 16 | 12 |\n| Visible | 168 | 40 | 163 | 129 | 18 | 9 |\n| Distinct | 115 | 31 | 195 | 157 | 21 | 12 |\n| Wave | 77 | 12 | 81 | 81 | 12 | 6 |\n\n- **Feeders** 优先探索能为多槽规则提供输入的表。24 条均有贡献，2 条缺前缀可见 REF，6 条祖先重复。\n- **Visible** 把相同的可见性要求提前到抽取前。241 条中有 73 条缺外部 REF，均为三槽。抽中后仍有 6 条祖先重复。\n- **Distinct** 再按首次出现的有序祖先筛选，168 条剩下 115 条。第二槽可分叉的候选前缀从 4 个降到 1 个。抽中的 3 条没有可投影发布结果。[回放保留的第二槽分叉](/reference?page=dataset-quality&review=off&dataset=Fresh-Distinct&id=Fresh-Distinct.e7a21c6e8be270ef.10&step=3&target=1)。\n- **Wave** 沿能发布多个同表结果的真实调用向下探索。77 条候选有 15 个第二槽分叉前缀，抽取并签发的 12 条里没有保留下来。14 个组至少两个槽位发生过变化，其中 0 组同时具有完全相同的终图摘要。\n\n**预算与时间**　原策略复跑与前三个变体用 841710–841725，各 24 抽。Wave 另用种子 3–14，仅 12 抽。均使用覆盖种子 35717、每轮至多 120 次探索。表内位置含上下文，每条签发只计末步。抽取位置总数、候选池和部分版本不同，无法由此比较训练收益。\n\n| 2026-12-20 UTC+8 | 提交 | 摘要 SHA-256 前缀 | 墙钟秒 |\n|---|---|---|---:|\n| 04:54:17 原策略复跑 | 1c482af1 | a2b0fcd3 | 118.94 |\n| 04:50:13 Feeders | 1c482af1 | d0518c7c | 126.79 |\n| 04:57:54 Visible | 08abbe55 | ad38a88a | 128.92 |\n| 05:01:23 Distinct | 08abbe55 | 614c466f | 140.69 |\n| 05:09:14 Wave | cb7ad92c | 52e659e1 | 70.72 |\n\n**跨批审计**　按表中顺序核对同一来源、初态、Native 版本和协议。85 条签发记录按完整起点与有序调用去重后剩 74 条，再按有序祖先保留 60 条。顺序摘要 `cf723225`。上方可回放的 Fresh-EggCC 使用首批原件，原策略复跑的 18 条顺序摘要与首批相同。审计只纳入复跑，以免旧摘要缺逐行标识。尚未制作跨批训练清单或独立验证集。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "samples",
+          "title": "随机抽样 · 逐槽检查 Binding",
+          "description": "点击数量在对应行下展开回放，从符合条件的记录中等概率抽样。连续抽取时跳过当前记录。后两列统计至少出现一次相应分叉的记录数，每条记录在每列最多计一次。\n\n| 发布范围 | 全部 | 有分叉 | 第二槽及以后有分叉 |\n|---|---:|---:|---:|\n| DS1 发布库 | [18,593](/reference?page=dataset-quality&review=off&dataset=DS1&mode=all) | [17,662](/reference?page=dataset-quality&review=off&dataset=DS1&mode=fork) | [4,290](/reference?page=dataset-quality&review=off&dataset=DS1&mode=late) |\n| DS1-grid 增量 | [224](/reference?page=dataset-quality&review=off&dataset=DS1-grid&mode=all) | [224](/reference?page=dataset-quality&review=off&dataset=DS1-grid&mode=fork) | [224](/reference?page=dataset-quality&review=off&dataset=DS1-grid&mode=late) |\n| DS2-P 增量 | [81,713](/reference?page=dataset-quality&review=off&dataset=DS2-P&mode=all) | [73,970](/reference?page=dataset-quality&review=off&dataset=DS2-P&mode=fork) | [52,606](/reference?page=dataset-quality&review=off&dataset=DS2-P&mode=late) |\n| DS2-H 增量 | [31,712](/reference?page=dataset-quality&review=off&dataset=DS2-H&mode=all) | [31,712](/reference?page=dataset-quality&review=off&dataset=DS2-H&mode=fork) | [1,088](/reference?page=dataset-quality&review=off&dataset=DS2-H&mode=late) |\n\n**怎样判定分叉？**　固定程序、初态、历史请求、规则和已绑定的父槽。如果下一槽观察到至少两个不同的版本化地址，就算一次分叉。统计记录与统计前缀会得出不同的数字。\n\n- **DS1** 的 4,290 条后槽分叉记录包含 Primitive。仅看 Higher 时，第二槽没有观察到分叉。\n- **DS1-grid** 的 224 条记录都有后槽分叉。只统计第三槽，并按前缀去重后，有 80 个分叉前缀。\n- **DS2-H** 新增 31,712 条记录，全部有分叉。把条件收紧到第二槽及以后，仅剩 1,088 条，占 3.43%。\n\n**勾选「含继承发布样本」后**　DS1-grid 加入 DS1，共 18,817 条。DS2-P 加入 DS1，共 100,306 条。DS2-H 加入 DS1 和 DS2-P，共 132,018 条。DS2 两版都不含 GRID。服务按所选范围重新查找分叉。\n\n**证据边界**　四个分片合计 132,242 条发布记录。缺少 4,480 条早期基线和合并去重映射。一次回放对应一条记录中的受监督外层调用。分叉只说明观察到了多个选择，目标切换、Native 合法性和实际训练曝光各需单独核验。\n\n**来源**　2026-12-20 从隔离副本 `rwkv-ablate.Tqkt8mKg/input.sqlite` 只读导出，训练仓快照 `d1369624`。各版摘要见本页「编号与签名」。在本机文档内展开回放，点「样本来源」可查分片、偏移、回执和导出摘要。\n\n**怎样换分母**　页首对照图默认显示本批记录中后槽有分叉的比例。勾选「含继承分片」会同时更新分子和分母。DS1-grid 的 224 条增量全部有后槽分叉，加入 DS1 后为 4,514 / 18,817。切换到「最大来源占比」时只使用合并去重池。展开「计数口径与签名」可核对发布、顺序与本机导出的完整摘要。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "fresh-eggcc",
+          "title": "独立签发 · 18 条真实 Cell",
+          "description": "**先看分叉，再查覆盖。**　[在同一张图中切到第二种绑定](/reference?page=dataset-quality&review=off&dataset=Fresh-EggCC&id=Fresh-EggCC.adc716410aa3a760.1&step=3&target=1)。规则 495 的第一槽都指向 `(1,290,1)`，第二槽可选 `(1,292,1)` 或 `(1,328,1)`。打开目标 Δ，两个选择的发布结果不同。\n\n| 样本 | 全部 | 任意槽有分叉 | 第二槽以后（含第二槽） |\n|---|---:|---:|---:|\n| Fresh-EggCC | [18](/reference?page=dataset-quality&review=off&dataset=Fresh-EggCC&mode=all) | [5](/reference?page=dataset-quality&review=off&dataset=Fresh-EggCC&mode=fork) | [2](/reference?page=dataset-quality&review=off&dataset=Fresh-EggCC&mode=late) |\n\n| 指标 | 实测值 | 怎么读 |\n|---|---:|---|\n| 末步规则覆盖 | 6 / 548 | 重新编译的规则中有 6 条出现在签发末步。其余规则能否触达尚待验证。 |\n| 末步 REF | 26 / 18 | 10 条单槽，8 条双槽。候选中也没有三槽调用，0 / 212。 |\n| 第二槽分叉 | 1 / 7 | 按前缀去重，1 个前缀有两种选择且可观察到目标切换。第三槽没有分母。 |\n| 完整路径位置 | 196 | 含先前调用。每条路径只签发末步，先前调用不重复计入。 |\n| 祖先上界 | 54 / 212 | 对候选忽略无关历史后仅余 54 种祖先结构。相同结构可能处于不同语境。 |\n\n**采样**　EggCC Pass 3 的 `sum-divisors`，程序 `d1423790`。连续 16 个种子 841710–841725，每轮最多 120 次请求。实际探索 665 次，严格回放保留 383 条，合并时除去 171 条重复轨迹。覆盖种子 35717，分 8 区排序并再平衡。抽出 24 条后，每条都经 Native 重放，按末步祖先再去掉 6 条。耗时 117.63 秒。\n\n**证据**　2026-12-20 04:31:42（UTC+8），主项目 `fdea387f`，协议 `ds-fresh/1`。分片摘要 `a5db9d64`，顺序 `805d2ba6`，验收 `54f77830`。打开样本来源可查完整签名。独立验证、模型训练及跨批去重尚未完成。这一批不能用于判断模型学会了联合 Binding。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "selection",
+          "title": "选数据集 · 先看短板",
+          "description": "**研究递归选择**　优先看 DS1-grid。新增 224 条来自三个母 DSL，提供 80 个第三槽对照前缀。对照是否进入损失仍取决于抽样、同批出现与目标掩码。\n\n**研究规模和覆盖**　先比较 DS1 与 DS2-P，再比较 DS2-P 与 DS2-H。后一个扩展增加 31,712 条 Higher 样本，模板数仍是 1,002。每模板绑定中位数由 8 增至 40。\n\n| 训练池 | 已确认的质量限制 |\n|---|---|\n| DS1 | 第一阶段 12/14。转移、绑定不足，最高频 Recipe 占 8.98%，超出 5% 上限。 |\n| DS1-grid | 两项数量仍不足，最高频 Recipe 占 8.895%。新增轨迹未增加精确拓扑种类。 |\n| DS2-P | Higher 占 7.65%，递归占 0.588%，分别低于 25% 和 1%。 |\n| DS2-H | 第一阶段 14/14，附加约束 3/3。正式目标仍缺转移、绑定、模板、来源占比、拓扑五项。 |\n\n**怎么看缺口**　独立转移方面，DS1 距离第一阶段还差 78,528 条，GRID 还差 78,304 条。DS2-P 虽然过线，增加的 Primitive 视图也稀释了递归样本。DS2-H 的具名绑定超过十万，仍未达到正式目标的三十万。\n\n**报告范围**　2026 年 12 月 17–18 日的签名库存。预检、采样预测和训练结果分开记录。阈值来自 `Metrics.ds_scaling_targets` 和 `DatasetSpec`。库存通过不授予训练权限。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "coverage",
+          "title": "来源覆盖 · 编译变体与母程序",
+          "description": "| 训练池 | 程序 | 初态 | 最大来源 |\n|---|---:|---:|---:|\n| DS1 | 354 | 2,807 | 40.45% |\n| DS1-grid | 372 | 2,825 | 40.61% |\n| DS2-P | 899 | 12,499 | 48.26% |\n| DS2-H | 899 | 13,490 | 39.59% |\n\n最大来源份额按该来源视图数除以全池视图数计算。DS1 与 DS1-grid 的最大来源为 Micro，分别占 9,331 和 9,459 条。DS2-P 为生成的多类型样本 50,564 条。DS2-H 为合并 Mini 后的 Calculus 54,035 条。\n\n**为什么增加程序数仍可能只学到少数来源？**　DS1 与 DS1-grid 都能回溯到 18 个关联母程序。两者的 4,155 条生成 Join 样本含 335 个编译程序，却只来自一个 DSL。按样本频率算出的母程序 D2 只有 2.152 和 2.168。未取得 DS2 两版的同口径母程序 D2。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "identity",
+          "title": "去重 · 每个分母代表什么",
+          "description": "| 训练池 | 独立 Cell | 精确拓扑 | 模板 |\n|---|---:|---:|---:|\n| DS1 | 23,035 | 2,107 | 1,002 |\n| DS1-grid | 23,259 | 2,107 | 1,010 |\n| DS2-P | 104,748 | 2,189 | 1,002 |\n| DS2-H | 136,460 | 2,189 | 1,002 |\n\n**以 DS1 为例**　保留 4,480 个历史视图，追加 18,593 条发布数据，扩展侧剔除 3 个重复请求，得到 23,070 个视图。\n\n| 计数键 | 去重依据 | DS1 |\n|---|---|---:|\n| unique_cells | 起点组与调用 | 23,035 |\n| inverse.transitions | 起点组、调用和结果 | 21,472 |\n| named_bindings | 程序、Recipe 和有序引用 | 14,443 |\n\n四个训练池各包含 1,598 个仅用于策略监督的视图。它们不参加逆动力学转移统计。DS1 的另一种口径保留签发 Run，得到 23,036 个状态调用。它与上表的独立 Cell 相差 1。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "arity",
+          "title": "外部参数 · 多少个 REF",
+          "description": "| 训练池 | 总 REF | 均值 | 中位 / P95 |\n|---|---:|---:|---:|\n| DS1 | 93,136 | 4.037 | 4 / 8 |\n| DS1-grid | 93,744 | 4.024 | 4 / 8 |\n| DS2-P | 522,896 | 4.990 | 6 / 9 |\n| DS2-H | 719,664 | 5.272 | 6 / 9 |\n\n每次完整外层调用计一次。Higher 使用公开边界，内部展开不再增加分母。均值为总 REF 除以视图数。\n\n| 训练池 | ≥ 3 | ≥ 4 | ≥ 8 |\n|---|---:|---:|---:|\n| DS1 | 53.94% | 51.86% | 9.28% |\n| DS1-grid | 54.11% | 51.36% | 9.19% |\n| DS2-P | 61.38% | 60.10% | 26.76% |\n| DS2-H | 70.33% | 69.07% | 23.99% |\n\n三列为累计占比，不能相加。接口很宽时，前面的选择仍可能唯一决定后续引用。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "forks",
+          "title": "后槽分叉 · 目标会改变选择吗",
+          "description": "固定公开起点、Recipe 与已选 REF 前缀，再看下一个版本化地址。观察到多个地址称为**分叉**。两个可区分目标的可选地址集合互不相交，才记一次**目标切换**。\n\n### 用测试用例理解计数\n\n```token-sequence\n{\"title\":\"点选每行最后一个端口，比较已绑定的父槽\",\"frames\":[{\"title\":\"同一起点 · 测试样例中的版本化端口\",\"left\":\"端口\",\"right\":\"位置\",\"rows\":[{\"id\":\"(0,0,1)\",\"label\":\"port(0,0,1)\",\"links\":[[\"位置\",\"第一槽\"]]},{\"id\":\"(1,0,1)\",\"label\":\"port(1,0,1)\",\"links\":[[\"位置\",\"第二槽\"]]},{\"id\":\"(2,0,1)\",\"label\":\"port(2,0,1)\",\"links\":[[\"位置\",\"第二槽\"]]},{\"id\":\"(3,0,1)\",\"label\":\"port(3,0,1)\",\"links\":[[\"位置\",\"第二槽\"]]}]}],\"groups\":[{\"title\":\"目标 a\",\"frame\":0,\"tokens\":[{\"text\":\"recipe 1\",\"kind\":\"recipe\",\"refs\":[]},{\"text\":\"port(0,0,1)\",\"kind\":\"ref\",\"refs\":[\"(0,0,1)\"]},{\"text\":\"port(1,0,1)\",\"kind\":\"ref\",\"refs\":[\"(1,0,1)\"]}]},{\"title\":\"目标 b\",\"frame\":0,\"tokens\":[{\"text\":\"recipe 1\",\"kind\":\"recipe\",\"refs\":[]},{\"text\":\"port(0,0,1)\",\"kind\":\"ref\",\"refs\":[\"(0,0,1)\"]},{\"text\":\"port(2,0,1)\",\"kind\":\"ref\",\"refs\":[\"(2,0,1)\"]}]},{\"title\":\"目标 c\",\"frame\":0,\"tokens\":[{\"text\":\"recipe 1\",\"kind\":\"recipe\",\"refs\":[]},{\"text\":\"port(0,0,1)\",\"kind\":\"ref\",\"refs\":[\"(0,0,1)\"]},{\"text\":\"port(3,0,1)\",\"kind\":\"ref\",\"refs\":[\"(3,0,1)\"]}]}]}\n```\n\n**测试用例 · 三个目标**　三个调用选了相同的规则和第一槽，只在第二槽分开。按第二槽计，共有 **1 个前缀、3 个后继、3 对等长对照**。把三行各复制五遍，独立对照仍只有三对。若两个目标可以共用同一个后继，它们之间就不满足切换条件。\n\n示例来自 `tests/unified/test_ds_fork_metrics.py · ConditionalDiversity.test_length_shortcuts_and_multiple_answers`，只展示统计规则。图中均为规范动作。实测库存见下表。\n\n### 签名库存 · 第二槽与后续槽\n\n| DS2-H 第二槽 | 切换前缀 / 观察前缀 | 占比 |\n|---|---:|---:|\n| Primitive | 4,144 / 40,339 | 10.27% |\n| 非递归 Higher | 32 / 35,656 | 0.090% |\n| 递归 Higher | 2 / 3,018 | 0.066% |\n\n**DS2-H**　16,864 对等长 Higher 对照只覆盖 34 个第二槽切换前缀。第三槽及以后没有观察到目标切换。\n\n**DS1**　Higher 第一槽有 1,002 组八选一。第二槽在 7,400 个非递归和 616 个递归前缀中观察到 0 个分叉。DS2-P 保留这部分 Higher 数据。\n\n**DS1-grid**　新增的 80 个递归第三槽对照属于另一批前缀，不能与第二槽切换数相加。\n\n这些统计只描述已收集的教师答案。判断是否遗漏合法答案还需要 Native 枚举与目标等价性核验。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "exposure",
+          "title": "实际曝光 · 从样本到损失",
+          "description": "**DS1-grid · seed 71 · 100,000 次完整调用**　下表跟踪新增的递归训练样本。\n\n| 统计阶段 | 计数 | 分母 | 占比 |\n|---|---:|---:|---:|\n| 合并库存 | 224 | 23,294 | 0.96% |\n| 训练中实际抽到 | 896 | 100,000 | 0.90% |\n| 抽到后保留目标 | 677 | 896 | 75.56% |\n\n保留目标是进入条件监督的前提。要检验某个分叉是否真的进入 assignment，还要对齐优化步、首个分歧位置与掩码。\n\n**计划下限**　按训练器的重复量规则，DS1 为 260 万、DS1-grid 为 262 万、DS2-P 为 1,179 万、DS2-H 为 1,535 万完整调用。这里列的是准入检查的目标值。\n\n**读模型结果**　保持同一验证面板、初始化、预算与采样顺序。单独核对动作数、更新数与墙钟。CPU 抽样计划没有优化器更新。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "lineage",
+          "title": "编号与签名 · 复核来源",
+          "description": "| 训练池 | release 前缀 | order 前缀 |\n|---|---:|---:|\n| DS1 | `79600b67` | `54094b28` |\n| DS1-grid | `bfdc932f` | `da5c8b5d` |\n| DS2-P | `74145380` | `43252e57` |\n| DS2-H | `15089a9f` | `f7b7b043` |\n\n- **DS1**　v5 基础池，清单为 `ds1.json`。\n- **DS1-grid**　DS1 的可选递归扩展，使用 `ds_grid_release.py` 中的 BANK。\n- **DS2-P**　v6 在 DS1 上追加 81,713 条 Primitive 投影，清单为 `ds2_primitive.json`。\n- **DS2-H**　v7 在 DS2-P 的内容上再增加 Higher，增量清单为 `ds2_higher.json`（`30ecb03c`），表中 `15089a9f` 标识复合发布版。注册表以 DS1 顺序作为共同基线。\n- `ds2-c`、`ds2-d` 和 `ds3-c`、`ds3-d` 分别标记 DS2-P 和 DS2-H 实验臂。后者并不表示有 DS3 发布版。\n\n**复核路径**　训练仓 `codex/dataset-scaling` 文档快照 `0fd66fee`。完整签名见 `python/eggfuse/training/teachers/` 下的 ds_release、ds_grid_release 和 ds_expanded 模块。摘要前缀只供查找。\n\n| 证据 | 文件 |\n|---|---|\n| 合同与分叉 | docs/DATASET_QUALITY_CONTRACT.md |\n| 扩展、曝光、母来源 | docs/DATASET_SCALING.md |\n| DS1 与 GRID 计划 | runtime/ds/approved-plans.log |\n| DS2 预检 | runtime/ds/ds2-preflight.log、ds2-review.log |\n\n[Metrics 字段手册](/reference?page=metrics&review=off)　/　[Playground 目录](/reference?page=playground-catalog&review=off)",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    },
+    {
       "version": "1.5",
       "status": "recorded",
       "summary": "[ABI 总览](/reference?page=overview&review=off)　·　[Token 回放](/reference?page=token-stream&review=off)　·　[Metrics 指标手册](/reference?page=metrics&review=off)\n\n**看第三槽分叉，选 DS1-grid。看规模和覆盖，选 DS2-H。**　点末列抽样，或在表下点分叉条形，只抽符合条件的记录。左侧数量取自合并去重池。\n\n| 训练池 | 池内视图 | 独立转移 | 具名绑定 | 质量观察 | 可抽记录 |\n|---|---:|---:|---:|---|---|\n| DS1 | 23,070 | 21,472 | 14,443 | Higher 第二槽 0 个分叉 | [发布 18,593](/reference?page=dataset-quality&review=off&dataset=DS1&panel=quality) |\n| DS1-grid | 23,294 | 21,696 | 14,667 | 新增 80 个第三槽对照前缀 | [新增 224](/reference?page=dataset-quality&review=off&dataset=DS1-grid&panel=quality) |\n| DS2-P | 104,783 | 103,185 | 68,794 | 递归调用仅占 0.59% | [新增 81,713](/reference?page=dataset-quality&review=off&dataset=DS2-P&panel=quality) |\n| DS2-H | 136,495 | 134,897 | 100,498 | 14 项达标，后槽仍稀疏 | [新增 31,712](/reference?page=dataset-quality&review=off&dataset=DS2-H&panel=quality) |\n\n[对照第三槽的两条真实记录](/reference?page=dataset-quality&review=off&dataset=DS1-grid&id=DS1-grid.bd3bbe0d229603ce.31&step=8&target=1)　切换 P3 后，对照条会标出相同的 P1、P2 和变化的地址。点「切回上一条」返回原记录。\n\n第一阶段的数量门槛是 **100,000** 条独立转移和 **30,000** 个具名绑定。DS2-P 和 DS2-H 同时达到这两项。\n\n**独立签发 · 未发布**　以下分片只在本次运行内去重，单独抽样。它没有 DS 编号，也不进入上方的训练池。\n\n| 分片 | 去重候选 | 抽中 | 有贡献 | 祖先重复 | 可抽 Cell |\n|---|---:|---:|---:|---:|---:|\n| Fresh-EggCC | 212 | 24 | 24 | 6 | [18](/reference?page=dataset-quality&review=off&dataset=Fresh-EggCC) |\n\n[固定 P1，切换 P2](/reference?page=dataset-quality&review=off&dataset=Fresh-EggCC&id=Fresh-EggCC.adc716410aa3a760.1&step=3&target=1)　这个分片有 2 条记录能在第二槽分叉，三槽样本为 0。",

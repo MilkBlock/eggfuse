@@ -20,5 +20,200 @@
     "program": "d1423790c896fd40f6df577f4d79710721fde6954afba60989512a3a58bf38b6",
     "sha256": "cd9c15083781464836a1e391d30e9473b87619c6cb58621560848f7b172fb6f3",
     "label": "独立签发 · 未发布"
+  },
+  "Fresh-Feeders": {
+    "bank": "041d17687536a7e76cf5f870a1ed92485ca09c8135e7a9ed042d9127930452a4",
+    "revision": "1c482af17526470905bd4ec75319540b90e11d27",
+    "order": "3774491a3ee5a0e67fd712a750ba8061b47c2a15d80da544dd6d2a6ba484604a",
+    "evidence": "ed8f0c8bb24b8d5924dd16b928aa1a3fe298e77a0519f76d9b76757dbf539bf9",
+    "issued": 16,
+    "created": "2026-12-19T20:50:13.361517+00:00",
+    "counts": {
+      "candidates": 241,
+      "receiver_calls": 970,
+      "cross_round_duplicates": 241,
+      "selected": 24,
+      "productive": 24,
+      "rejected/external REF absent from prefix": 2,
+      "repeat_ancestry": 6
+    },
+    "release": null,
+    "training_exposure": null,
+    "independent_validation": null,
+    "program": "d1423790c896fd40f6df577f4d79710721fde6954afba60989512a3a58bf38b6",
+    "sha256": "3255d2f440f8ba5d58817886eb3e3cd27bc51a2836b2fe87b8096498cf04accf",
+    "label": "独立签发 · 未发布",
+    "summary": "d0518c7c1b32d07f1b1081c7aa3d78f9b1bf51846c1dc04a802379ffaa333272",
+    "positions": 97,
+    "refs": 34,
+    "arity": {
+      "1": 2,
+      "2": 10,
+      "3": 4
+    },
+    "draws": {
+      "all": 16,
+      "fork": 0,
+      "late": 0
+    },
+    "request": {
+      "seed": 841710,
+      "rounds": 16,
+      "trials": 120,
+      "draws": 24,
+      "program": "sum-divisors",
+      "coverage_seed": 35717,
+      "prefix": "feeders"
+    },
+    "third": {
+      "prefixes": 4,
+      "branching": 0
+    }
+  },
+  "Fresh-Visible": {
+    "bank": "6da5580c6d0fe517b9080031007882c30abdb1ae20ef983c83662fb7b01561f0",
+    "revision": "08abbe55ce140816d37930da377d1d01786098a5",
+    "order": "720202755835f474e3c0a2ee2a54536c1449443b0b41ec89937411c11483731d",
+    "evidence": "de693febe084a3c6f2786dfb4a187b4cda565be5bad126decdf328ee64e9092a",
+    "issued": 18,
+    "created": "2026-12-19T20:57:54.739903+00:00",
+    "counts": {
+      "candidates": 168,
+      "receiver_calls": 970,
+      "cross_round_duplicates": 241,
+      "selected": 24,
+      "productive": 24,
+      "repeat_ancestry": 6
+    },
+    "release": null,
+    "training_exposure": null,
+    "independent_validation": null,
+    "program": "d1423790c896fd40f6df577f4d79710721fde6954afba60989512a3a58bf38b6",
+    "sha256": "ecf74c547ede72761ff3455aa7b67c4fafeef0506231357a954c3dcb7f3d0b79",
+    "label": "独立签发 · 未发布",
+    "summary": "ad38a88a575928583daf4a7cf27a7ae8743fb38896660ba8ebb8ad75e99d471b",
+    "positions": 129,
+    "refs": 42,
+    "arity": {
+      "1": 1,
+      "2": 10,
+      "3": 7
+    },
+    "draws": {
+      "all": 18,
+      "fork": 2,
+      "late": 0
+    },
+    "request": {
+      "seed": 841710,
+      "rounds": 16,
+      "trials": 120,
+      "draws": 24,
+      "program": "sum-divisors",
+      "coverage_seed": 35717,
+      "prefix": "feeders",
+      "eligibility": "visible"
+    },
+    "third": {
+      "prefixes": 7,
+      "branching": 0
+    }
+  },
+  "Fresh-Distinct": {
+    "bank": "fa4e16dc899cca4ee09ebf7b745bcee04567550c57d095351debdb0d3cbfd6a7",
+    "revision": "08abbe55ce140816d37930da377d1d01786098a5",
+    "order": "9ebb980072770a331775a5cad2b37167e0bd836455bc0628dc55e649155481ea",
+    "evidence": "92cb3acc142d0ec5746469ed17864e6ca87bda27c8065d810ccaedc8fb83a374",
+    "issued": 21,
+    "created": "2026-12-19T21:01:23.546444+00:00",
+    "counts": {
+      "candidates": 115,
+      "receiver_calls": 970,
+      "cross_round_duplicates": 241,
+      "selected": 24,
+      "productive": 24,
+      "rejected/no published Apply outputs": 3
+    },
+    "release": null,
+    "training_exposure": null,
+    "independent_validation": null,
+    "program": "d1423790c896fd40f6df577f4d79710721fde6954afba60989512a3a58bf38b6",
+    "sha256": "6406b5667d380d91ab7755684a271fa7a81b9cc20b8f4ec40908e99c9ff243dc",
+    "label": "独立签发 · 未发布",
+    "summary": "614c466fc766238602595e8a4cd01b9875643a931263cbb21b219f6297fb8a53",
+    "positions": 157,
+    "refs": 45,
+    "arity": {
+      "1": 3,
+      "2": 12,
+      "3": 6
+    },
+    "draws": {
+      "all": 21,
+      "fork": 6,
+      "late": 2
+    },
+    "request": {
+      "seed": 841710,
+      "rounds": 16,
+      "trials": 120,
+      "draws": 24,
+      "program": "sum-divisors",
+      "coverage_seed": 35717,
+      "prefix": "feeders",
+      "eligibility": "distinct"
+    },
+    "third": {
+      "prefixes": 6,
+      "branching": 0
+    }
+  },
+  "Fresh-Wave": {
+    "bank": "33f4ab8358523c0fcb15b5f16858fd64e77f48e941d8ac66be0aaa892838276f",
+    "revision": "cb7ad92c40db2b464adbbdcf85b68bc4f76647f3",
+    "order": "04cefb64f8cbbaa5e34a59a89d8d8e254ee20835c5baceeed86d59ff769d6521",
+    "evidence": "2b1ea97c6a5b35da8049e9afd396cb88e42a623823ae1f9ad4666b2e5a62bf41",
+    "issued": 12,
+    "created": "2026-12-19T21:09:14.004832+00:00",
+    "counts": {
+      "candidates": 77,
+      "receiver_calls": 425,
+      "cross_round_duplicates": 53,
+      "selected": 12,
+      "productive": 12
+    },
+    "release": null,
+    "training_exposure": null,
+    "independent_validation": null,
+    "program": "d1423790c896fd40f6df577f4d79710721fde6954afba60989512a3a58bf38b6",
+    "sha256": "ea444e0061ef8cd290e159ec5407c01712bbf02f9fb8be63197ed00aba3c2137",
+    "label": "独立签发 · 未发布",
+    "summary": "52e659e143157d31d1309e369cce8a0cf95125bc6ffb9015d7b75ec49b5f9a5c",
+    "positions": 81,
+    "refs": 29,
+    "arity": {
+      "2": 7,
+      "3": 5
+    },
+    "draws": {
+      "all": 12,
+      "fork": 4,
+      "late": 0
+    },
+    "request": {
+      "seed": 3,
+      "rounds": 12,
+      "trials": 120,
+      "draws": 12,
+      "program": "sum-divisors",
+      "coverage_seed": 35717,
+      "prefix": "wave",
+      "eligibility": "visible",
+      "prefer_novel": false
+    },
+    "third": {
+      "prefixes": 5,
+      "branching": 0
+    }
   }
 }

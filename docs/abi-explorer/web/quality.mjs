@@ -1,5 +1,11 @@
 // Keep release rows, inherited rows and merged pool views on separate denominators.
-const metricNames = { late: '后槽分叉', fork: '任意槽分叉', source: '最大来源占比' }
+const metricNames = {
+  late: '后槽分叉',
+  fork: '任意槽分叉',
+  three: '至少三槽',
+  fork3: '第三槽分叉',
+  source: '最大来源占比',
+}
 const format = new Intl.NumberFormat('en-US')
 const percent = new Intl.NumberFormat('en-US', {
   style: 'percent',
@@ -27,6 +33,28 @@ export function series(catalog, index, mode, inherited) {
       )
         throw Error('发布摘要或记录数不一致')
       total += entry.count
+    }
+    if (mode === 'three' || mode === 'fork3') {
+      const shape = combined ? meta.shapeCombined : meta.shapeOwn
+      if (!shape) return { dataset, missing: true }
+      const { three, fork3 } = shape
+      if (
+        counts.all !== total ||
+        !Number.isSafeInteger(three) ||
+        !Number.isSafeInteger(fork3) ||
+        fork3 < 0 ||
+        three < fork3 ||
+        three > total ||
+        fork3 > counts.late
+      )
+        throw Error('三槽分母和分叉记录不一致')
+      return {
+        dataset,
+        count: shape[mode],
+        total: mode === 'three' ? total : three,
+        combined,
+        label: members.join(' + '),
+      }
     }
     if (
       counts.all !== total ||
@@ -77,9 +105,11 @@ export function mountQuality(table, catalog, index, draw) {
     for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.metric === mode))
     const description = pool
       ? '最大来源的视图数 / 合并去重池视图数'
-      : (mode === 'late' ? '第二槽起至少一次分叉' : '任意槽至少一次分叉') +
-        '的记录数 / ' +
-        (checkbox.checked ? '含继承的可读记录' : '本批可读记录')
+      : mode === 'fork3'
+        ? '固定前两槽后，第三槽出现多个地址的记录数 / 至少三槽的记录数'
+        : { late: '第二槽起至少一次分叉', fork: '任意槽至少一次分叉', three: '至少有三个父槽' }[mode] +
+          '的记录数 / ' +
+          (checkbox.checked ? '含继承的可读记录' : '本批可读记录')
     legend.textContent =
       description + (pool ? '　来源越集中，单一来源的占比越高。' : '　点条形抽取符合条件的样本。')
     let values
@@ -94,11 +124,11 @@ export function mountQuality(table, catalog, index, draw) {
       ...values.map((v) => {
         const clickable = !pool && v.count > 0
         const line = el(clickable ? 'button' : 'div', 'eq-row')
-        const ratio = v.missing ? null : v.count / v.total
+        const ratio = v.missing || !v.total ? null : v.count / v.total
         const meter = el('span', 'eq-track')
         const bar = el('span', 'eq-bar')
-        const percentText = v.missing ? '缺测' : percent.format(ratio)
-        if (!v.missing) bar.style.width = String(100 * ratio) + '%'
+        const percentText = v.missing ? '缺测' : !v.total ? '无分母' : percent.format(ratio)
+        if (ratio != null) bar.style.width = String(100 * ratio) + '%'
         meter.append(bar)
         const count = v.missing ? '分片不完整' : format.format(v.count) + ' / ' + format.format(v.total)
         const label = el('span', 'eq-name', v.dataset)

@@ -1,4 +1,4 @@
-"""Export the pinned private Fresh-EggCC issuance to the local ABI viewer.
+"""Export one explicitly pinned private issuance to the local ABI viewer.
 
 Run with python3 -IB fresh_export.py /absolute/path/unified-fresh-f9KaMRlSnIwx.
 Use a dedicated folder containing just the two copied files. No SDK, Native,
@@ -11,22 +11,18 @@ from hashlib import sha256
 from io import BytesIO
 import json
 from pathlib import Path
-import sqlite3
+import re
 import sys
 import zlib
 
+if __package__:
+    from .fresh_pins import PINS
+else:
+    # Isolated execution (-I) omits the script directory from sys.path.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from fresh_pins import PINS
+    sys.path.pop(0)
 
-NAME = "Fresh-EggCC"
-STUDY = "unified-fresh-f9KaMRlSnIwx"
-REVISION = "fdea387f63039a0df906207687b8d80415b58fa5"
-FILES = {
-    "issuance.json": "130839739e435c46f043975c5a73308dad8f1c13a4190d4e0ab47adbeb5c5b99",
-    "records-v1.sqlite": "83226154d4770880292afcde0bd706c5d61342b25579ec58e24b1c9da63de883",
-}
-BANK = "a5db9d64eddd9983728255069a5b1b18f91015d5a426f28889a767bcb0a74709"
-EVIDENCE = "54f77830e4d37f6c551b8175f64857b1f23631fecc80cc946fe4f080857a11d1"
-PROGRAM = "d1423790c896fd40f6df577f4d79710721fde6954afba60989512a3a58bf38b6"
-ISSUED = 18
 VERSION = "ds-fresh/1"
 
 
@@ -45,29 +41,50 @@ def digest(value):
     return sha256(encode(value)).hexdigest()
 
 
-def inputs(folder):
+def pin_for(study):
+    require(study in PINS, "unregistered private study")
+    pin = PINS[study]
+    hashes = (
+        pin.issuance_sha256, pin.ledger_sha256, pin.bank, pin.evidence, pin.order, pin.program
+    )
     require(
-        folder.is_absolute()
-        and folder.name == STUDY
-        and folder.resolve(strict=True) == folder,
+        isinstance(pin.name, str)
+        and re.fullmatch(r"Fresh-[A-Za-z0-9-]+", pin.name)
+        and sum(p.name == pin.name for p in PINS.values()) == 1
+        and isinstance(pin.revision, str)
+        and re.fullmatch(r"[0-9a-f]{40}", pin.revision)
+        and all(isinstance(h, str) and re.fullmatch(r"[0-9a-f]{64}", h) for h in hashes)
+        and all(type(n) is int for n in (pin.issued, pin.decisions, pin.positions, pin.refs))
+        and 0 < pin.issued <= min(pin.decisions, pin.positions)
+        and pin.refs >= 0
+        and type(pin.inline_decisions) is bool,
+        "invalid private study pin",
+    )
+    return pin
+
+
+def inputs(folder):
+    pin = pin_for(folder.name)
+    require(
+        folder.is_absolute() and folder.resolve(strict=True) == folder,
         "expected the pinned private study copy",
     )
+    files = {"issuance.json": pin.issuance_sha256, "records-v1.sqlite": pin.ledger_sha256}
     require(
-        {p.name for p in folder.iterdir()} == FILES.keys(),
+        {p.name for p in folder.iterdir()} == files.keys(),
         "expected two standalone files",
     )
-    for name, pin in FILES.items():
+    for name, expected in files.items():
         path = folder / name
         require(
             not path.is_symlink() and path.is_file() and path.stat().st_nlink == 1,
             "expected regular files without links",
         )
-        require(
-            sha256(path.read_bytes()).hexdigest() == pin, "different copy of " + name
-        )
-    return json.loads(
-        (folder / "issuance.json").read_bytes()
-    ), folder / "records-v1.sqlite"
+        data = path.read_bytes()
+        require(sha256(data).hexdigest() == expected, "different copy of " + name)
+        if name == "issuance.json":
+            summary = json.loads(data)
+    return pin, summary, folder / "records-v1.sqlite"
 
 
 def get(db, kind, pin):
@@ -149,23 +166,23 @@ def selected(plan):
             yield ["port", [*entry[1], entry[2]["version"]]]
 
 
-def project(row, decision, proof, part, offset, signature, order):
+def project(row, decision, proof, part, offset, signature, pin):
     text, mask, count, family, r, loc, view = row
     index = decision["index_in_bank"]
     source = {
         k: r[k] for k in ("program", "program_sha256", "initial", "family", "split")
     }
     key = digest(source)
-    world = digest([PROGRAM, r["initial"]])
+    world = digest([pin.program, r["initial"]])
     tape = r["tape"]
     q = tape[-1]
-    group = digest([PROGRAM, r["initial"], tape[:-1]])
+    group = digest([pin.program, r["initial"], tape[:-1]])
     require(
         count == 1
         and family == r["family"] == "eggcc"
         and r["split"] == "train"
         and "probe_only" not in r
-        and r["program_sha256"] == PROGRAM
+        and r["program_sha256"] == pin.program
         and not r["higher"]
         and key == signature["source"] == r["source_id"]
         and world == signature["world"]
@@ -192,7 +209,7 @@ def project(row, decision, proof, part, offset, signature, order):
         and not view.get("policy")
         and "graph" not in q
         and decision["key"]
-        == [group, digest([f"{PROGRAM}/{q['rule']}", q["parents"]])],
+        == [group, digest([f"{pin.program}/{q['rule']}", q["parents"]])],
         "wrong public prefix or invocation",
     )
     ((plan, codes),) = json.loads(text)
@@ -219,11 +236,11 @@ def project(row, decision, proof, part, offset, signature, order):
         view["next"][:cut] == view["src"] and goal, "missing published goal projection"
     )
     sample = dict(
-        bank=BANK,
+        bank=pin.bank,
         part=part,
         offset=offset,
         group=group,
-        program=PROGRAM,
+        program=pin.program,
         frame=fid,
         receipt=r["receipt"],
         run=q["run"],
@@ -237,14 +254,14 @@ def project(row, decision, proof, part, offset, signature, order):
         sizes=[len(s[1]) for s in plan[4]],
         goal=goal,
         overlay=None,
-        evidence=EVIDENCE,
-        revision=REVISION,
+        evidence=pin.evidence,
+        revision=pin.revision,
         world=world,
         source_id=key,
         mine_seed=seed,
         source_index=decision["index"],
         index=index,
-        order=order,
+        order=pin.order,
         **{
             k: trace[k]
             for k in (
@@ -259,17 +276,19 @@ def project(row, decision, proof, part, offset, signature, order):
     return fid, list(nodes.values()), sample
 
 
-def records(db, summary):
-    bank = get(db, "banks", BANK)
-    evidence = get(db, "evidence", EVIDENCE)
-    program = get(db, "programs", PROGRAM)
+def verify_metadata(pin, summary, bank, evidence, program):
+    """Match public identities and both copies of the complete decision log when present."""
     signature = summary["signature"]
     require(
         summary["status"] == "VERIFIED_SHARD"
-        and summary["revision"] == REVISION
-        and summary["bank"] == BANK
-        and summary["evidence"] == EVIDENCE
-        and summary["issued"] == bank["issued"] == ISSUED
+        and summary["revision"] == pin.revision
+        and summary["bank"] == pin.bank
+        and summary["evidence"] == pin.evidence
+        and summary["order"] == pin.order
+        and all(
+            type(record["issued"]) is int and record["issued"] == pin.issued
+            for record in (summary, bank, evidence)
+        )
         and all(
             summary[k] is None
             for k in ("release", "training_exposure", "independent_validation")
@@ -279,31 +298,61 @@ def records(db, summary):
             for k in ("revision", "bank", "issued", "signature", "order")
         )
         and signature == bank["signature"]
-        and signature["program"] == PROGRAM
+        and signature["program"] == pin.program
         and signature["version"] == VERSION
         and signature["abi"] == "compose-e/1"
         and signature["split"] == "train"
-        and signature["world"] == digest([PROGRAM, program["initial"]]),
+        and signature["world"] == digest([pin.program, program["initial"]]),
         "wrong issuer, program or shard",
     )
     discovery = evidence["discovery"]
-    decisions = [d for d in discovery["decisions"] if "index_in_bank" in d]
+    draws = discovery["decisions"]
+    require(
+        type(draws) is list
+        and len(draws) == pin.decisions == summary["counts"]["selected"]
+        and all(type(d["index"]) is int and d["index"] >= 0 for d in draws)
+        and len({d["index"] for d in draws}) == len(draws),
+        "incorrect discovery draw count or indices",
+    )
+    if pin.inline_decisions or "decisions" in summary:
+        require(encode(summary.get("decisions")) == encode(draws), "decision log drift")
+    decisions = [d for d in draws if "index_in_bank" in d]
     proofs = {r["source_index"]: r for r in discovery["discovery_receipts"]}
     require(
         len(proofs) == len(discovery["discovery_receipts"])
-        and [d["index_in_bank"] for d in decisions] == list(range(ISSUED))
-        and digest([d["key"] for d in decisions]) == summary["order"],
+        and len(decisions) == pin.issued
+        and all(
+            type(d["index_in_bank"]) is int
+            and d["index_in_bank"] == i
+            and d["index"] in proofs
+            and d["diagnostic"] == "productive"
+            and "excluded" not in d
+            for i, d in enumerate(decisions)
+        )
+        and digest([d["key"] for d in decisions]) == pin.order,
         "issuance order drift",
     )
+    return decisions, proofs
+
+
+def records(db, summary, pin):
+    bank = get(db, "banks", pin.bank)
+    evidence = get(db, "evidence", pin.evidence)
+    program = get(db, "programs", pin.program)
+    decisions, proofs = verify_metadata(pin, summary, bank, evidence, program)
     tables = [
         [t["name"], t["kind"], [f["name"] for f in t["schema"]]]
         for t in program["recipe"]["tables"]
     ]
-    yield ["tables", PROGRAM, tables]
+    yield ["tables", pin.program, tables]
     frames, locators = set(), []
+    positions = refs = 0
     for part, n in bank["parts"]:
         rows = get(db, "parts", part)
-        require(len(rows) == n and 1 <= n <= 64, "incorrect shard size")
+        require(
+            type(n) is int and len(rows) == n and 1 <= n <= 64 and len(locators) + n <= pin.issued,
+            "incorrect shard size",
+        )
         for offset, row in enumerate(rows):
             decision = decisions[len(locators)]
             fid, nodes, sample = project(
@@ -312,22 +361,27 @@ def records(db, summary):
                 proofs[decision["index"]],
                 part,
                 offset,
-                signature,
-                summary["order"],
+                summary["signature"],
+                pin,
             )
             locators.append(row[5])
+            positions += sample["ordinal"] + 1
+            refs += len(sample["refs"])
             if fid not in frames:
                 frames.add(fid)
                 yield ["frame", fid, nodes]
             yield ["sample", sample]
     require(
-        len(locators) == ISSUED and digest(locators) == bank["order"],
+        len(locators) == pin.issued and digest(locators) == bank["order"],
         "bank location order drift",
     )
+    require((positions, refs) == (pin.positions, pin.refs), "paid positions or REF count drift")
 
 
 def export(folder):
-    summary, path = inputs(folder)
+    pin, summary, path = inputs(folder)
+    import sqlite3
+
     # Buffer this small shard until all rows and both orders are verified.
     buf = BytesIO()
     with closing(
@@ -340,12 +394,12 @@ def export(folder):
             "read-only mode unavailable",
         )
         with gzip.GzipFile(fileobj=buf, mode="wb", compresslevel=1, mtime=0) as out:
-            for record in records(db, summary):
+            for record in records(db, summary, pin):
                 out.write(encode(record) + b"\n")
     sys.stdout.buffer.write(buf.getvalue())
     print(
-        NAME,
-        ISSUED,
+        pin.name,
+        pin.issued,
         "issued training views",
         "order",
         summary["order"],

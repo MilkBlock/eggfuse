@@ -67,26 +67,126 @@ ISSUANCES = json.loads(
 )
 
 
+def _integer(n, minimum=0):
+    return type(n) is int and n >= minimum
+
+
+def _text(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _check_counts(counts, issued):
+    stages = {"candidates", "receiver_calls", "cross_round_duplicates", "selected", "productive"}
+    if (
+        not isinstance(counts, dict)
+        or not stages.issubset(counts)
+        or not all(_text(k) and _integer(n) for k, n in counts.items())
+        or not counts["candidates"] >= counts["selected"] >= counts["productive"] >= issued
+    ):
+        raise ValueError("invalid issue counts")
+    # Probe failures precede the independent replay and duplicate filters.
+    failed = sum(n for k, n in counts.items() if k.startswith("probe/"))
+    excluded = sum(n for k, n in counts.items() if k.startswith("rejected/"))
+    excluded += counts.get("repeat_cell", 0) + counts.get("repeat_ancestry", 0)
+    if (
+        counts["selected"] != counts["productive"] + failed
+        or counts["productive"] != issued + excluded
+    ):
+        raise ValueError("unaccounted issue decisions")
+
+
+def _check_series(issue):
+    counts, issued = issue["counts"], issue["issued"]
+    request = issue["request"]
+    if (
+        not isinstance(request, dict)
+        or not all(_integer(request[k]) for k in ("seed", "coverage_seed"))
+        or not all(_integer(request[k], 1) for k in ("rounds", "trials", "draws"))
+        or not _text(request["program"])
+        or any(k in request and not _text(request[k]) for k in ("prefix", "eligibility"))
+        or ("prefer_novel" in request and type(request["prefer_novel"]) is not bool)
+        or counts["selected"] > request["draws"]
+        or counts["receiver_calls"] > request["rounds"] * request["trials"]
+    ):
+        raise ValueError("invalid issue request")
+
+    arity = issue["arity"]
+    if (
+        not isinstance(arity, dict)
+        or not all(
+            isinstance(k, str) and re.fullmatch(r"0|[1-9][0-9]*", k) and _integer(n, 1)
+            for k, n in arity.items()
+        )
+        or sum(arity.values()) != issued
+        or not _integer(issue["positions"], issued)
+        or not _integer(issue["refs"])
+        or sum(int(k) * n for k, n in arity.items()) != issue["refs"]
+    ):
+        raise ValueError("inconsistent terminal arity or positions")
+
+    _check_modes(issue["draws"], issue["third"], arity, issued)
+
+
+def _check_modes(draws, third, arity, issued):
+    if (
+        not isinstance(draws, dict)
+        or draws.keys() != {"all", "fork", "late"}
+        or not all(_integer(n) for n in draws.values())
+        or not draws["late"] <= draws["fork"] <= draws["all"] == issued
+        or draws["fork"] > issued - arity.get("0", 0)
+        or draws["late"] > sum(n for k, n in arity.items() if int(k) >= 2)
+        or 1 in (draws["fork"], draws["late"])
+    ):
+        raise ValueError("inconsistent issue draw modes")
+
+    # Third-slot prefixes fix the first two choices. Each branching prefix
+    # needs at least one extra row, and two rows eligible for a later draw.
+    # Rows may also differ only at a fourth or subsequent slot.
+    three = sum(n for k, n in arity.items() if int(k) >= 3)
+    prefixes, branching = third["prefixes"], third["branching"]
+    if (
+        not _integer(prefixes)
+        or not _integer(branching)
+        or bool(three) != bool(prefixes)
+        or branching > prefixes
+        or prefixes + branching > three
+        or 2 * branching > draws["late"]
+        # Identical full three-parent invocations were removed before signing.
+        or (not branching and arity.get("3", 0) > prefixes)
+    ):
+        raise ValueError("inconsistent third-slot prefixes")
+
+
 def segments_with_issuances(releases, issuances):
     """Independent issue keys cannot join a published denominator."""
+    series_fields = {"draws", "positions", "refs", "arity", "request", "third", "summary"}
     result = dict(releases)
     for name, issue in issuances.items():
-        if (
-            name in result
-            or not re.fullmatch("Fresh-[A-Za-z0-9-]+", name)
-            or any(
-                issue[k] is not None
-                for k in ("release", "training_exposure", "independent_validation")
-            )
-            or not re.fullmatch("[0-9a-f]{40}", issue["revision"])
-            or not all(
-                re.fullmatch("[0-9a-f]{64}", issue[k])
-                for k in ("sha256", "bank", "evidence", "order", "program")
-            )
-            or type(issue["issued"]) is not int
-            or not 0 < issue["issued"] <= issue["counts"]["productive"]
-        ):
-            raise ValueError(f"inconsistent issuance: {name}")
+        try:
+            hashes = ["sha256", "bank", "evidence", "order", "program"]
+            # Only the original shard predates per-mode quality metadata.
+            series = name != "Fresh-EggCC" or not series_fields.isdisjoint(issue)
+            if series:
+                hashes.append("summary")
+            if (
+                name in result
+                or not re.fullmatch("Fresh-[A-Za-z0-9-]+", name)
+                or any(
+                    issue[k] is not None
+                    for k in ("release", "training_exposure", "independent_validation")
+                )
+                or not re.fullmatch("[0-9a-f]{40}", issue["revision"])
+                or not all(re.fullmatch("[0-9a-f]{64}", issue[k]) for k in hashes)
+                or not _text(issue["label"])
+                or not _text(issue["created"])
+                or not _integer(issue["issued"], 1)
+            ):
+                raise ValueError("invalid identity or training role")
+            _check_counts(issue["counts"], issue["issued"])
+            if series:
+                _check_series(issue)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"inconsistent issuance: {name}: {exc}") from exc
         result[name] = Segment(
             issue["issued"], None, None, issue["label"], issue["sha256"]
         )

@@ -41,7 +41,11 @@ export function mountReplay(root, params, meta, close) {
   const combined = () => !!meta[ds].combined && $('combined').checked
   const scope = () => ds + (combined() ? '+' : '')
   const filter = () => $('filter').value
-  const available = () => meta[ds][combined() ? 'combined' : 'own'][filter()]
+  const counts = () => ({
+    ...meta[ds][combined() ? 'combined' : 'own'],
+    ...meta[ds][combined() ? 'shapeCombined' : 'shapeOwn'],
+  })
+  const available = () => counts()[filter()]
   function openInfo(title, sections) {
     sequence.stop()
     put('dialoghead', title)
@@ -113,6 +117,22 @@ export function mountReplay(root, params, meta, close) {
       ['Receipt', s.receipt],
       ...(issuance
         ? [
+            ...(issuance.request
+              ? [
+                  [
+                    '采样配置',
+                    issuance.request.prefix +
+                      ' · ' +
+                      (issuance.request.eligibility || 'observe') +
+                      ' · 覆盖种子 ' +
+                      issuance.request.coverage_seed +
+                      ' · ' +
+                      issuance.request.draws +
+                      ' 抽',
+                  ],
+                  ['签发摘要 SHA-256', issuance.summary],
+                ]
+              : []),
             ['签发证据', s.evidence],
             ['目标顺序', s.order],
             ['原始程序与初态', s.world],
@@ -151,13 +171,24 @@ export function mountReplay(root, params, meta, close) {
   function toolbar() {
     $('include').hidden = !meta[ds].combined
     $('combined').disabled = !meta[ds].combined
-    $('draw').disabled = available() === 0
+    const sizes = counts()
+    for (const opt of $('filter').options) {
+      opt.dataset.label ??= opt.textContent
+      opt.disabled = !(sizes[opt.value] > 0)
+      opt.textContent =
+        opt.dataset.label + ' · ' + (sizes[opt.value] == null ? '缺测' : fmt(sizes[opt.value]))
+    }
+    $('draw').disabled = !(available() > 0)
     const range = combined() ? '含继承' : meta[ds].label
+    const active = filter()
+    const denominator = active === 'fork3' ? sizes.three : sizes.all
+    const label = active === 'fork3' ? ' 个至少三槽的样本中' : ' 条记录中'
+    const quantity = fmt(denominator) + label + '可抽 ' + fmt(available()) + ' 条'
     put(
       'note',
       issuance
-        ? '独立签发　可抽 ' + fmt(available()) + ' / ' + fmt(issuance.issued) + ' 条　·　未发布'
-        : range + '可抽 ' + fmt(available()) + ' 条　/　合并池 ' + fmt(meta[ds].pool) + ' 条',
+        ? '独立签发　' + quantity + '　·　未发布'
+        : range + '　' + quantity + '　·　合并池 ' + fmt(meta[ds].pool) + ' 条',
     )
   }
   async function load(uid = '', step = null, slot = null) {
@@ -201,6 +232,11 @@ export function mountReplay(root, params, meta, close) {
           '　　训练视图，非抽样日志。仅展示当前调用的公开端口和目标投影，等价类编号限本样本。',
       )
 
+      const selected = filter()
+      if (step == null && slot == null && ['three', 'fork3'].includes(selected)) {
+        const third = item.groups[0].tokens.findIndex((t) => t.slot === 3)
+        if (third >= 0) step = third
+      }
       sequence.display(item, step, slot)
     } catch (e) {
       if (pending === request) {
@@ -212,7 +248,11 @@ export function mountReplay(root, params, meta, close) {
   }
 
   $('draw').onclick = () => load()
-  $('combined').onchange = $('filter').onchange = () => load()
+  $('combined').onchange = () => {
+    if (!available()) $('filter').value = 'all'
+    load()
+  }
+  $('filter').onchange = () => load()
 
   $('share').onclick = async () => {
     try {
@@ -235,7 +275,8 @@ export function mountReplay(root, params, meta, close) {
     return { dispose }
   }
   $('combined').checked = params.get('inherit') === '1'
-  if (['late', 'fork', 'all'].includes(params.get('mode'))) $('filter').value = params.get('mode')
-  load(params.get('id') || '', Number(params.get('step')) - 1)
+  if (['late', 'fork', 'all', 'three', 'fork3'].includes(params.get('mode')))
+    $('filter').value = params.get('mode')
+  load(params.get('id') || '', params.has('step') ? Number(params.get('step')) - 1 : null)
   return { dispose }
 }

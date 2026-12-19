@@ -74,3 +74,31 @@ test('comparison only accepts a different versioned address with an identical or
   for (const k of [0, null, 1, 2, 4, 3.1]) assert.equal(branchChange(a, b, k), null)
   assert.equal(branchChange(a, a, 3), null)
 })
+
+test('third-slot opportunities condition on rows with at least three slots', () => {
+  const input = {
+    ...index,
+    'DS1-grid': {
+      ...index['DS1-grid'],
+      shapeOwn: { three: 160, fork3: 160 },
+      shapeCombined: { three: 12337, fork3: 357 },
+    },
+  }
+  const row = (mode, inherit, ix = input) =>
+    series(catalog, ix, mode, inherit).find((r) => r.dataset === 'DS1-grid')
+  assert.equal(row('three', false).total, 224)
+  assert.equal(row('fork3', false).total, 160)
+  assert.equal(row('fork3', true).total, 12337)
+  assert.equal(row('fork3', true).count, 357)
+  assert.equal(row('fork3', true, index).missing, true)
+  for (const bad of [
+    { three: 140, fork3: 163 },
+    { three: 260, fork3: 100 },
+    { three: 160, fork3: false },
+  ]) {
+    input['DS1-grid'].shapeOwn = bad
+    assert.throws(() => row('fork3', false))
+  }
+  input['DS1-grid'].shapeOwn = { three: 0, fork3: 0 }
+  assert.equal(row('fork3', false).total, 0)
+})

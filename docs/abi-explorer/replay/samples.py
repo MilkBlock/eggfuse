@@ -97,7 +97,8 @@ class Samples:
     def _add_scope(self, scope, names):
         self.members[scope] = frozenset(names)
         pool = [uid for name in names for uid in self.channels[name]]
-        fork, late = [], []
+        three = [uid for uid in pool if len(self.samples[uid].refs) >= 3]
+        fork, late, fork3 = [], [], []
         for root in dict.fromkeys(self.samples[uid].root for uid in pool):
             entries = self._siblings(scope, root)
             if len(entries) < 2:
@@ -113,10 +114,16 @@ class Samples:
                     fork.append(uid)
                 if last >= 1:
                     late.append(uid)
-        self.scopes[scope] = {"all": pool, "fork": fork, "late": late}
-        self.meta[names[-1]]["combined" if len(names) > 1 else "own"] = {
-            k: len(v) for k, v in self.scopes[scope].items()
-        }
+                # A later fork alone does not establish a third-slot alternative.
+                if len(refs) >= 3 and len(tree[refs[:2]]) > 1:
+                    fork3.append(uid)
+        draws = {"all": pool, "fork": fork, "late": late}
+        shapes = {"three": three, "fork3": fork3}
+        self.scopes[scope] = {**draws, **shapes}
+        meta = self.meta[names[-1]]
+        combined = len(names) > 1
+        meta["combined" if combined else "own"] = {k: len(v) for k, v in draws.items()}
+        meta["shapeCombined" if combined else "shapeOwn"] = {k: len(v) for k, v in shapes.items()}
 
     def sample(self, scope, mode, uid, exclude=""):
         # The filter controls random draws. Following an earlier branch may change later eligibility.
