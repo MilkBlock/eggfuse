@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { nativeGrid, samplingInfo, showNativePanel } from '../web/explorer.js'
+
+test('published samples and early issuances keep their original source display', () => {
+  assert.deepEqual(samplingInfo(), { inline: '', sections: [] })
+  const { inline, sections } = samplingInfo({ prefix: 'feeders', coverage_seed: 35717, draws: 24 })
+  assert.match(inline, /前缀 feeders/)
+  assert.match(inline, /覆盖种子 35717/)
+  assert.doesNotMatch(inline, /交叉检查|优先|undefined|null/)
+  assert.match(sections[0][1], /eligibility　未记录/)
+  assert.match(sections[0][1], /prefer_novel　未记录/)
+  assert.match(sections[0][1], /计划抽取 draws　24 条路径/)
+})
+
+test('cross_checks is a request cap, separate from observed attempts and outcomes', () => {
+  const request = Object.freeze({
+    prefix: 'shared',
+    eligibility: 'visible',
+    prefer_novel: false,
+    coverage_seed: 35717,
+    cross_checks: 4,
+  })
+  const { inline, sections } = samplingInfo(request)
+  assert.match(inline, /筛选 visible/)
+  assert.match(inline, /新祖先优先 关/)
+  assert.match(inline, /交叉检查请求上限 4 组/)
+  assert.match(sections[0][1], /coverage_seed　35717/)
+  assert.match(sections[1][1], /请求上限 cross_checks　4 组/)
+  assert.match(sections[1][1], /不能从上限推算成功数/)
+  assert.match(sections[1][1], /attempted.*confirmed_rejections/)
+})
+
+test('explicit zero, enabled priority and future policy names stay visible', () => {
+  const { inline, sections } = samplingInfo({
+    prefix: 'future',
+    eligibility: 'another',
+    prefer_novel: true,
+    coverage_seed: 0,
+    cross_checks: 0,
+  })
+  assert.match(inline, /前缀 future.*筛选 another.*新祖先优先 开/)
+  assert.match(inline, /覆盖种子 0.*请求上限 0 组/)
+  assert.match(sections[0][1], /prefer_novel　开/)
+  assert.match(sections[1][1], /cross_checks　0 组/)
+})
+
+// The signed pair is deliberately not the first cell in numeric menu order.
+function example() {
+  const first = '(1,2,1)', other = '(4,1,2)', second = '(2,5,1)', last = '(3,8,1)'
+  const accepted = { accepted: true, credit: 1, final: 'a'.repeat(64) }
+  const rejected = { accepted: false, credit: 0, final: 'b'.repeat(64) }
+  return {
+    source: { refs: [first, second] },
+    nativePanel: {
+      choices: 364,
+      sha256: 'e'.repeat(64),
+      outcomes: [
+        { ids: [311, 0], refs: [first, second], ...accepted },
+        { ids: [7, 359], refs: [other, last], ...accepted },
+        { ids: [311, 359], refs: [first, last], ...rejected },
+        { ids: [7, 0], refs: [other, second], ...rejected },
+      ],
+    },
+  }
+}
+
+test('the four observations occupy their real zero-based coordinates in the full public domain', () => {
+  const { nativePanel, source } = example()
+  const matrix = nativeGrid(nativePanel, source.refs)
+  assert.deepEqual(matrix.rows, [7, 311])
+  assert.deepEqual(matrix.columns, [0, 359])
+  assert.equal(matrix.total, 132496)
+  assert.deepEqual(matrix.cells.flat().map((c) => nativePanel.outcomes.indexOf(c)), [3, 1, 0, 2])
+  assert.equal(matrix.cells[1][0], matrix.signed)
+})
+
+test('unmatched, missing, duplicated or inconsistent evidence cannot populate the card', () => {
+  for (const mutate of [
+    (p) => p.outcomes.pop(),
+    (p) => (p.outcomes[2] = p.outcomes[1]),
+    (p) => (p.outcomes[3].refs[0] = '(1,1,1)'),
+    (p) => (p.outcomes[2].ids[1] = 364),
+    (p) => (p.outcomes[2].credit = null),
+    (p) => (p.outcomes[2].credit = 1),
+    (p) => (p.outcomes[3].accepted = true),
+    (p) => (p.outcomes[1].final = 'c'.repeat(64)),
+    (p) => (p.outcomes[1].final = 'invalid'),
+    (p) => (p.sha256 = ''),
+  ]) {
+    const { nativePanel, source } = example()
+    mutate(nativePanel)
+    assert.equal(nativeGrid(nativePanel, source.refs), null)
+  }
+  assert.equal(nativeGrid(example().nativePanel, ['wrong', 'pair']), null)
+})
+
+test('cell clicks change only the details, and a sample without evidence clears every result', () => {
+  // Only the four evidence elements exist here. A call into the player or graph would fail.
+  function node(tag) {
+    return {
+      tag,
+      children: [],
+      textContent: '',
+      append(...values) {
+        this.children.push(...values)
+      },
+      replaceChildren(...values) {
+        this.children = values
+      },
+      setAttribute(k, v) {
+        this[k] = v
+      },
+      get text() {
+        return this.textContent + this.children.map((v) => v.text ?? v).join('')
+      },
+    }
+  }
+  const nativePanel = { ...node('section'), ownerDocument: { createElement: node } }
+  const nativeGrid = node('table'),
+    nativeDetail = node('div'),
+    nativeCoverage = node('p')
+  const elements = { nativePanel, nativeGrid, nativeDetail, nativeCoverage }
+  const root = { getElementById: (id) => elements[id] }
+  const item = example()
+  const original = structuredClone(item)
+  showNativePanel(root, item)
+  assert.equal(nativePanel.hidden, false)
+  assert.match(nativeCoverage.text, /4 \/ 132,496.*364²/)
+  assert.match(nativeDetail.text, /当前签发 · 成功.*贡献 1/)
+  const buttons = nativeGrid.children
+    .slice(1)
+    .flatMap((r) => r.children.slice(1).map((td) => td.children[0]))
+  const selected = () => buttons.filter((b) => b['aria-pressed'] === 'true')
+  assert.deepEqual(selected(), [buttons[2]])
+  for (const [index, title] of ['交换 P1', '另一正例', '当前签发', '交换 P2'].entries()) {
+    buttons[index].onclick()
+    assert.deepEqual(selected(), [buttons[index]])
+    assert.ok(nativeDetail.text.includes(title))
+    const cell = original.nativePanel.outcomes[[3, 1, 0, 2][index]]
+    for (const ref of cell.refs) assert.ok(nativeDetail.text.includes(ref))
+    assert.ok(nativeDetail.text.includes(cell.final.slice(0, 12)))
+    if (!cell.accepted) assert.match(nativeDetail.text, /Binding 拒绝.*贡献 0/)
+    if (index === 1) assert.match(nativeDetail.text, /与签发终图相同/)
+  }
+  assert.deepEqual(item, original)
+  showNativePanel(root, { source: { refs: [] } })
+  assert.equal(nativePanel.hidden, true)
+  assert.equal(nativeCoverage.text, '')
+  assert.equal(nativeGrid.text, '')
+  assert.equal(nativeDetail.text, '')
+})

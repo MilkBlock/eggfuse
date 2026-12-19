@@ -1,9 +1,180 @@
 import { branchChange, mountComparison } from './comparison.mjs'
 import { mountSequence } from './token-sequence.js'
+
+// Settings belong to the signed shard. The viewer's current random draw is independent.
+export function samplingInfo(request) {
+  if (!request) return { inline: '', sections: [] }
+  const { prefix, eligibility, prefer_novel, coverage_seed, cross_checks, draws } = request
+  const priority = typeof prefer_novel === 'boolean' ? (prefer_novel ? '开' : '关') : null
+  const inline = [
+    prefix && '前缀 ' + prefix,
+    eligibility && '筛选 ' + eligibility,
+    priority && '新祖先优先 ' + priority,
+    coverage_seed != null && '覆盖种子 ' + coverage_seed,
+    cross_checks != null && '交叉检查请求上限 ' + cross_checks + ' 组',
+  ]
+    .filter(Boolean)
+    .join('　·　')
+  const strategy = [
+    '前缀策略 prefix　' + (prefix ?? '未记录'),
+    '候选筛选 eligibility　' + (eligibility ?? '未记录'),
+    '同成本优先选新祖先 prefer_novel　' + (priority ?? '未记录'),
+    '覆盖种子 coverage_seed　' + (coverage_seed ?? '未记录'),
+  ]
+  if (draws != null) strategy.push('计划抽取 draws　' + draws + ' 条路径')
+  const sections = [['签发时的采样配置', strategy.join('\n')]]
+  if (cross_checks != null) {
+    sections.push([
+      'Native 交叉检查',
+      '请求上限 cross_checks　' +
+        cross_checks +
+        ' 组\n不能从上限推算成功数。实际尝试组数见 attempted，确认拒绝组数见 confirmed_rejections。',
+    ])
+  }
+  return { inline, sections }
+}
+
+// Order the axes by the public menu indices. The signed combination can occupy any corner.
+export function nativeGrid(panel, signedRefs) {
+  const { choices, outcomes, sha256 } = panel ?? {}
+  const digest = (s) => typeof s === 'string' && /^[0-9a-f]{64}$/.test(s)
+  const pair = (a) => Array.isArray(a) && a.length === 2
+  if (
+    !digest(sha256) ||
+    !Number.isSafeInteger(choices) ||
+    choices < 2 ||
+    !Number.isSafeInteger(choices ** 2) ||
+    !pair(signedRefs) ||
+    !Array.isArray(outcomes) ||
+    outcomes.length !== 4
+  ) {
+    return null
+  }
+
+  const axes = [new Map(), new Map()]
+  const cells = new Map()
+  for (const cell of outcomes) {
+    if (
+      !pair(cell?.ids) ||
+      !pair(cell.refs) ||
+      typeof cell.accepted !== 'boolean' ||
+      !Number.isFinite(cell.credit) ||
+      !digest(cell.final)
+    ) {
+      return null
+    }
+    for (const i of [0, 1]) {
+      const id = cell.ids[i],
+        ref = cell.refs[i],
+        axis = axes[i]
+      if (!Number.isSafeInteger(id) || id < 0 || id >= choices) return null
+      if (typeof ref !== 'string' || !ref) return null
+      if (axis.has(id) && axis.get(id) !== ref) return null
+      axis.set(id, ref)
+    }
+    cells.set(cell.ids.join(','), cell)
+  }
+  const signed = outcomes[0]
+  if (
+    !signed.accepted ||
+    signed.refs.some((ref, i) => ref !== signedRefs[i]) ||
+    cells.size !== 4 ||
+    axes.some((axis) => axis.size !== 2 || new Set(axis.values()).size !== 2)
+  ) {
+    return null
+  }
+  // Only display fixed-final controls. Do not infer the result from the cell position.
+  for (const cell of outcomes) {
+    const swapped = (cell.ids[0] === signed.ids[0]) !== (cell.ids[1] === signed.ids[1])
+    if (swapped && (cell.accepted || cell.credit !== 0)) return null
+    if (!swapped && (!cell.accepted || cell.credit <= 0 || cell.final !== signed.final)) return null
+  }
+  const [rows, columns] = axes.map((axis) => [...axis.keys()].sort((a, b) => a - b))
+  return {
+    signed,
+    rows,
+    columns,
+    cells: rows.map((r) => columns.map((c) => cells.get(r + ',' + c))),
+    total: choices ** 2,
+  }
+}
+
+// A cell selection changes only this evidence card. It never selects a replay branch.
+export function showNativePanel(root, item) {
+  const panel = root.getElementById('nativePanel')
+  const coverage = root.getElementById('nativeCoverage')
+  const grid = root.getElementById('nativeGrid')
+  const detail = root.getElementById('nativeDetail')
+  panel.hidden = true
+  grid.replaceChildren()
+  detail.replaceChildren()
+  coverage.replaceChildren()
+  const matrix = nativeGrid(item.nativePanel, item.source.refs)
+  if (!matrix) return
+
+  const el = (tag, text = '') => {
+    const node = panel.ownerDocument.createElement(tag)
+    node.textContent = text
+    return node
+  }
+  const header = (scope, label) => {
+    const th = el('th', label)
+    th.scope = scope
+    return th
+  }
+  const { signed, rows, columns, cells, total } = matrix
+  coverage.append(
+    el('b', '4 / ' + total.toLocaleString('en-US')),
+    ' 种组合已核验（' + item.nativePanel.choices + '²）',
+  )
+  const headings = el('tr')
+  headings.append(el('th', '菜单'), ...columns.map((c) => header('col', 'P2 · ' + c)))
+  grid.append(headings)
+  let active
+  rows.forEach((r, i) => {
+    const row = el('tr')
+    row.append(header('row', 'P1 · ' + r))
+    cells[i].forEach((cell, j) => {
+      const td = el('td')
+      const button = el('button', cell.accepted ? '✓ 成功' : '× 拒绝')
+      const kind = cell.accepted ? '成功' : 'Binding 拒绝'
+      button.type = 'button'
+      button.className = cell.accepted ? 'accepted' : 'rejected'
+      button.setAttribute('aria-label', 'P1 ' + r + '，P2 ' + columns[j] + '，' + kind)
+      button.setAttribute('aria-pressed', 'false')
+      button.onclick = () => {
+        active?.setAttribute('aria-pressed', 'false')
+        button.setAttribute('aria-pressed', 'true')
+        active = button
+        const changed = cell.ids[0] === signed.ids[0] ? 'P2' : 'P1'
+        const label = cell === signed ? '当前签发' : cell.accepted ? '另一正例' : '交换 ' + changed
+        const status = el('strong', label + ' · ' + kind)
+        status.className = button.className
+        const head = el('div')
+        head.append(status, el('span', '末步贡献 ' + cell.credit))
+        const refs = el('div')
+        refs.append(...cell.refs.map((ref, k) => el('code', 'P' + (k + 1) + ' ' + ref)))
+        const final = el('code', cell.final.slice(0, 12))
+        final.title = cell.final
+        const caption = el('p', '终图 ')
+        caption.append(final)
+        if (cell !== signed && cell.final === signed.final) caption.append(' · 与签发终图相同')
+        detail.replaceChildren(head, refs, caption)
+      }
+      if (cell === signed) button.onclick()
+      td.append(button)
+      row.append(td)
+    })
+    grid.append(row)
+  })
+  panel.hidden = false
+}
+
 export function mountReplay(root, params, meta, close) {
   const $ = (id) => root.getElementById(id)
   const ds = params.get('dataset')
   const issuance = meta[ds]?.issuance
+  const sampling = samplingInfo(issuance?.request)
   const controller = new AbortController()
   const { signal } = controller
   let sampleURL = ''
@@ -34,7 +205,7 @@ export function mountReplay(root, params, meta, close) {
   root.addEventListener(
     'keydown',
     (event) => {
-      if (!$('dialog').open) sequence.handleKey(event)
+      if (!$('dialog').open && !$('nativePanel').contains(event.target)) sequence.handleKey(event)
     },
     { signal },
   )
@@ -63,7 +234,7 @@ export function mountReplay(root, params, meta, close) {
       [
         '抽样范围',
         issuance
-          ? '在当前独立分片内随机抽取一条已核验记录。连续抽取时跳过当前记录。这些记录尚未发布，没有合并池、继承范围或训练曝光。'
+          ? '在当前独立分片内随机抽取一条已核验记录。连续抽取时跳过当前记录。此分片尚未发布，没有合并池或继承范围。签发记录不提供训练曝光数据。'
           : '默认在本版发布库或新增分片中等概率抽取一条训练视图。连续抽样跳过当前记录。筛选只限定随机抽取。切换分支可以进入同一范围内的其他记录。勾选继承后也包含父版本的发布分片。这里没有早期 4,480 条基线和合并时的去重映射。',
       ],
       [
@@ -100,11 +271,13 @@ export function mountReplay(root, params, meta, close) {
         issuance
           ? '源码 ' +
             s.revision.slice(0, 8) +
-            ' · 原始 EggCC sum-divisors · 采样种子 ' +
+            ' · 原始 EggCC sum-divisors · 本条探索种子 ' +
             s.mine_seed +
-            '\n签发时已通过 Native 重放。此处只读已核验分片，序号从 0 计。没有模型评估或训练曝光。'
+            '\n签发时已通过 Native 重放。此处只读已核验分片，序号从 0 计。独立验证和训练曝光均未记录。'
           : '离线快照 rwkv-ablate.Tqkt8mKg/input.sqlite · 源码 d1369624\n来自发布记录的规范动作与匿名等价类投影。未执行模型或重新回放 Native。',
       ],
+      ...sampling.sections,
+      ...($('nativePanel').hidden ? [] : [['Native 交叉核验 SHA-256', item.nativePanel.sha256]]),
       ['程序 SHA-256', s.program],
       ['公开起点', s.group],
       [
@@ -117,22 +290,7 @@ export function mountReplay(root, params, meta, close) {
       ['Receipt', s.receipt],
       ...(issuance
         ? [
-            ...(issuance.request
-              ? [
-                  [
-                    '采样配置',
-                    issuance.request.prefix +
-                      ' · ' +
-                      (issuance.request.eligibility || 'observe') +
-                      ' · 覆盖种子 ' +
-                      issuance.request.coverage_seed +
-                      ' · ' +
-                      issuance.request.draws +
-                      ' 抽',
-                  ],
-                  ['签发摘要 SHA-256', issuance.summary],
-                ]
-              : []),
+            ...(issuance.summary ? [['签发摘要 SHA-256', issuance.summary]] : []),
             ['签发证据', s.evidence],
             ['目标顺序', s.order],
             ['原始程序与初态', s.world],
@@ -211,6 +369,7 @@ export function mountReplay(root, params, meta, close) {
       if (slot != null && !change) throw Error('新记录与原来的绑定前缀不符。')
       compare(change)
       item = res
+      showNativePanel(root, item)
 
       $('sample').inert = false
       $('sample').hidden = false
@@ -231,6 +390,13 @@ export function mountReplay(root, params, meta, close) {
           item.source.offset +
           '　　训练视图，非抽样日志。仅展示当前调用的公开端口和目标投影，等价类编号限本样本。',
       )
+      if (sampling.inline) {
+        $('provenance').prepend(
+          el('strong', '签发配置　'),
+          document.createTextNode(sampling.inline),
+          el('br'),
+        )
+      }
 
       const selected = filter()
       if (step == null && slot == null && ['three', 'fork3'].includes(selected)) {

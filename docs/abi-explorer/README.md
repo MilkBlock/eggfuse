@@ -47,8 +47,17 @@ DS2-H 的增量清单摘要前缀为 `30ecb03c`。GRID 是独立扩展，未进�
 | Fresh-Visible | 08abbe55 | 18 | 7 | 2 | 0 | 0 |
 | Fresh-Distinct | 08abbe55 | 21 | 6 | 6 | 2 | 0 |
 | Fresh-Wave | cb7ad92c | 12 | 5 | 4 | 0 | 0 |
+| Fresh-Novel | 17b9e658 | 21 | 7 | 4 | 0 | 0 |
+| Fresh-Shared | 3ed2bc04 | 12 | 5 | 2 | 0 | 0 |
+| Fresh-Relations | 12798d32 | 12 | 0 | 2 | 0 | 无分母 |
 
-[离线输入签名](offline/fresh_pins.py) 固定每次独立签发的来源和验收记录。导出结果为上表第一列后接 `.jsonl.gz`。目录之外不读样本。四个变体与原批次间会重叠。跨批核对用 `1c482af1` 重跑的原策略及四变体，要求原签发和复跑的顺序摘要相同。核对结果见质量页的「签发观察」。
+[离线输入签名](offline/fresh_pins.py) 固定每次独立签发的来源和验收记录。导出结果为上表第一列后接 `.jsonl.gz`。目录之外不读样本。八个分片共 130 条可读记录，存在跨批重复。首轮跨批核对用 `1c482af1` 重跑的原策略及四变体，要求原签发和复跑的顺序摘要相同。核对结果见质量页的「签发观察」。
+
+### 单独核对 Native 的交叉拒绝
+
+[打开 R90 的四格对照](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Relations&id=Fresh-Relations.1bb9f77558edfae9.10&step=3&target=1)。默认格对应签发记录。另一对原配及两对交叉来自离线核验。每次点格只更新证据，不替换 Token、目标或公开图。
+
+在分片目录中可选放置 `Fresh-Relations.native.json`，内容为主仓 `26efebbe` 对应的第二次签发摘要原件，SHA-256 前缀为 `cd3d8559`。加载时由 [native_panel.py](replay/native_panel.py) 核对完整摘要、公开菜单、前缀和正例回执。缺文件时只显示原回放，摘要或身份不符时拒绝加载。另三格不进入已签发清单、随机抽样或分叉计数。矩阵只覆盖公开域的 4/132,496，不能据此判定其他选择或模型能力。
 
 ## 质量对照与取证
 

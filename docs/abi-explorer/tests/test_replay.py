@@ -14,6 +14,7 @@ from replay.samples import Record, continuations
 def fixture(groups):
     """Small independent release scopes sharing a single public frame."""
     data = Samples.__new__(Samples)
+    data.panels = {}
     data.roots = defaultdict(list)
     data.samples, data.members, data.channels, data.meta, data.scopes = {}, {}, {}, {}, {}
     data.tables = {"program": [["Node", "relation", []]]}

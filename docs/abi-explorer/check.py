@@ -290,6 +290,7 @@ def check_contracts(data):
     link = re.compile(r"\[([^\[\]\n]+)\]\(/reference\?page=dataset-quality&review=off&([^)]+)\)")
     counts, pinned = set(), set()
     links, skipped = 0, Counter()
+    matrix_link = False
     for page in ("overview", "project-map", "dataset-quality", "token-stream", "metrics"):
         current = json.loads((docs / (page + ".json")).read_text(encoding="utf-8"))["versions"][0]
         assert link.search(current["summary"]), page
@@ -301,7 +302,10 @@ def check_contracts(data):
             scope = ds + ("+" if params.get("inherit") == "1" else "")
             assert mode in MODES + SHAPES, mode
             if "id" in params:
-                if scope == "Fresh-Distinct":
+                if scope == "Fresh-Relations":
+                    uid, step, slot = "Fresh-Relations.1bb9f77558edfae9.10", "3", 2
+                    matrix_link = True
+                elif scope == "Fresh-Distinct":
                     assert params["id"] in DISTINCT_PAIR
                     uid, step, slot = params["id"], "3", 2
                 else:
@@ -322,6 +326,20 @@ def check_contracts(data):
                 assert params["id"] in data.scopes[scope][mode], (scope, mode, params["id"])
                 view = data.sample(scope, mode, params["id"])
                 t = view["groups"][0]["tokens"][int(params["step"]) - 1]
+                if scope == "Fresh-Relations":
+                    assert t["slot"] == slot and view["source"]["rule"] == 90
+                    if data.panels:
+                        assert set(data.panels) == {uid}
+                        panel = view["nativePanel"]
+                        assert panel["choices"] == 364
+                        assert [x["accepted"] for x in panel["outcomes"]] == [
+                            True,
+                            True,
+                            False,
+                            False,
+                        ]
+                        assert panel["outcomes"][0]["refs"] == view["source"]["refs"]
+                    continue
                 assert t["slot"] == slot and len(t["options"]) == 2
                 branch = next(o["id"] for o in t["options"] if o["id"] != view["id"])
                 sibling = data.sample(scope, mode, branch)
@@ -337,7 +355,7 @@ def check_contracts(data):
             elif page == "dataset-quality" and re.fullmatch(r"(?:发布 |新增 )?[0-9,]+", label):
                 assert label.split()[-1] == f"{n:,}", (label, scope, n)
                 counts.add((scope, params.get("mode", "default")))
-    assert pinned == PINNED_BRANCHES.keys()
+    assert matrix_link and pinned == PINNED_BRANCHES.keys()
     for name in sorted(ISSUANCES.keys() - data.channels.keys()):
         print(f"SKIP {skipped[name]} optional {name} sample links: {name}.jsonl.gz not available")
     for name in data.channels:

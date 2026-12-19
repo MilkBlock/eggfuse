@@ -5,6 +5,7 @@ import secrets
 from collections import defaultdict
 from typing import NamedTuple
 
+from .native_panel import panels
 from .projection import project
 from .releases import ALL_SEGMENTS as SEGMENTS, ISSUANCES, checked_records
 
@@ -30,6 +31,7 @@ class Samples:
 
     def __init__(self, folder):
         self.frames, self.tables, self.samples, self.channels = {}, {}, {}, {}
+        self.panels = {}
         self.roots = defaultdict(list)
         self.meta, self.scopes, self.members = {}, {}, {}
         for name in SEGMENTS:
@@ -74,6 +76,13 @@ class Samples:
             positions.append(uid)
         if len(positions) != segment.count:
             raise ValueError(f"{name} requires {segment.count} views")
+        self.panels.update(
+            panels(
+                folder=path.parent,
+                name=name,
+                rows=((uid, json.loads(self.samples[uid].line)[1]) for uid in positions),
+            )
+        )
         self.channels[name] = positions
         self.meta[name] = {
             "count": segment.count,
@@ -141,6 +150,9 @@ class Samples:
         ports = json.loads(self.frames[source["frame"]])[2]
         tree = continuations(self._siblings(scope, record.root))
         options = [tree[record.refs[:i]] for i in range(len(record.refs))]
-        return project(
+        result = project(
             uid, record.release, source, ports, self.tables[source["program"]], options
         )
+        if uid in self.panels:
+            result["nativePanel"] = self.panels[uid]
+        return result

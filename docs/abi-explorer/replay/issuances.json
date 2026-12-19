@@ -215,5 +215,153 @@
       "prefixes": 5,
       "branching": 0
     }
+  },
+  "Fresh-Novel": {
+    "bank": "ff430825e268453f93dbdbab82996e1c5e113ca389b98cbdaedfc7dd716f2c7b",
+    "revision": "17b9e6583c46a9f9df517374823da4ab13899498",
+    "order": "ebed2e48f0bd40845d81c35d3c79d505c4ddd3f0963e670294e2dafdfbfbb981",
+    "evidence": "fd166ebe356ca5403bf473eb2f92c023cd78c4026de4d433f20f51042df35d2c",
+    "issued": 21,
+    "created": "2026-12-19T21:10:18.178944+00:00",
+    "counts": {
+      "candidates": 168,
+      "receiver_calls": 970,
+      "cross_round_duplicates": 241,
+      "selected": 24,
+      "productive": 23,
+      "repeat_ancestry": 2,
+      "probe/no gain": 1
+    },
+    "release": null,
+    "training_exposure": null,
+    "independent_validation": null,
+    "program": "d1423790c896fd40f6df577f4d79710721fde6954afba60989512a3a58bf38b6",
+    "sha256": "73095daa53b2951fde0e7c9c941e794209858bddb16f385518001472499d9104",
+    "label": "独立签发 · 未发布",
+    "summary": "26e0782fee4962710567401be58babd74d8ea8c7ef56d0a13c92351bf4176ef4",
+    "positions": 137,
+    "refs": 45,
+    "arity": {
+      "1": 4,
+      "2": 10,
+      "3": 7
+    },
+    "draws": {
+      "all": 21,
+      "fork": 4,
+      "late": 0
+    },
+    "request": {
+      "seed": 841710,
+      "rounds": 16,
+      "trials": 120,
+      "draws": 24,
+      "program": "sum-divisors",
+      "coverage_seed": 35717,
+      "prefix": "feeders",
+      "eligibility": "visible",
+      "prefer_novel": true
+    },
+    "third": {
+      "prefixes": 7,
+      "branching": 0
+    }
+  },
+  "Fresh-Shared": {
+    "bank": "e4e0d35c1ed7592537b7be7db769ec21313e417fbd0387a6061360bb823f6494",
+    "revision": "3ed2bc04a39a9c28c919a460ddfed7e8fcfd9ba0",
+    "order": "f6e9a64d77ac8e0394c710e7d032464d65a22f54ff268f997340da7be1072306",
+    "evidence": "2c5a53fc18e65e0db01e64faee5e0cb2b43c957111da54e6fe497f0fd68cc5af",
+    "issued": 12,
+    "created": "2026-12-19T21:25:31.763700+00:00",
+    "counts": {
+      "candidates": 51,
+      "receiver_calls": 397,
+      "cross_round_duplicates": 43,
+      "selected": 12,
+      "productive": 12
+    },
+    "release": null,
+    "training_exposure": null,
+    "independent_validation": null,
+    "program": "d1423790c896fd40f6df577f4d79710721fde6954afba60989512a3a58bf38b6",
+    "sha256": "b8f5cfb1f7984c2d95a63931a7f03812d5c11684d6b47ed91c9525775c5a2c21",
+    "label": "独立签发 · 未发布",
+    "summary": "36f13a5823823d46031f20e69df97b7db33d6dbaca76af3b06abf346fa6b7673",
+    "positions": 59,
+    "refs": 29,
+    "arity": {
+      "2": 7,
+      "3": 5
+    },
+    "draws": {
+      "all": 12,
+      "fork": 2,
+      "late": 0
+    },
+    "request": {
+      "seed": 3,
+      "rounds": 12,
+      "trials": 120,
+      "draws": 12,
+      "program": "sum-divisors",
+      "coverage_seed": 35717,
+      "prefix": "shared",
+      "eligibility": "visible",
+      "prefer_novel": false,
+      "cross_checks": 4
+    },
+    "third": {
+      "prefixes": 5,
+      "branching": 0
+    }
+  },
+  "Fresh-Relations": {
+    "bank": "22c0bb44a2c9b69f20be7fcb86f0f0aba453b10030b3f23cee71313ee3b69362",
+    "revision": "12798d328ecafe57d707f33468b028bf800698ac",
+    "order": "daddf23c0c8e5fd0aec97eea2fccc355bc4578fb3b87a48f13bcfabb9944f070",
+    "evidence": "754acce04ed6e6508566d170c957825cb4b3e4b0ad3adfb499054dd1bfc65a7b",
+    "issued": 12,
+    "created": "2026-12-19T21:30:53.460481+00:00",
+    "counts": {
+      "candidates": 72,
+      "receiver_calls": 348,
+      "cross_round_duplicates": 6,
+      "selected": 12,
+      "productive": 12
+    },
+    "release": null,
+    "training_exposure": null,
+    "independent_validation": null,
+    "program": "d1423790c896fd40f6df577f4d79710721fde6954afba60989512a3a58bf38b6",
+    "sha256": "6c54f60d54bf89fca5eb90fd0a83ba72a040823e95910683b4a0c4fdf1db7865",
+    "label": "独立签发 · 未发布",
+    "summary": "cdc0ff76efa991d3c4e6c71b68f0a0e5f57cafe9c01cb4189752d3a6d7fc0e58",
+    "positions": 92,
+    "refs": 24,
+    "arity": {
+      "2": 12
+    },
+    "draws": {
+      "all": 12,
+      "fork": 2,
+      "late": 0
+    },
+    "request": {
+      "seed": 3,
+      "rounds": 12,
+      "trials": 120,
+      "draws": 12,
+      "program": "sum-divisors",
+      "coverage_seed": 35717,
+      "prefix": "relations",
+      "eligibility": "visible",
+      "prefer_novel": false,
+      "cross_checks": 4
+    },
+    "third": {
+      "prefixes": 0,
+      "branching": 0
+    }
   }
 }

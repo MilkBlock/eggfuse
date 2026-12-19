@@ -58,6 +58,18 @@
     <small id="caution"></small>
     <button id="revisit">切回上一条</button>
   </div>
+  <section class="paper" id="nativePanel" aria-labelledby="nativeTitle" hidden>
+    <header>
+      <h3 id="nativeTitle">Native 交叉核验 <span>离线实测</span></h3>
+      <p id="nativeCoverage"></p>
+      <p>仅有部分真值，未使用模型输出。</p>
+    </header>
+    <div class="native-matrix">
+      <table id="nativeGrid" aria-label="P1 为行，P2 为列，菜单下标从 0 开始"></table>
+      <p>下标从 0 开始。点格查看证据，回放不变。</p>
+    </div>
+    <div id="nativeDetail" aria-live="polite" aria-atomic="true"></div>
+  </section>
   <div class="workspace">
     <section id="canvas" class="paper">
       <div class="canvasbar">

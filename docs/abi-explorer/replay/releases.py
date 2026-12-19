@@ -105,6 +105,23 @@ def _check_series(issue):
         or not _text(request["program"])
         or any(k in request and not _text(request[k]) for k in ("prefix", "eligibility"))
         or ("prefer_novel" in request and type(request["prefer_novel"]) is not bool)
+        or (
+            "cross_checks" in request
+            and (
+                not _integer(request["cross_checks"])
+                or request["cross_checks"] > 4
+                or request["cross_checks"]
+                and request.get("eligibility") != "visible"
+            )
+        )
+        or (
+            "cross_panel" in request
+            and (
+                type(request["cross_panel"]) is not bool
+                or request["cross_panel"]
+                and not request.get("cross_checks")
+            )
+        )
         or counts["selected"] > request["draws"]
         or counts["receiver_calls"] > request["rounds"] * request["trials"]
     ):

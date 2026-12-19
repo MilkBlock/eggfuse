@@ -88,6 +88,20 @@ class QualitySeriesTest(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 self.verify(dict(receipt, request={**request, key: value}))
 
+    def test_bounded_optional_control_settings(self):
+        issue = example()
+        req = dict(issue["request"], eligibility="visible", cross_checks=4, cross_panel=True)
+        self.assertEqual(self.verify(dict(issue, request=req)).count, 4)
+        for patch in (
+            dict(cross_checks=0),
+            dict(cross_checks=5),
+            dict(cross_checks=True),
+            dict(eligibility="observe"),
+            dict(cross_panel=0),
+        ):
+            with self.subTest(patch=patch), self.assertRaises(ValueError):
+                self.verify(dict(issue, request=dict(req, **patch)))
+
     def test_counts_require_real_nonnegative_integers(self):
         for block in ("counts", "draws", "request", "arity", "third"):
             for key, n in example()[block].items():
