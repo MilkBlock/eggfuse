@@ -64,6 +64,23 @@ DS2-H 的增量清单摘要前缀为 `30ecb03c`。GRID 是独立扩展，未进�
 
 [离线导出器](offline/index_export.py) 按顺序接收 `kept.json` 的绝对路径与 SHA-256、原始压缩分片目录、签发摘要目录和分片目录下 `sha256.json` 的 SHA-256。核对位置、回执与原始投影后，向标准输出写 gzip 数据。只能写到仓库外的空白新目的地。站点可选加载 `Fresh-Union.jsonl.gz`。由 [inventory.py](replay/inventory.py) 比对原 bank 和零基偏移。未加载时不回退到单独分片，保留位置索引不授予训练许可。
 
+### 比较追加复测后的快照
+
+[从 Fresh-Expanded 抽一条](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Expanded)。在 23 批之后追加 6 批，514 → 204 → 142，有 17 个分片贡献记录，290 个有序 REF，29 条至少三槽、37 条有任意分叉、两条可换后槽、第三槽分叉 0 条。新增 13 条中只有一条为三槽。
+
+两份快照有重叠。站点独立加载 `Fresh-Expanded.jsonl.gz` 和 `Fresh-Union.jsonl.gz`，对照 [expanded.json](replay/expanded.json) 与 [inventory.json](replay/inventory.json)。两边分别校验、建索引，无法跨快照切换分支或继承。点[去重与分叉对照](web/inventory.mjs)里的批次切换范围，再点数字可在原表对应行随机回放。第三槽分叉只以至少三槽的记录为分母。
+
+### 五个父槽如何联动
+
+[打开 P3 和 P4 的交叉核验](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Tuples&id=Fresh-Tuples.6ae809fe6c29e6d3.4&step=4&target=1)。这次沿用 sum-divisors 原始规则，从实际菜单中优先选择元组类型和索引的生产步骤。AideDoc 在五槽调用上展示 P3、P4 的四种组合。其余三个槽位保持不变。两条原配的终图不同。第三槽可换并不意味着第四槽可以独立选择。
+
+| 单列分片 | 主仓 | 可回放 | 至少三槽 | 第三槽可换 | 分叉前缀 / 第三槽前缀 |
+|---|---|---:|---:|---:|---:|
+| Fresh-Tuples | 9b2d3338 | 7 | 7 | 7 | 3 / 3 |
+| Fresh-Tuples16 | 9b2d3338 | 21 | 21 | 11 | 5 / 15 |
+
+与上面的 29 批快照分开加载。两份文件名均为分片名后接 `.jsonl.gz`。可在同一私有目录放置 `Fresh-Tuples.native.json`（签发摘要前缀 6040b8bc）。[后端](replay/native_panel.py) 核对同一 bank 的两个已签发端点及交叉拒绝，[四格组件](web/native-grid.mjs) 保留每格完整五槽和菜单分母。在 7 条签发记录中仅 6 条是配对核验的端点，另一条允许正常回放，不挂接其它样本的证据。大分片的抽样与小分片隔离。
+
 ### 单独核对 Native 的交叉拒绝
 
 [打开 R90 的四格对照](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Relations&id=Fresh-Relations.1bb9f77558edfae9.10&step=3&target=1)。默认格对应签发记录。另一对原配及两对交叉来自离线核验。每次点格只更新证据，不替换 Token、目标或公开图。

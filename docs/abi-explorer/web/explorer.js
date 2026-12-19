@@ -1,3 +1,5 @@
+import { nativeGrid } from './native-grid.mjs'
+export { nativeGrid }
 import { branchChange, mountComparison } from './comparison.mjs'
 import { mountRetention } from './retention.mjs'
 import { mountSequence } from './token-sequence.js'
@@ -47,71 +49,6 @@ export function samplingInfo(request) {
   return { inline, sections }
 }
 
-// Order the axes by the public menu indices. The signed combination can occupy any corner.
-export function nativeGrid(panel, signedRefs) {
-  const { choices, outcomes, sha256 } = panel ?? {}
-  const digest = (s) => typeof s === 'string' && /^[0-9a-f]{64}$/.test(s)
-  const pair = (a) => Array.isArray(a) && a.length === 2
-  if (
-    !digest(sha256) ||
-    !Number.isSafeInteger(choices) ||
-    choices < 2 ||
-    !Number.isSafeInteger(choices ** 2) ||
-    !pair(signedRefs) ||
-    !Array.isArray(outcomes) ||
-    outcomes.length !== 4
-  ) {
-    return null
-  }
-
-  const axes = [new Map(), new Map()]
-  const cells = new Map()
-  for (const cell of outcomes) {
-    if (
-      !pair(cell?.ids) ||
-      !pair(cell.refs) ||
-      typeof cell.accepted !== 'boolean' ||
-      !Number.isFinite(cell.credit) ||
-      !digest(cell.final)
-    ) {
-      return null
-    }
-    for (const i of [0, 1]) {
-      const id = cell.ids[i],
-        ref = cell.refs[i],
-        axis = axes[i]
-      if (!Number.isSafeInteger(id) || id < 0 || id >= choices) return null
-      if (typeof ref !== 'string' || !ref) return null
-      if (axis.has(id) && axis.get(id) !== ref) return null
-      axis.set(id, ref)
-    }
-    cells.set(cell.ids.join(','), cell)
-  }
-  const signed = outcomes[0]
-  if (
-    !signed.accepted ||
-    signed.refs.some((ref, i) => ref !== signedRefs[i]) ||
-    cells.size !== 4 ||
-    axes.some((axis) => axis.size !== 2 || new Set(axis.values()).size !== 2)
-  ) {
-    return null
-  }
-  // Only display fixed-final controls. Do not infer the result from the cell position.
-  for (const cell of outcomes) {
-    const swapped = (cell.ids[0] === signed.ids[0]) !== (cell.ids[1] === signed.ids[1])
-    if (swapped && (cell.accepted || cell.credit !== 0)) return null
-    if (!swapped && (!cell.accepted || cell.credit <= 0 || cell.final !== signed.final)) return null
-  }
-  const [rows, columns] = axes.map((axis) => [...axis.keys()].sort((a, b) => a - b))
-  return {
-    signed,
-    rows,
-    columns,
-    cells: rows.map((r) => columns.map((c) => cells.get(r + ',' + c))),
-    total: choices ** 2,
-  }
-}
-
 // A cell selection changes only this evidence card. It never selects a replay branch.
 export function showNativePanel(root, item) {
   const panel = root.getElementById('nativePanel')
@@ -135,31 +72,36 @@ export function showNativePanel(root, item) {
     th.scope = scope
     return th
   }
-  const { signed, rows, columns, cells, total } = matrix
+  const { signed, rows, columns, cells, total, slots, width } = matrix
+  const [x, y] = slots
+  const left = 'P' + (x + 1),
+    right = 'P' + (y + 1)
+  grid.setAttribute('aria-label', left + ' 为行，' + right + ' 为列，菜单下标从 0 开始')
   coverage.append(
     el('b', '4 / ' + total.toLocaleString('en-US')),
-    ' 种组合已核验（' + item.nativePanel.choices + '²）',
+    ' 种组合已核验（' + item.nativePanel.choices + (width === 5 ? '⁵）' : '²）'),
+    width === 5 ? ' · 固定 P1、P2、P5 · 两正例终图不同' : ' · 两正例终图相同',
   )
   const headings = el('tr')
-  headings.append(el('th', '菜单'), ...columns.map((c) => header('col', 'P2 · ' + c)))
+  headings.append(el('th', '菜单'), ...columns.map((c) => header('col', right + ' · ' + c)))
   grid.append(headings)
   let active
   rows.forEach((r, i) => {
     const row = el('tr')
-    row.append(header('row', 'P1 · ' + r))
+    row.append(header('row', left + ' · ' + r))
     cells[i].forEach((cell, j) => {
       const td = el('td')
       const button = el('button', cell.accepted ? '✓ 成功' : '× 拒绝')
       const kind = cell.accepted ? '成功' : 'Binding 拒绝'
       button.type = 'button'
       button.className = cell.accepted ? 'accepted' : 'rejected'
-      button.setAttribute('aria-label', 'P1 ' + r + '，P2 ' + columns[j] + '，' + kind)
+      button.setAttribute('aria-label', left + ' ' + r + '，' + right + ' ' + columns[j] + '，' + kind)
       button.setAttribute('aria-pressed', 'false')
       button.onclick = () => {
         active?.setAttribute('aria-pressed', 'false')
         button.setAttribute('aria-pressed', 'true')
         active = button
-        const changed = cell.ids[0] === signed.ids[0] ? 'P2' : 'P1'
+        const changed = cell.ids[x] === signed.ids[x] ? right : left
         const label = cell === signed ? '当前签发' : cell.accepted ? '另一正例' : '交换 ' + changed
         const status = el('strong', label + ' · ' + kind)
         status.className = button.className
@@ -171,7 +113,8 @@ export function showNativePanel(root, item) {
         final.title = cell.final
         const caption = el('p', '终图 ')
         caption.append(final)
-        if (cell !== signed && cell.final === signed.final) caption.append(' · 与签发终图相同')
+        if (cell !== signed && cell.accepted)
+          caption.append(cell.final === signed.final ? ' · 与签发终图相同' : ' · 与签发终图不同')
         detail.replaceChildren(head, refs, caption)
       }
       if (cell === signed) button.onclick()

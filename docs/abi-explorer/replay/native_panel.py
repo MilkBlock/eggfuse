@@ -4,8 +4,11 @@ import hashlib
 import json
 from itertools import product
 
-# A second, isolated study observed both exchanges after sealing the same order.
-PINS = {"Fresh-Relations": "cd3d8559ae0da6da7a52d9676f9296a02e70a2a5fa88ac07fb3417913b741835"}
+PINS = {
+    # A second, isolated study observed both exchanges after sealing the same order.
+    "Fresh-Relations": "cd3d8559ae0da6da7a52d9676f9296a02e70a2a5fa88ac07fb3417913b741835",
+    "Fresh-Tuples": "6040b8bc522f3974e87583f84accd4c37255d9fd75df2cc3cc4ac9e939723972",
+}
 
 
 def _require(value):
@@ -13,29 +16,21 @@ def _require(value):
         raise ValueError("inconsistent Native control evidence")
 
 
-def _project(pair, row):
+def _outcomes(pair, varying):
+    """Check a full two-by-two exchange while retaining all fixed REF positions."""
     panel = pair["panel"]
     truth = panel["structural"]
     observations = pair["outcomes"]
     size = pair["choices"]
     paid = pair["paid_each"]
     _require(
-        pair["width"] == 2
-        and len(observations) == 4
-        and pair["rule"] == row["rule"]
-        and pair["run"] == row["run"]
-        and row["sizes"][-2:] == [size, size]
-        and pair["fixed_final_witness"] is True
-        and panel["varying"] == [1, 2]
-        and panel["unresolved"] == 0
-        and truth["joint"] is True
-        and truth["complete_menu"] is True
+        len(observations) == 4
+        and panel["varying"] == varying and panel["unresolved"] == 0
+        and truth["joint"] is True and truth["complete_menu"] is True
         and truth["complete_truth"] is False
-        and truth["domain"] == size**2
-        and truth["unobserved"] == size**2 - 4
+        and truth["domain"] == size ** pair["width"]
+        and truth["unobserved"] == truth["domain"] - 4
     )
-    a, b = observations[:2]
-    _require(a["receipt"] == row["receipt"] and a["final"] == b["final"])
     outcomes = []
     addresses = {}
     for i, obs in enumerate(observations):
@@ -45,7 +40,7 @@ def _project(pair, row):
             and obs["accepted"] == paid - int(not ok)
             and obs["rejected"] == ({} if ok else {"binding": 1})
             and (obs["terminal_credit"] > 0 if ok else obs["terminal_credit"] == 0)
-            and len(obs["ids"]) == 2
+            and len(obs["ids"]) == pair["width"]
         )
         refs = []
         for idx, address in zip(obs["ids"], obs["refs"], strict=True):
@@ -62,14 +57,106 @@ def _project(pair, row):
                 final=obs["final"],
             )
         )
+    a, b = outcomes[:2]
     options = [set(slot) for slot in zip(a["ids"], b["ids"], strict=True)]
     _require(
-        outcomes[0]["refs"] == row["refs"]
-        and len(set(addresses.values())) == len(addresses)
-        and all(len(s) == 2 for s in options)
+        len(set(addresses.values())) == len(addresses)
+        and [i for i, slot in enumerate(options, 1) if len(slot) == 2] == varying
         and {tuple(x["ids"]) for x in outcomes} == set(product(*options))
     )
+    return outcomes
+
+
+def _project(pair, row):
+    size = pair["choices"]
+    _require(
+        pair["width"] == 2
+        and pair["rule"] == row["rule"]
+        and pair["run"] == row["run"]
+        and row["sizes"][-2:] == [size, size]
+        and pair["fixed_final_witness"] is True
+    )
+    outcomes = _outcomes(pair, [1, 2])
+    a, b = pair["outcomes"][:2]
+    _require(a["receipt"] == row["receipt"] and a["final"] == b["final"])
+    _require(outcomes[0]["refs"] == row["refs"])
     return dict(choices=size, outcomes=outcomes)
+
+
+def _tuple_rows(data, rows):
+    """Join by source index. The two bank positions need not be adjacent or in probe order."""
+    decisions = {d["index"]: d for d in data["decisions"]}
+    _require(len(decisions) == len(data["decisions"]) and all(type(i) is int for i in decisions))
+    issued = {}
+    for index, (uid, row) in enumerate(rows):
+        source = row["source_index"]
+        draw = decisions.get(source)
+        _require(
+            type(source) is int and source not in issued and draw is not None
+            and type(draw.get("index_in_bank")) is int and type(row["index"]) is int
+            and draw.get("index_in_bank") == row["index"] == index
+            and draw["diagnostic"] == "productive" and "excluded" not in draw
+            and draw["publication"] == row["publication"]
+            and draw["key"][0] == row["group"]
+            and all(row[k] == data[k] for k in ("bank", "evidence", "revision", "order"))
+            and all(row[k] == data["signature"][k] for k in ("world", "program"))
+            and row["source_id"] == data["signature"]["source"]
+        )
+        issued[source] = (uid, row)
+    _require(len(issued) == data["issued"])
+    _require(issued.keys() == {i for i, d in decisions.items() if "index_in_bank" in d})
+    excluded = {i for i, d in decisions.items() if d.get("excluded") == "repeat_ancestry"}
+    return issued, excluded
+
+
+def _tuple_panels(data, rows):
+    probe = data["cross"]
+    _require(
+        data["status"] == "VERIFIED_SHARD"
+        and data["independent_validation"] is None and probe["independent_validation"] is None
+        and probe["confirmed_rejections"] == probe["attempted"] == len(probe["pairs"])
+        and probe["same_final_rejections"] == 0
+    )
+    issued, excluded = _tuple_rows(data, rows)
+    result = {}
+    for pair in probe["pairs"]:
+        panel = pair["panel"]
+        size = pair["choices"]
+        _require(
+            pair["rule"] == 105 and pair["run"] == 9 and pair["width"] == 5
+            and pair["identical_positive_finals"] is False
+            and pair["productive_witness"] is True and pair["fixed_final_witness"] is None
+            and pair["crossed_slot"] == 3 and panel["combinations"] == 4
+            and panel["productive"] == panel["rejected_binding"] == 2
+        )
+        outcomes = _outcomes(pair, [3, 4])
+        a, b, c, d = pair["outcomes"]
+        _require(
+            a["final"] != b["final"] and a["index"] != b["index"]
+            and type(a["index"]) is int and type(b["index"]) is int
+            and c["index"] is None and d["index"] is None
+        )
+        # Both endpoints of one probe were excluded by ancestry deduplication.
+        if a["index"] in excluded and b["index"] in excluded:
+            continue
+        _require(a["index"] in issued and b["index"] in issued)
+        endpoints = [issued[a["index"]], issued[b["index"]]]
+        left, right = (row for _, row in endpoints)
+        _require(all(left[k] == right[k] for k in ("group", "frame", "prefix_receipt", "kind")))
+        for i, (uid, row) in enumerate(endpoints):
+            _require(
+                uid not in result and row["rule"] == pair["rule"] and row["run"] == pair["run"]
+                and row["sizes"][-5:] == [size] * 5
+                and row["receipt"] == pair["outcomes"][i]["receipt"]
+                and row["refs"] == outcomes[i]["refs"]
+            )
+            # Reverse the two positives and their corresponding crosses for the second replay.
+            result[uid] = dict(
+                sha256=PINS["Fresh-Tuples"], choices=size, varying=[3, 4], fixedFinal=False,
+                outcomes=[outcomes[j] for j in ((1, 0, 3, 2) if i else (0, 1, 2, 3))],
+            )
+    _require(result)
+    return result
 
 
 def panels(folder, name, rows):
@@ -91,6 +178,8 @@ def panels(folder, name, rows):
         and data["training_exposure"] is None
         and data["release"] is None
     )
+    if name == "Fresh-Tuples":
+        return _tuple_panels(data, rows)
     eligible = {
         p["outcomes"][0]["index"]: p
         for p in probe["pairs"]

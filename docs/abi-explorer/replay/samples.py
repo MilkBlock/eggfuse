@@ -48,6 +48,7 @@ class Samples:
 
     def _load(self, path, name):
         segment = SEGMENTS[name]
+        scope = inventory.INVENTORIES.get(name)
         positions = []
         for kind, key, value in checked_records(path, segment):
             if kind != "sample":
@@ -56,9 +57,11 @@ class Samples:
                     raise ValueError(f"conflicting {kind} for {key}")
                 continue
             row = key
-            if name == inventory.NAME:
-                batch, index = inventory.POSITIONS[len(positions)]
-                inventory.require_row(row, batch, index, inventory.META)
+            if scope is not None:
+                if len(positions) >= len(scope.positions):
+                    raise ValueError(f"unexpected additional inventory row in {name}")
+                batch, index = scope.positions[len(positions)]
+                inventory.require_row(row, batch, index, scope.meta)
             if name in ISSUANCES:
                 receipt = ISSUANCES[name]
                 if row["index"] != len(positions) or any(
@@ -97,9 +100,9 @@ class Samples:
             "sha256": segment.sha256,
         }
 
-        if name == inventory.NAME:
+        if scope is not None:
             self.meta[name]["inventory"] = {
-                k: inventory.META[k] for k in ("index", "order", "studies", "counts")
+                k: scope.meta[k] for k in ("index", "order", "studies", "counts")
             }
         if name in ISSUANCES:
             self.meta[name]["issuance"] = ISSUANCES[name]
@@ -142,6 +145,10 @@ class Samples:
         combined = len(names) > 1
         meta["combined" if combined else "own"] = {k: len(v) for k, v in draws.items()}
         meta["shapeCombined" if combined else "shapeOwn"] = {k: len(v) for k, v in shapes.items()}
+        if "inventory" in meta:
+            expected = inventory.INVENTORIES[scope].meta
+            if meta["own"] != expected["draws"] or meta["shapeOwn"] != expected["shape"]:
+                raise ValueError(f"inventory draw counts differ in {scope}")
 
     def sample(self, scope, mode, uid, exclude=""):
         # The filter controls random draws. Following an earlier branch may change later eligibility.
@@ -162,9 +169,10 @@ class Samples:
         result = project(
             uid, record.release, source, ports, self.tables[source["program"]], options
         )
-        if record.release == inventory.NAME:
-            batch = next(b for b in inventory.META["sources"] if b["bank"] == source["bank"])
-            result["origin"] = {k:batch[k] for k in ("request","summary")}
+        if record.release in inventory.INVENTORIES:
+            manifest = inventory.INVENTORIES[record.release].meta
+            batch = next(b for b in manifest["sources"] if b["bank"] == source["bank"])
+            result["origin"] = {k: batch[k] for k in ("request", "summary")}
         if uid in self.panels:
             result["nativePanel"] = self.panels[uid]
         return result

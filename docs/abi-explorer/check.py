@@ -36,6 +36,7 @@ EXPECTED_SHAPES = {
 }
 # A step is a one-based Token position, not the one-based REF slot.
 PINNED_BRANCHES = {
+    "Fresh-Tuples": ("Fresh-Tuples.6ae809fe6c29e6d3.4", "4", 3),
     "DS1-grid": ("DS1-grid.bd3bbe0d229603ce.31", "8", 3),
     FRESH: ("Fresh-EggCC.adc716410aa3a760.1", "3", 2),
     "Fresh-Finish": ("Fresh-Finish.fed358b4f1503a4f.1", "3", 2),
@@ -43,12 +44,12 @@ PINNED_BRANCHES = {
 DISTINCT_PAIR = ("Fresh-Distinct.e7a21c6e8be270ef.10", "Fresh-Distinct.e7a21c6e8be270ef.12")
 
 
-UNPUBLISHED = {**ISSUANCES, inventory.NAME: inventory.META}
+UNPUBLISHED = {**ISSUANCES, **{name: scope.meta for name, scope in inventory.INVENTORIES.items()}}
 
 
 def issuance_counts(name):
-    if name == inventory.NAME:
-        return inventory.META["draws"]
+    if name in inventory.INVENTORIES:
+        return inventory.INVENTORIES[name].meta["draws"]
     counts = FRESH_COUNTS if name == FRESH else ISSUANCES[name]["draws"]
     assert counts.keys() == set(MODES) and all(type(n) is int for n in counts.values()), name
     assert 0 <= counts["late"] <= counts["fork"] <= counts["all"] == ISSUANCES[name]["issued"], name
@@ -200,22 +201,8 @@ def check_scopes(data):
 
 def check_issuance(data):
     """Keep independent training views out of every published and inherited scope."""
-    if inventory.NAME in data.channels:
-        name = inventory.NAME
-        assert data.meta[name]["inventory"]["index"] == inventory.META["index"]
-        assert data.meta[name]["pool"] is None and data.meta[name]["release"] is None
-        assert data.members[name] == {name}
-        assert data.meta[name]["shapeOwn"] == inventory.META["shape"]
-        records = [json.loads(data.samples[uid].line)[1] for uid in data.channels[name]]
-        assert dict(Counter(str(len(row["refs"])) for row in records)) == inventory.META["arity"]
-        assert sum(len(row["refs"]) for row in records) == inventory.META["refs"]
-        assert len({row["rule"] for row in records}) == inventory.META["rules"]
-        assert all(name not in members for scope,members in data.members.items() if scope != name)
-        for uid,(batch,idx) in zip(data.channels[name],inventory.POSITIONS,strict=True):
-            example = data.sample(name,"all",uid)
-            check_view(data,name,example)
-            inventory.require_row(example["source"],batch,idx,inventory.META)
-            assert example["origin"]["summary"] == batch["summary"]
+    for name in inventory.INVENTORIES.keys() & data.channels.keys():
+        check_inventory(data, name)
     for name in SEGMENTS:
         assert "issuance" not in data.meta[name]
         assert data.meta[name]["release"] == SEGMENTS[name].release
@@ -223,6 +210,34 @@ def check_issuance(data):
     for name in ISSUANCES:
         if name in data.channels:
             check_issued_views(data, name)
+
+
+def check_inventory(data, name):
+    manifest, positions = inventory.INVENTORIES[name]
+    meta = data.meta[name]
+    assert meta["inventory"] == {k: manifest[k] for k in ("index", "order", "studies", "counts")}
+    assert meta["pool"] is None and meta["release"] is None
+    assert not {"combined", "shapeCombined", "issuance"}.intersection(meta)
+    assert data.members[name] == {name}
+    assert meta["own"] == manifest["draws"] and meta["shapeOwn"] == manifest["shape"]
+    assert meta["sha256"] == manifest["sha256"]
+    for scope, members in data.members.items():
+        if scope != name:
+            assert name not in members
+            check_hidden(data, scope, data.channels[name][0])
+            check_hidden(data, name, data.scopes[scope]["all"][0])
+    arity, rules = Counter(), set()
+    for uid, (batch, idx) in zip(data.channels[name], positions, strict=True):
+        assert uid.startswith(name + ".") and data.samples[uid].release == name
+        example = data.sample(name, "all", uid)
+        check_view(data, name, example)
+        source = example["source"]
+        inventory.require_row(source, batch, idx, manifest)
+        assert example["origin"] == {k: batch[k] for k in ("summary", "request")}
+        arity[str(len(source["refs"]))] += 1
+        rules.add(source["rule"])
+    assert arity == manifest["arity"] and len(rules) == manifest["rules"]
+    assert sum(int(k) * n for k, n in arity.items()) == manifest["refs"]
 
 
 def check_issued_views(data, name):
@@ -306,6 +321,34 @@ def check_branch_links(data):
     raise AssertionError("no eligible late-to-early branch fixture found")
 
 
+def check_tuple_witness(data, view, token):
+    scope = "Fresh-Tuples"
+    assert token["slot"] == 3 and len(token["options"]) == 3
+    assert set(data.scopes[scope]["fork3"]) == set(data.channels[scope])
+    first = view["source"]
+    assert first["rule"] == 105 and first["run"] == 9
+    assert first["refs"] == ["(1,76,1)", "(1,78,1)", "(1,80,1)", "(6,1,5)", "(1,2,1)"]
+    for option in token["options"]:
+        if option["id"] == view["id"]:
+            continue
+        other = data.sample(scope, "fork3", option["id"])
+        assert other["frames"][0] == view["frames"][0]
+        assert other["frames"][1] != view["frames"][1]
+        refs = other["source"]["refs"]
+        assert [i+1 for i,(a,b) in enumerate(zip(first["refs"], refs, strict=True)) if a!=b] == [3,4]
+    attached = {u for u in data.panels if u.startswith(scope+".")}
+    if attached:
+        assert len(attached) == 6
+        for uid in attached:
+            sample = data.sample(scope, "fork3", uid)
+            panel = sample["nativePanel"]
+            assert panel["varying"] == [3,4] and panel["fixedFinal"] is False
+            assert panel["outcomes"][0]["refs"] == sample["source"]["refs"]
+            assert [x["accepted"] for x in panel["outcomes"]] == [True, True, False, False]
+        assert view["nativePanel"]["choices"] == 382
+        assert view["nativePanel"]["outcomes"][0]["ids"] == [167,168,169,370,130]
+
+
 def check_contracts(data):
     """Keep the links and counts in the current website in sync with the release index."""
     docs = Path(__file__).resolve().parents[1] / "abi-contracts"
@@ -322,7 +365,12 @@ def check_contracts(data):
             ds = params["dataset"]
             mode = params.get("mode", "all")
             scope = ds + ("+" if params.get("inherit") == "1" else "")
+            count_link = page == "dataset-quality" and re.fullmatch(r"(?:发布 |新增 )?[0-9,]+", label)
             assert mode in MODES + SHAPES, mode
+            if ds == inventory.EXPANDED and ds not in inventory.INVENTORIES:
+                assert scope == ds
+                skipped[ds] += 1
+                continue
             if "id" in params:
                 if scope == "Fresh-Relations":
                     uid, step, slot = "Fresh-Relations.1bb9f77558edfae9.10", "3", 2
@@ -336,7 +384,13 @@ def check_contracts(data):
                 assert (params["id"], params["step"], params["target"]) == (uid, step, "1")
             if ds in UNPUBLISHED:
                 assert scope == ds
-                if mode in MODES:
+                if ds in inventory.INVENTORIES:
+                    receipt = inventory.INVENTORIES[ds].meta
+                    expected = receipt["draws" if mode in MODES else "shape"][mode]
+                    assert expected > 0, (scope, mode, "empty sample link")
+                    if count_link:
+                        assert label.split()[-1] == f"{expected:,}", (label, scope, expected)
+                elif mode in MODES:
                     assert issuance_counts(ds)[mode] > 0, (scope, mode, "empty sample link")
                 if ds not in data.channels:
                     skipped[ds] += 1
@@ -350,8 +404,9 @@ def check_contracts(data):
                 t = view["groups"][0]["tokens"][int(params["step"]) - 1]
                 if scope == "Fresh-Relations":
                     assert t["slot"] == slot and view["source"]["rule"] == 90
-                    if data.panels:
-                        assert set(data.panels) == {uid}
+                    related = {u for u in data.panels if u.startswith("Fresh-Relations.")}
+                    if related:
+                        assert related == {uid}
                         panel = view["nativePanel"]
                         assert panel["choices"] == 364
                         assert [x["accepted"] for x in panel["outcomes"]] == [
@@ -361,6 +416,9 @@ def check_contracts(data):
                             False,
                         ]
                         assert panel["outcomes"][0]["refs"] == view["source"]["refs"]
+                    continue
+                if scope == "Fresh-Tuples":
+                    check_tuple_witness(data, view, t)
                     continue
                 assert t["slot"] == slot and len(t["options"]) == 2
                 branch = next(o["id"] for o in t["options"] if o["id"] != view["id"])
@@ -374,11 +432,11 @@ def check_contracts(data):
                     assert view["source"]["recipe"] == sibling["source"]["recipe"] == 495
                     assert view["source"]["refs"] == ["(1,290,1)", "(1,292,1)"]
                     assert sibling["source"]["refs"] == ["(1,290,1)", "(1,328,1)"]
-            elif page == "dataset-quality" and re.fullmatch(r"(?:发布 |新增 )?[0-9,]+", label):
+            elif count_link:
                 assert label.split()[-1] == f"{n:,}", (label, scope, n)
                 counts.add((scope, params.get("mode", "default")))
     assert matrix_link and pinned == PINNED_BRANCHES.keys()
-    for name in sorted(UNPUBLISHED.keys() - data.channels.keys()):
+    for name in sorted((UNPUBLISHED.keys() | skipped.keys()) - data.channels.keys()):
         print(f"SKIP {skipped[name]} optional {name} sample links: {name}.jsonl.gz not available")
     for name in data.channels:
         for mode in ("default", *MODES):

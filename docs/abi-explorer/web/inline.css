@@ -327,3 +327,109 @@ body.dark-mode #reference .egg-quality {
     padding: 5px 7px;
   }
 }
+
+/* Static indexes share their own denominator, independent of release counts. */
+#reference .egg-inventory {
+  font-variant-numeric: tabular-nums;
+}
+#reference .egg-inventory :is(.ei-stats, .ei-ribbon, .ei-legend) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 14px;
+  color: var(--eq-muted);
+  font-size: 13px;
+}
+#reference .egg-inventory .ei-stats b {
+  margin-inline-start: 8px;
+  color: var(--eq-ink);
+  font-size: 20px;
+  font-weight: 580;
+}
+#reference .egg-inventory .ei-stats span + span::before {
+  content: '→';
+  margin-inline-end: 16px;
+  opacity: 0.65;
+}
+#reference .egg-inventory .ei-ribbon {
+  margin-block: 8px;
+  gap: 0;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 6px;
+  flex-wrap: nowrap;
+}
+#reference .ei-ribbon span {
+  height: 100%;
+}
+#reference .ei-c0 {
+  background: color-mix(in srgb, var(--eq-muted) 40%, var(--eq-bg));
+}
+#reference .ei-c1 {
+  background: var(--eq-source);
+}
+#reference .ei-c2 {
+  background: var(--eq-bar);
+}
+#reference .egg-inventory .ei-legend {
+  margin-top: 0;
+}
+#reference .egg-inventory .ei-legend i {
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  display: inline-block;
+  border-radius: 2px;
+}
+#reference .ei-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid var(--eq-border);
+  gap: 6px;
+}
+#reference .egg-inventory .ei-actions button {
+  font: inherit;
+  color: var(--eq-muted);
+  font-size: 12px;
+  padding: 6px;
+  text-align: start;
+  border-radius: 6px;
+}
+#reference .egg-inventory .ei-actions button:enabled:is(:hover, :focus-visible) {
+  background: var(--eq-active);
+  cursor: pointer;
+}
+#reference .egg-inventory .ei-actions strong {
+  display: block;
+  color: var(--eq-teal);
+  font-size: 15px;
+  font-weight: 570;
+  margin-top: 3px;
+}
+#reference .egg-inventory .ei-actions :disabled strong {
+  color: var(--eq-muted);
+}
+#reference .egg-inventory .ei-note {
+  color: var(--eq-muted);
+  margin-top: 10px;
+  font-size: 12px;
+}
+@container (max-width:480px) {
+  #reference .egg-inventory .ei-actions {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #reference .egg-inventory .ei-stats {
+    justify-content: space-between;
+    gap: 2px;
+  }
+  #reference .egg-inventory .ei-stats b {
+    display: block;
+    margin: 0;
+  }
+  #reference .egg-inventory .ei-stats span + span::before {
+    display: none;
+  }
+}

@@ -20,18 +20,23 @@ async function readJSON(resource) {
 }
 
 const tables = new WeakSet()
-function enhance(table) {
+function enhance(table, retained = false) {
   if (tables.has(table)) return
   tables.add(table)
-  Promise.all([import('./quality.mjs'), readJSON('evidence'), readIndex()])
+  const sources = retained
+    ? [import('./inventory.mjs'), null, readIndex()]
+    : [import('./quality.mjs'), readJSON('evidence'), readIndex()]
+  Promise.all(sources)
     .then(([ui, catalog, index]) => {
       if (!table.isConnected) return
-      ui.mountQuality(table, catalog, index, (trigger, mode, inherit) => {
+      const draw = (trigger, mode, inherit) => {
         const q = new URL(trigger.href).searchParams
         q.set('mode', mode)
         if (inherit) q.set('inherit', '1')
         openReplay(trigger, q, true)
-      })
+      }
+      if (retained) ui.mountInventory(table, index, draw)
+      else ui.mountQuality(table, catalog, index, draw)
     })
     .catch((error) => {
       tables.delete(table)
@@ -159,6 +164,7 @@ function bind(link) {
   }
   if (main) {
     link.classList.add('egg-draw')
+    if (params.get('panel') === 'inventory') enhance(row.closest('table'), true)
     if (params.get('panel') === 'quality') enhance(row.closest('table'))
     link.setAttribute('aria-label', ds + ' 随机抽样 · ' + link.textContent)
   }

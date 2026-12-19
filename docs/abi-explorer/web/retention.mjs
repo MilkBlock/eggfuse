@@ -75,8 +75,24 @@ export function retentionSeries(retention) {
   return result
 }
 
+// A third-slot fork need not be a last-slot fork. Loss reasons belong only to the latter.
+export function thirdSeries(retention) {
+  if (retention?.version !== 'ds_slot_retention_v1') return null
+  const result = []
+  for (const [key, label] of stages) {
+    const groups = retention.stages?.[key]?.third?.branching
+    if (!count(groups)) return null
+    const lost = (result.at(-1)?.groups ?? groups) - groups
+    if (lost < 0) return null
+    result.push({ key, label, groups, lost, reasons: [] })
+  }
+  return result
+}
+
 export function mountRetention(element, retention) {
-  const series = retentionSeries(retention)
+  const terminal = retentionSeries(retention)
+  const third = terminal?.[0].groups === 0 && retention?.stages?.candidates?.third?.branching > 0
+  const series = third ? thirdSeries(retention) : terminal
   element.replaceChildren()
   element.hidden = !series
   if (!series) return
@@ -95,8 +111,13 @@ export function mountRetention(element, retention) {
   }
   const head = el('header')
   head.append(
-    el('h3', '末槽分叉保留'),
-    el('span', '本分片 · 仅计末槽为 P2 或更后的分叉前缀组。样本量与目标切换另计。'),
+    el('h3', third ? '第三槽分叉保留' : '末槽分叉保留'),
+    el(
+      'span',
+      third
+        ? '固定前两槽，按第三槽出现不同地址的前缀组计。末槽分叉另计，本批为 0 组。'
+        : '本分片 · 仅计末槽为 P2 或更后的分叉前缀组。样本量与目标切换另计。',
+    ),
   )
   if (base > series.at(-1).groups) head.append(el('span', '绿色为保留，橙色为本步流失。'))
   const chart = el('ol')

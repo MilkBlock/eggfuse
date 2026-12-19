@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mountRetention, retentionSeries } from '../web/retention.mjs'
+import { mountRetention, retentionSeries, thirdSeries } from '../web/retention.mjs'
 
 const gap = (lost = 0, by_reason = {}, multiple = []) => ({ lost, by_reason, multiple })
 function report() {
@@ -120,4 +120,16 @@ test('one candidate baseline scales all bars, distinguishes measured zero and cl
   mountRetention(root, null)
   assert.equal(root.hidden, true)
   assert.equal(root.children.length, 0)
+})
+
+test('third-slot losses never inherit a last-slot exclusion reason', () => {
+  const r = report()
+  const group = (branching) => ({third:{branching}})
+  r.stages = {candidates:group(4), selected:group(4), productive:group(4), issued:group(3)}
+  const t = thirdSeries(r)
+  assert.deepEqual(t.map(s=>s.groups),[4,4,4,3])
+  assert.equal(t[3].lost,1)
+  assert.deepEqual(t[3].reasons,[])
+  r.stages.issued = group(5)
+  assert.equal(thirdSeries(r), null)
 })

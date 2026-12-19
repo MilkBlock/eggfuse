@@ -144,6 +144,13 @@ test('cell clicks change only the details, and a sample without evidence clears 
     if (index === 1) assert.match(nativeDetail.text, /与签发终图相同/)
   }
   assert.deepEqual(item, original)
+  showNativePanel(root, tupleExample())
+  assert.match(nativeCoverage.text,/364⁵.*固定 P1、P2、P5.*两正例终图不同/)
+  assert.match(nativeGrid.text,/P4 · 0.*P3 · 7/)
+  const control=nativeGrid.children[1].children[1].children[0]
+  assert.equal(control['aria-label'],'P3 7，P4 0，Binding 拒绝')
+  control.onclick()
+  assert.match(nativeDetail.text,/交换 P3.*贡献 0/)
   showNativePanel(root, { source: { refs: [] } })
   assert.equal(nativePanel.hidden, true)
   assert.equal(nativeCoverage.text, '')
@@ -163,4 +170,36 @@ test('pair reservation and protection remain distinct from missing settings', ()
   assert.match(sections[0][1], /protect_pairs　开/)
   assert.match(sections[0][1], /cross_panel　关/)
   assert.doesNotMatch(samplingInfo({}).sections[0][1], /reserve_first|protect_pairs/)
+})
+
+function tupleExample(){
+  const item = example()
+  const panel=item.nativePanel
+  panel.varying=[3,4]
+  panel.fixedFinal=false
+  for(const cell of panel.outcomes) {
+    cell.refs=['(1,76,1)','(1,78,1)',...cell.refs,'(1,0,0)']
+    cell.ids=[21,22,...cell.ids,25]
+  }
+  panel.outcomes[1].final='c'.repeat(64)
+  item.source.refs=[...panel.outcomes[0].refs]
+  return item
+}
+
+test('five-parent controls vary only P3 and P4, with distinct positive final states',()=>{
+  const {source,nativePanel:panel}=tupleExample()
+  const result=nativeGrid(panel,source.refs)
+  assert.equal(result.total,364**5)
+  assert.deepEqual(result.slots,[2,3])
+  assert.equal(result.cells[1][0],panel.outcomes[0])
+  assert.deepEqual(result.cells.flat().map(x=>x.accepted),[false,true,true,false])
+  for(const change of [
+    p=>p.outcomes[1].final=p.outcomes[0].final, p=>p.fixedFinal=true, p=>p.varying=[3,5],
+    p=>p.outcomes[3].ids[0]++, p=>p.outcomes[1].refs[4]='unexpected',p=>p.outcomes[3].accepted=true,
+    p=>p.outcomes[2].ids[3]=p.outcomes[0].ids[3],p=>p.outcomes[0].ids.length--,
+  ]){
+    const copy=structuredClone(panel)
+    change(copy)
+    assert.equal(nativeGrid(copy,source.refs),null)
+  }
 })
