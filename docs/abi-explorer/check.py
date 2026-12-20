@@ -36,6 +36,8 @@ EXPECTED_SHAPES = {
 }
 # A step is a one-based Token position, not the one-based REF slot.
 PINNED_BRANCHES = {
+    "Fresh-Direct": ("Fresh-Direct.f85686f1ab89ca01.14", "4", 3),
+    "Fresh-Tail": ("Fresh-Tail.621b3103964a8b5a.1", "4", 3),
     "Fresh-Tuples": ("Fresh-Tuples.6ae809fe6c29e6d3.4", "4", 3),
     "DS1-grid": ("DS1-grid.bd3bbe0d229603ce.31", "8", 3),
     FRESH: ("Fresh-EggCC.adc716410aa3a760.1", "3", 2),
@@ -451,6 +453,14 @@ def check_contracts(data):
                         ]
                         assert panel["outcomes"][0]["refs"] == view["source"]["refs"]
                     continue
+                if scope in ("Fresh-Direct", "Fresh-Tail"):
+                    assert view["source"]["rule"] == 105 and view["source"]["refs"][2] == "(1,26,1)"
+                    assert view["source"]["run"] == (12 if scope == "Fresh-Tail" else 9)
+                    if any(k.startswith(scope+".") for k in data.panels):
+                        panel = view["nativePanel"]
+                        assert panel["varying"] == [3, 4] and panel["fixedFinal"] is False
+                        assert [cell["accepted"] for cell in panel["outcomes"]] == [True, True, False, False]
+                        assert panel["outcomes"][0]["refs"] == view["source"]["refs"]
                 if scope == "Fresh-Tuples":
                     check_tuple_witness(data, view, t)
                     continue

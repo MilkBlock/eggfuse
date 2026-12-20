@@ -2818,5 +2818,261 @@
         }
       }
     }
+  },
+  "Fresh-Direct": {
+    "bank": "a5437b20a83200b0c24acc3243d8d14218274c00c64872caf28ad8812ef19f6d",
+    "revision": "2526dc3059b7b93228ae388693ffaf05bb0f109d",
+    "order": "ab7b2555afe786060ceded49d9ca9c790b3210f55fcb5f5d324aafe9cb4893ac",
+    "evidence": "6a687b9f582c21186fd689cd58bf8a00550342fa4156ad84db9aa632d753649f",
+    "issued": 25,
+    "created": "2026-12-20T00:30:58.654753+00:00",
+    "counts": {
+      "candidates": 25,
+      "receiver_calls": 107,
+      "cross_round_duplicates": 0,
+      "selected": 25,
+      "productive": 25
+    },
+    "release": null,
+    "training_exposure": null,
+    "independent_validation": null,
+    "program": "d1423790c896fd40f6df577f4d79710721fde6954afba60989512a3a58bf38b6",
+    "sha256": "e57b579d1ebdd8e1e2b95627c06cdb090ca20ba09a4ba347ec6e1c0acadaa17d",
+    "label": "独立签发 · 未发布",
+    "summary": "ffccc171176363055a1875c3f18eabd4e2fa56ea8f7d42ef2450eefb2e29bd24",
+    "positions": 158,
+    "refs": 125,
+    "arity": {
+      "5": 25
+    },
+    "draws": {
+      "all": 25,
+      "fork": 25,
+      "late": 25
+    },
+    "request": {
+      "seed": 0,
+      "rounds": 10,
+      "trials": 80,
+      "draws": 40,
+      "program": "sum-divisors",
+      "coverage_seed": 35717,
+      "prefix": "tuple_scan",
+      "eligibility": "visible",
+      "prefer_novel": true,
+      "cross_checks": 4,
+      "cross_panel": true,
+      "reserve_first": true,
+      "protect_pairs": true,
+      "finish_pair": true
+    },
+    "third": {
+      "prefixes": 8,
+      "branching": 8
+    },
+    "retention": {
+      "version": "ds_slot_retention_v1",
+      "stages": {
+        "candidates": {
+          "later": {
+            "prefixes": 66,
+            "branching": 8,
+            "independent": 8
+          },
+          "third": {
+            "prefixes": 8,
+            "branching": 8,
+            "independent": 8
+          }
+        },
+        "selected": {
+          "later": {
+            "prefixes": 66,
+            "branching": 8,
+            "independent": 8
+          },
+          "third": {
+            "prefixes": 8,
+            "branching": 8,
+            "independent": 8
+          }
+        },
+        "productive": {
+          "later": {
+            "prefixes": 66,
+            "branching": 8,
+            "independent": 8
+          },
+          "third": {
+            "prefixes": 8,
+            "branching": 8,
+            "independent": 8
+          }
+        },
+        "issued": {
+          "later": {
+            "prefixes": 66,
+            "branching": 8,
+            "independent": 8
+          },
+          "third": {
+            "prefixes": 8,
+            "branching": 8,
+            "independent": 8
+          }
+        }
+      },
+      "losses": {
+        "branching": {
+          "candidates": 0,
+          "selected": 0,
+          "productive": 0,
+          "issued": 0
+        },
+        "candidates_to_selected": {
+          "lost": 0,
+          "by_reason": {},
+          "multiple": []
+        },
+        "selected_to_productive": {
+          "lost": 0,
+          "by_reason": {},
+          "multiple": []
+        },
+        "productive_to_issued": {
+          "lost": 0,
+          "by_reason": {},
+          "multiple": []
+        }
+      }
+    }
+  },
+  "Fresh-Tail": {
+    "bank": "96a87d8b5a81e738d66fedbdec03bb5945985a8e07955a33a30b1a1db1792759",
+    "revision": "9f653a0fb82b1325385011a48e3bc8274e21292e",
+    "order": "3826a6178042f147278a8dddbac7d900eaec25eba8e8b60d87c0566882b03947",
+    "evidence": "c2d2bf214b4c64ae764efe7e0c06e736c49cc938b005ca7f93173cee88dba852",
+    "issued": 14,
+    "created": "2026-12-20T00:34:30.829561+00:00",
+    "counts": {
+      "candidates": 14,
+      "receiver_calls": 120,
+      "cross_round_duplicates": 0,
+      "selected": 14,
+      "productive": 14
+    },
+    "release": null,
+    "training_exposure": null,
+    "independent_validation": null,
+    "program": "d1423790c896fd40f6df577f4d79710721fde6954afba60989512a3a58bf38b6",
+    "sha256": "f5ac1bafc7dda3b8a9c911dbe75068b2042be142b3dd7c71fe4eb32263f68421",
+    "label": "独立签发 · 未发布",
+    "summary": "dc20fb21035c35e8566940530b99b6cd7d6c88d2a018c717c98ce12ec7584de6",
+    "positions": 130,
+    "refs": 70,
+    "arity": {
+      "5": 14
+    },
+    "draws": {
+      "all": 14,
+      "fork": 14,
+      "late": 14
+    },
+    "request": {
+      "seed": 0,
+      "rounds": 10,
+      "trials": 80,
+      "draws": 40,
+      "program": "sum-divisors",
+      "coverage_seed": 35717,
+      "prefix": "tuple_tail",
+      "eligibility": "visible",
+      "prefer_novel": true,
+      "cross_checks": 4,
+      "cross_panel": true,
+      "reserve_first": true,
+      "protect_pairs": true,
+      "finish_pair": true
+    },
+    "third": {
+      "prefixes": 5,
+      "branching": 5
+    },
+    "retention": {
+      "version": "ds_slot_retention_v1",
+      "stages": {
+        "candidates": {
+          "later": {
+            "prefixes": 38,
+            "branching": 5,
+            "independent": 5
+          },
+          "third": {
+            "prefixes": 5,
+            "branching": 5,
+            "independent": 5
+          }
+        },
+        "selected": {
+          "later": {
+            "prefixes": 38,
+            "branching": 5,
+            "independent": 5
+          },
+          "third": {
+            "prefixes": 5,
+            "branching": 5,
+            "independent": 5
+          }
+        },
+        "productive": {
+          "later": {
+            "prefixes": 38,
+            "branching": 5,
+            "independent": 5
+          },
+          "third": {
+            "prefixes": 5,
+            "branching": 5,
+            "independent": 5
+          }
+        },
+        "issued": {
+          "later": {
+            "prefixes": 38,
+            "branching": 5,
+            "independent": 5
+          },
+          "third": {
+            "prefixes": 5,
+            "branching": 5,
+            "independent": 5
+          }
+        }
+      },
+      "losses": {
+        "branching": {
+          "candidates": 0,
+          "selected": 0,
+          "productive": 0,
+          "issued": 0
+        },
+        "candidates_to_selected": {
+          "lost": 0,
+          "by_reason": {},
+          "multiple": []
+        },
+        "selected_to_productive": {
+          "lost": 0,
+          "by_reason": {},
+          "multiple": []
+        },
+        "productive_to_issued": {
+          "lost": 0,
+          "by_reason": {},
+          "multiple": []
+        }
+      }
+    }
   }
 }

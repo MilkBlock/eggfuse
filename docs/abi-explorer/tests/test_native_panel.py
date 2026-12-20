@@ -117,6 +117,23 @@ def tuple_fixture():
 
 
 class TupleMatrix(unittest.TestCase):
+    def test_helper_evidence_must_match_its_own_clock(self):
+        from replay.native_panel import _paired_panels
+        data, rows = tuple_fixture()
+        with self.assertRaises(ValueError):
+            _paired_panels("Fresh-Tail", data, rows)
+        for pair in data["cross"]["pairs"]:
+            pair["run"] = 12
+        for _, row in rows:
+            row["run"] = 12
+        self.assertEqual(len(_paired_panels("Fresh-Tail", data, rows)), 2)
+        with self.assertRaises(ValueError):
+            _paired_panels("Fresh-Direct", data, rows)
+
+    def test_reordered_scope_requires_complete_original_banks(self):
+        with self.assertRaises(ValueError):
+            panels(MagicMock(), "Fresh-Routes", [])
+
     def test_both_issued_ends_are_current_in_their_own_view(self):
         data, rows = tuple_fixture()
         folder = MagicMock()

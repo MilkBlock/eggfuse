@@ -5,6 +5,8 @@ import json
 from itertools import product
 
 PINS = {
+    "Fresh-Direct": "ffccc171176363055a1875c3f18eabd4e2fa56ea8f7d42ef2450eefb2e29bd24",
+    "Fresh-Tail": "dc20fb21035c35e8566940530b99b6cd7d6c88d2a018c717c98ce12ec7584de6",
     # A second, isolated study observed both exchanges after sealing the same order.
     "Fresh-Relations": "cd3d8559ae0da6da7a52d9676f9296a02e70a2a5fa88ac07fb3417913b741835",
     "Fresh-Tuples": "6040b8bc522f3974e87583f84accd4c37255d9fd75df2cc3cc4ac9e939723972",
@@ -117,6 +119,7 @@ def _tuple_panels(data, rows):
 def _paired_panels(name, data, rows):
     """Require both positive bank positions before exposing a switchable control."""
     binary = name == "Fresh-Same90"
+    clock = 12 if name == "Fresh-Tail" else 9
     varying = [1, 2] if binary else [3, 4]
     probe = data["cross"]
     _require(
@@ -136,7 +139,7 @@ def _paired_panels(name, data, rows):
         fixed = binary and pair["rule"] == 90
         width = 2 if binary else 5
         _require(
-            (binary or (pair["rule"] == 105 and pair["run"] == 9))
+            (binary or (pair["rule"] == 105 and pair["run"] == clock))
             and pair["width"] == width and pair["identical_positive_finals"] is fixed
             and pair["productive_witness"] is True and pair["fixed_final_witness"] is (True if fixed else None)
             and pair["crossed_slot"] == varying[0] and panel["combinations"] == 4
@@ -177,7 +180,24 @@ def _paired_panels(name, data, rows):
 
 
 def panels(folder, name, rows):
-    # Only these two orderings retain all four positions in this exact bank.
+    # These orders start with complete banks. Never project an incomplete
+    # bank's probe, or reuse a control from a different representative.
+    complete = {
+        "Fresh-Routes": ("Fresh-Direct", "Fresh-Tail", "Fresh-Same90"),
+        "Fresh-Append47": ("Fresh-Tail",),
+    }
+    if name in complete:
+        from .releases import ISSUANCES
+        positions = list(rows)
+        result = {}
+        for source in complete[name]:
+            bank = ISSUANCES[source]["bank"]
+            members = [(uid, r) for uid, r in positions if r["bank"] == bank]
+            _require(len(members) == ISSUANCES[source]["issued"])
+            found = panels(folder, source, members)
+            _require(result.keys().isdisjoint(found))
+            result.update(found)
+        return result
     reordered = name in ("Fresh-PairFirst", "Fresh-PairPlus")
     if reordered:
         name = "Fresh-Same90"
@@ -201,6 +221,9 @@ def panels(folder, name, rows):
     )
     if name == "Fresh-Tuples":
         return _tuple_panels(data, rows)
+    if name in ("Fresh-Direct", "Fresh-Tail"):
+        _require(data["request"]["prefix"] == ("tuple_tail" if name == "Fresh-Tail" else "tuple_scan"))
+        return _paired_panels(name, data, rows)
     if name == "Fresh-Same90":
         if reordered:
             rows = [(uid, r) for uid, r in rows if r["bank"] == data["bank"]]

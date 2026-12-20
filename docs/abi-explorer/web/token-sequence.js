@@ -1,4 +1,5 @@
 import { mountGraph } from './graph-panel.js'
+import { tupleHint } from './tuple-hints.mjs'
 
 // The token sequence owns playback. Navigation and release filters belong to the host page.
 export function mountSequence(root, { onBranch, onChange, view = 'focus', target = false }) {
@@ -230,6 +231,9 @@ export function mountSequence(root, { onBranch, onChange, view = 'focus', target
       .flatMap((v) => v.refs)
     const other = (t.options || []).map((o) => o.ref).filter((r) => !current.includes(r))
     const goal = includeGoal()
+    const note = goal ? tupleHint(item, t.slot) : ''
+    $('tupleHint').hidden = !note
+    put('tupleHint', note)
     $('deltaLabel').hidden = !goal
     rows = goal ? [...item.frames[0].rows, ...item.frames[1].rows] : item.frames[0].rows
 

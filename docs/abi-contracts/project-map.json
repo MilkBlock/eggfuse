@@ -3,6 +3,176 @@
   "title": "EggFuse · 项目结构",
   "versions": [
     {
+      "version": "11",
+      "status": "implemented",
+      "summary": "[返回总览](/reference?page=overview&review=off)　·　[看一条真实分叉](/reference?page=dataset-quality&review=off&dataset=DS1-grid&id=DS1-grid.bd3bbe0d229603ce.31&step=8&target=1)　·　[查指标口径](/reference?page=metrics&review=off)\n\n**同一个 Get，第四槽从哪里来？**　打开下面任一条，点选 P3 的另一个地址，看 P4 如何跟着变化。在交叉表里交换两者，查看 Native 的拒绝回执。\n\n[直达 · Run 9](/reference?page=dataset-quality&review=off&dataset=Fresh-Direct&id=Fresh-Direct.f85686f1ab89ca01.14&step=4&target=1)　·　[递推 · Run 12](/reference?page=dataset-quality&review=off&dataset=Fresh-Tail&id=Fresh-Tail.621b3103964a8b5a.1&step=4&target=1)\n\n**本轮新增 16 个祖先，仍只有一个真实初态。**　直达批 25 条中有 23 个祖先以前见过。递推批的 14 条全部新增。合并 47 批，758 条签发按具名调用去重后有 352 条，再按祖先去重后有 210 条。覆盖 21/548 条规则，尚未用于训练。\n\n**同样的 48 抽，新祖先从 11 增至 27。**　两组都花了 328 个抽取位置。追加后，能换第三槽的仍是 13 条，覆盖的规则仍是 21/548。新签发只用于核验，尚无 RWKV 训练或独立验证结果。\n\n[随机回放 45 批去重记录](/reference?page=dataset-quality&review=off&dataset=Fresh-Combined45)　·　[只看能换 P3 的记录](/reference?page=dataset-quality&review=off&dataset=Fresh-Combined45&mode=fork3)\n\n**两个都对，交换父地址却都错了。**　[打开 R90 同终图的两种解](/reference?page=dataset-quality&review=off&dataset=Fresh-Same90&id=Fresh-Same90.bc1334d068380fab.2&step=2&target=1)　·　[对照五槽的 P3 与 P4](/reference?page=dataset-quality&review=off&dataset=Fresh-Tuples&id=Fresh-Tuples.6ae809fe6c29e6d3.4&step=4&target=1)\n\n点 P1 的另一个地址，观察 P2 和目标投影。两条原配得到相同的 Native 终图。只换一个地址，两次都被拒绝。这里测的是规则约束，尚未评估 RWKV。\n\n**同一组 165 个祖先，三种保留顺序。**　39 批签发 646 条，按具名调用去重后剩 269 条。前置同终图分片后，留下了原来丢失的两个正确组合。再优先保留第三槽分叉，可换 P3 的记录从 13/52 增至 17/52。\n\n**补齐第三槽的代价**　三次配对中，可切换 P3 的记录从 13/42 增至 31/42，覆盖的前缀从 35 个降到 25 个。按批合计，同一祖先可能多次出现。对前 32 批新增独立记录为 0。\n\n**采样达标从 7/64 提到 49/64，为什么还要单独签发？**　采样器优化了有限次数内能选到的组合。要进入训练，每个 Cell 还需通过 Native 重放、去重和划分检查。10M 指 10,000,000 个独立训练 Cell，验证集另计。尚无 10M 发布清单。[查看同前缀的两条签发记录](/reference?page=dataset-quality&review=off&dataset=Fresh-EggCC&id=Fresh-EggCC.adc716410aa3a760.1&step=3&target=1)",
+      "source": "主项目 44cd4c71 · ABI_CONTRACT.md L62–93 · docs/DATASET_FACTORY.md L1498–1519、1654–1767 · 4168c8b9 / 9a2ddce6 · infra-rwkv 725dc889 · docs/rwkv-pack-timing.md · 本机 ABI Doc 回放 b4c70d99 · EggFuse fdea387f · ds-fresh/1 · 2026-12-20 04:31:42 UTC+8 · issuance.json 13083973 · docs/abi-explorer/replay/issuances.json · 2026-12-20 UTC+8 · 1c482af1、08abbe55、cb7ad92c · ds_issue_v1 · docs/abi-explorer/replay/issuances.json · 主仓 5a96f1b1 tools/issue-union.py · 2026-12-20 UTC+8 · 17b9e658、3ed2bc04、12798d32、26efebbe · tools/issue-pairs.py 1ba066ba · docs/abi-explorer/replay/native_panel.py · 2026-12-20 UTC+8 · 255b66ec、d9a4ff05、f960c46e、37424a4b · ds_slot_retention_v1 · tools/issue-pairs.py 37424a4b · offline/index_export.py · 2026-12-20 UTC+8 · 主仓 37424a4b · 三次配对复测 · tools/issue-index.py · cbc6b8ad · 签发说明 014ca2c3 · 3990c9f4 · ds_third_supply_v1 · 25c5da78 · 9b2d3338 · R105 · 6040b8bc · 85a059a5 · 2026-12-20 UTC+8 · 主仓 a32ba236、67f5b22e · complete_third · 38 批位置索引 bbe7b6f4 · 顺序 c07a4c48 · 2026-12-20 UTC+8 · 主仓 b5b56b2b · ds_projected_forks_v1 · 62dd00be · R90 292fa735 · 三份 39 批索引 · 2026-12-20 UTC+8 · 主仓 98c84fe3 / 498bb38a · 对照 83890f40 · 45 批 87cbecea · Mini c2f6d957 · 2026-12-20 UTC+8 · 主仓 2526dc30 / 9f653a0f / 9901caed · 47 批 453ff13e 与 97f19813 · ds_tuple_visibility_v1",
+      "interfaces": [
+        {
+          "id": "tuple-routes",
+          "title": "R105 · 直达与递推的公开线索",
+          "description": "[直达 · Run 9](/reference?page=dataset-quality&review=off&dataset=Fresh-Direct&id=Fresh-Direct.f85686f1ab89ca01.14&step=4&target=1)　·　[递推 · Run 12](/reference?page=dataset-quality&review=off&dataset=Fresh-Tail&id=Fresh-Tail.621b3103964a8b5a.1&step=4&target=1)\n\n**可选路径**　scope_tuples.py 的 tuple_scan 先遍历真实类型，再按同组四个请求一页选择原始索引。tuple_tail 只多走一层菜单中的 R543，要求末步 P4 指向它实际发布的地址。原 tuples 默认行为未变。ds_tuple_visibility.py 对已核验的静态导出计数。ABI Doc 仅在查看事后目标时显示 tuple-hints.mjs 的提示。native_panel.py 验证控制及正例归属，不能把不同历史的同名地址当成同一条回执。\n\n**R105 的两个可见条件**　同一条记录中，先在公开帧上选取参数 0 与 P2 的 Arg 结果相同的 Get，再检查该 Get 的结果是否与事后目标 ExprIsPure 的参数 0 一致。另按 P1 的 TupleT 参数 0 统计共享列表的 TypeList-ith 地址。i64 下标没有显示。地址计数不等于合法动作数。\n\n| 本轮签发 | 公开 Get | 绑定 P2 后 | 再看目标后唯一 | P4 同列表仍有多个地址 |\n|---|---:|---:|---:|---:|\n| 直达 | 每条 34 | 2 至 7 | 25/25 | 25/25 |\n| 一层递推 | 每条 34 | 2 或 6 | 14/14 | 14/14 |\n\n**前缀线索**　逐条检查已签发前史。直达 25/25 可找到唯一读取同一 P3 地址的 R518 调用，且它正好产生 P4。递推 0/14 能沿这条线索找到 P4。这 14 条来自 8 个不同的 Get 地址。只排除这一条直接线索，不能断定模型必须使用某种推理方式。\n\n**组合核验**　两批各检查四对，每对固定公开历史、Run、P1、P2、P5，只交换 P3 与 P4 的配合。16 个原配均有贡献，16 个交叉组合均被明确拒绝。每对只覆盖各自菜单的四格，正例终图不同。交叉失败不计作训练样本。两个批次用了不同的历史长度和支出，不能解释为等预算学习消融。\n\n2026-12-20（UTC+8）。08:30:58 直达签发，2526dc30，摘要 ffccc171，158 个抽取位置。08:34:30 递推签发，9f653a0f，摘要 dc20fb21，130 个位置。各遍历窗口 0–9，覆盖种子 35717，各窗口上限 80 次探索。独立验证、训练曝光和模型结果均未测。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "prior-pairs",
+          "title": "跨批去重 · 新增祖先与可换第三槽的记录",
+          "description": "**读写边界**　tools/issue-union.py 与 tools/issue-index.py 接受原有显式路径或经 SHA-256 固定的有序标准输入。清单核验完成后才开始读本次独立签发的摘要。datasets/ranking_prior.py 只收同一世界与 Native 的有界摘要集。playgrounds/scope_novel.py 调整普通候选排序，不影响配对队列和验收。tools/issue-pairs.py 对齐逐抽成本。offline/index_metadata.py 仅传递清单摘要和数量，web/prior-pairs.mjs 按覆盖种子展示成对证据。\n\n**主指标**　对同一个 sum-divisors 初态，先按完整前缀和具名规则调用去重，再按有序 REF 祖先去重。每侧按第 1、2、3 组追加，比较最终净增。A 为 4 + 3 + 4，B 为 12 + 7 + 8。每 100 个抽取位置分别净增 3.35 和 8.23 条。所有新祖先指摘要键首次出现，独立来源数没有增加。\n\n| 探索起点 | 覆盖种子 | 候选 | 每臂抽取位置 | 清单外 A → B | 追加净增 A → B |\n|---|---:|---:|---:|---:|---:|\n| 900100 | 35717 | 102 | 120 | 4 → 12 | 4 → 12 |\n| 901100 | 114041 | 112 | 110 | 4 → 11 | 3 → 7 |\n| 902100 | 275015 | 114 | 98 | 4 → 12 | 4 → 8 |\n\n每组用连续 8 个种子，每个种子最多探索 120 次。固定 feeders、visible 和原配对开关，每臂抽 16 条。逐对校验候选、Native、SDK、规则程序、初态与逐抽位置费用。每对抽中的共同路径均为 6 条。各组在共同清单上的收益差为 +8、+7、+8。只有一个程序初态，三次比较无法估计跨来源区间。签发后含上下文的保留位置为 233 和 266，训练曝光未测。\n\n**复杂度**　原始签发 A 的 33 条包含 77 个 REF，B 的 40 条包含 86 个。至少三槽的签发分别为 16 和 15 条，两侧都没有同批 P3 分叉。合并 45 批后，至少三槽的记录从 52 增至 65 条，能切换 P3 的仍是 13 条，其中同 Run、同公开帧且同有序目标投影的为 0。\n\n**Mini · 零签发**　原始初态，8 条规则，16 个种子，共 128 次 Native 探索。跨轮仅余一条二槽路径，外部 REF 在前缀不可见。筛选后无候选、无抽取、无训练样本。只适用于此次配置。\n\n2026-12-20 08:00–08:12（UTC+8）。Mini 使用 1a0ac5d4，签发摘要 c2f6d957。主对照使用 498bb38a，计划 83890f40，原清单 aa5dec2a，固定祖先顺序 c07a4c48。对照三批、实验三批及合并六批追加后首见顺序依次为 8fe4a34c、0b5b3ba4、87cbecea。数据留在本机，签发与训练分开计数。\n\n[随机回放 45 批去重记录](/reference?page=dataset-quality&review=off&dataset=Fresh-Combined45)　·　[只看能换 P3 的记录](/reference?page=dataset-quality&review=off&dataset=Fresh-Combined45&mode=fork3)",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "paired-positives",
+          "title": "R90 · 两个正确组合与两次拒绝",
+          "description": "**同一终图可以有两条不同的合法 Binding。**　[打开 R90 的两条签发记录](/reference?page=dataset-quality&review=off&dataset=Fresh-Same90&id=Fresh-Same90.bc1334d068380fab.2&step=2&target=1)。点 P1 的另一个地址，观察 P2 跟着变化。点矩阵中的两次交叉，只切换核验回执，当前回放不动。\n\n| Run 11 · 菜单下标 | P2 · 360 | P2 · 361 |\n|---|---|---|\n| P1 · 310 | 成功，贡献 1 | Binding 拒绝，贡献 0 |\n| P1 · 311 | Binding 拒绝，贡献 0 | 成功，贡献 1 |\n\n**两项证据**　固定前七次调用、Run、规则与 364 个父地址。两个原配的目标投影相同，Native 终图摘要也相同（844cf0df）。两次交叉保持此前贡献，每次末步只有一次 Binding 拒绝。只测了 364² 种组合中的 4 种。该批另外两条是 R91，它们也必须配对，但两种原配终图不同。两个矩阵的交叉控制均不计入签发。\n\n**如何复现**　2026-12-20 07:33:03（UTC+8）。主仓 b5b56b2b，摘要 292fa735，分片顺序 1a3bb1e9。针对先前已找到的正例，在原始 sum-divisors 重新探索种子 4 的整轮，可见候选 4 条全抽，覆盖种子 35717。4 条签发共 8 个有序父参数，含上下文共 24 个位置。这是定向复现，不能估计发生率或泛化。四个祖先都在早先的索引中出现过。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "representatives",
+          "title": "39 批 · 相同祖先，保留不同证据",
+          "description": "**同样的 165 个祖先可以保留不同的证据。**　39 批签发共 646 条。三次索引均按完整具名调用去重得 269 条，再按有序祖先取首次出现，保留同一组 165 个祖先。只改输入顺序，原始回执、额度和验证规则都未修改。\n\n| 顺序 | 换了代表的祖先数 | 含上下文位置 | 分叉前缀 P1 / P2 / P3 | 可换 P3 的记录 | 同投影仍能换 / 任意分叉 |\n|---|---:|---:|---|---|---|\n| 原序追加 | 0 | 1,259 | 13 / 1 / 6 | 13 / 52 | 0 / 50 |\n| 同终图优先 | 3 | 1,255 | 15 / 1 / 6 | 13 / 52 | 2 / 54 |\n| 再保留 P3 | 17 | 1,244 | 15 / 1 / 8 | 17 / 52 | 2 / 58 |\n\n**原序追加**　把 Fresh-Same90 接在前 38 批后，4 个祖先都重复。压缩回放与 38 批逐字节相同。索引 34f7b4ee。\n\n**同终图优先**　把该批放到最前，补回 R90 和 R91 的两组 P1 分叉，原有分叉组均保留。[看留下的同终图配对](/reference?page=dataset-quality&review=off&dataset=Fresh-PairFirst&id=Fresh-PairFirst.bc1334d068380fab.2&step=2&target=1)。索引 100d18ed。\n\n**再保留 P3**　把 Fresh-Third1B 放在第二位。相比原序，第三槽分叉增加 5 组、失去 3 组。不同的第三槽前缀由 45 降至 43。完整参数直方图未变。[看同终图配对](/reference?page=dataset-quality&review=off&dataset=Fresh-PairPlus&id=Fresh-PairPlus.bc1334d068380fab.2&step=2&target=1)。索引 d6a0ea96。\n\n三者共享同一世界，祖先集合摘要 38f0ebb1。顺序取自开发观察，未采用盲选。保留位置数有差异，未按相同训练曝光比较。库存不得相加。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "projection-coverage",
+          "title": "ds_projected_forks_v1 · 固定目标投影后还有分叉吗",
+          "description": "**问题**　换了地址时，目标投影也换了吗？在范围内固定程序、完整前史、调用类型、规则和先前有序 REF。Higher 和 Recursive 按模板和布局标识规则。如果同一槽有另一条不同地址，计入 `observed`。逐层再要求当前 Run、公开端口帧和输出投影一致，得到 `same_run`、`same_frame`、`same_projection`。每层的条件必须同时满足，不能混用不同槽或不同见证。\n\n**单位**　原始回放记录。每条在任意槽、后槽、单一槽各自最多计一次。任意、后槽以范围内的全部记录为分母，第 k 槽以至少 k 槽的记录为分母。`retained` 为同投影分叉数除以观测分叉数。分母为 0 时留空。只在范围内寻找同伴，不合并独立分片。下表中固定 Run 和公开帧后，任意分叉计数都与原值相同。\n\n**局限**　目标投影保留输出表顺序、重复行和共享字段的原始别名，忽略字段字典顺序。它没有完整的私有身份、标量和所有状态。相同投影不能证明同终图、模型输入等价或多解。不同投影也不证明语义不同。Native 终图只看单独重放回执。这里不改变 ds_forks 的终点等价类，不计实际训练曝光。\n\n**来源**　2026-12-20（UTC+8），主仓 b5b56b2b，`Metrics.ds_projected_forks`，本机按清单摘要读取静态分片。全量报告 62dd00be，33 个范围，独立核对 4,085 个计数。含继承的范围用 + 标识。未发布的 Fresh 记录与历史四份清单分开计数。\n\n| 范围 | 可回放 | 任意分叉 | 同投影仍分叉 / 任意 | P3 分叉 / ≥3 槽 |\n|---|---:|---:|---:|---:|\n| DS1 | 18,593 | 17,662 | 0 / 17,662 | 197 / 12,177 |\n| DS1-grid | 224 | 224 | 0 / 224 | 160 / 160 |\n| DS1-grid+ | 18,817 | 17,886 | 0 / 17,886 | 357 / 12,337 |\n| DS2-P | 81,713 | 73,970 | 0 / 73,970 | 15,529 / 51,876 |\n| DS2-P+ | 100,306 | 91,632 | 0 / 91,632 | 15,726 / 64,053 |\n| DS2-H | 31,712 | 31,712 | 0 / 31,712 | 0 / 31,680 |\n| DS2-H+ | 132,018 | 123,344 | 0 / 123,344 | 15,726 / 95,733 |\n| Fresh-EggCC | 18 | 5 | 0 / 5 | 无分母 |\n| Fresh-Feeders | 16 | 0 | 无分母 | 0 / 4 |\n| Fresh-Visible | 18 | 2 | 0 / 2 | 0 / 7 |\n| Fresh-Distinct | 21 | 6 | 0 / 6 | 0 / 6 |\n| Fresh-Wave | 12 | 4 | 0 / 4 | 0 / 5 |\n| Fresh-Novel | 21 | 4 | 0 / 4 | 0 / 7 |\n| Fresh-Shared | 12 | 2 | 0 / 2 | 0 / 5 |\n| Fresh-Relations | 12 | 2 | 0 / 2 | 无分母 |\n| Fresh-Protected | 16 | 2 | 0 / 2 | 0 / 5 |\n| Fresh-Feed64 | 57 | 7 | 0 / 7 | 0 / 14 |\n| Fresh-Finish | 16 | 4 | 0 / 4 | 0 / 5 |\n| Fresh-Tuples | 7 | 7 | 0 / 7 | 7 / 7 |\n| Fresh-Tuples16 | 21 | 11 | 0 / 11 | 11 / 21 |\n| Fresh-Third1A | 14 | 4 | 0 / 4 | 4 / 14 |\n| Fresh-Third1B | 14 | 11 | 0 / 11 | 11 / 14 |\n| Fresh-Third2B | 14 | 11 | 0 / 11 | 11 / 14 |\n| Fresh-Third2A | 14 | 4 | 0 / 4 | 4 / 14 |\n| Fresh-Third3A | 14 | 5 | 0 / 5 | 5 / 14 |\n| Fresh-Third3B | 14 | 9 | 0 / 9 | 9 / 14 |\n| Fresh-Same90 | 4 | 4 | 2 / 4 | 无分母 |\n| Fresh-Union | 129 | 34 | 0 / 34 | 0 / 28 |\n| Fresh-Expanded | 142 | 37 | 0 / 37 | 0 / 29 |\n| Fresh-Audit | 165 | 50 | 0 / 50 | 13 / 52 |\n| Fresh-Append | 165 | 50 | 0 / 50 | 13 / 52 |\n| Fresh-PairFirst | 165 | 54 | 2 / 54 | 13 / 52 |\n| Fresh-PairPlus | 165 | 58 | 2 / 58 | 17 / 52 |",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "third-pairs",
+          "title": "从第三槽优先级到去重索引",
+          "description": "从主仓 `python/eggfuse/playgrounds/scope_third.py` 看优先级，再核对 `tools/issue-pairs.py` 的配对条件。跨批位置由 `tools/issue-index.py` 决定。本机 `offline/index_export.py` 取原记录，`offline/index_metadata.py` 从静态回执生成范围声明，`replay/inventory.py` 校验每条来源。服务只读压缩分片。\n\n**同池比较**　A 使用原覆盖策略，B 只多开 `complete_third`。固定 sum-divisors、R105、16 轮探索（种子 874320 起）、48 条候选、可见性要求、新祖先优先、预留、保护和补齐配对。只改变同成本普通选项的排序。在相同世界、前史、Run、规则和前两槽下，优先给已有一个有效地址的前缀找另一种 P3。已有地址来自通过正贡献反馈的新祖先。采样器看不到目标或未来贡献。\n\n| 覆盖种子 | 逐臂抽取位置 | 共同路径 / 24 | 分叉前缀 / P3 前缀，关 → 开 | 能切换的记录 / 14 | 签发后位置 |\n|---|---:|---:|---|---|---|\n| 213631 | 193 | 21 | 2/12 → 5/8 | 4 → 11 | 109 → 109 |\n| 224863 | 190 | 18 | 2/12 → 5/8 | 4 → 11 | 106 → 105 |\n| 275015 | 188 | 18 | 2/11 → 4/9 | 5 → 9 | 112 → 111 |\n\n**读数**　每次抽取 24 条，都有贡献，10 条祖先重复，14 条签发。逐抽位置成本相等。按批相加，每侧共 571 个抽取位置、42 条签发，能切换的记录从 13 条升至 31 条。签发后含上下文的位置为 327 和 325。两侧都没有训练曝光实测。\n\n**机会与集中度**　每次从同一池的 16 个分叉前缀出发。按三次机会合计，签发时仍能换 P3 的前缀从 6/48 升至 14/48。三次抽中路径的 `min_topologies` 由 9、9、9 变为 9、8、8。按完整具名调用跨种子去重，A 有 26 条，B 有 24 条。\n\n**边界**　每侧各把三个种子按 6 种顺序合并，保留的都是同一组 14 个祖先。关时有 2 个分叉前缀，开时有 4 至 5 个。代价是不同前缀从 11 至 12 个降到 8 至 9 个。加入前 32 批后净增 0。三个种子复用同一个候选池，不能据此估计跨程序表现。\n\n**复核**　2026-12-20（UTC+8），主仓 a32ba236 实现，67f5b22e 验收，`tools/issue-pairs.py --factor complete_third`。候选摘要前缀 2573e1ac。三对签发摘要分别为 dc980e73 / 5ad9142d、7584d91e / dbde231f、f24612ed / 62df0473。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "tuple-forks",
+          "title": "五槽实测 · P3 与 P4 的联合约束",
+          "description": "**固定前两槽，为什么换了 P3 还要换 P4？**　[打开五槽调用](/reference?page=dataset-quality&review=off&dataset=Fresh-Tuples&id=Fresh-Tuples.6ae809fe6c29e6d3.4&step=4&target=1)，在「Binding 分叉」里把 (1,80,1) 换成 (1,84,1)。P1、P2 和 P5 保持不变，P4 从 (6,1,5) 变为 (7,1,5)。点击交叉核验里的拒绝格，可以查看只换一边的 Native 回执。\n\n| Run 9 · 菜单零基下标 | P4 · 370 | P4 · 373 |\n|---|---|---|\n| P3 · 169 | 原配成功 | Binding 拒绝 |\n| P3 · 171 | Binding 拒绝 | 原配成功 |\n\n**证据**　末步为 R105，前两槽读取 TupleT、Arg。P3 指向 Get，P4 指向 TypeList-ith。两者必须就索引达成一致。固定 P5 的 StateT。原配末步各贡献 1，终图摘要 125a0260、7c751f13 不同。两次互换的前 9 次调用仍有贡献，末步均因 Binding 拒绝、贡献 0。只核实 382⁵ 个有序组合中的 4 个。另见 [R90 同终图交叉核验](/reference?page=dataset-quality&review=off&dataset=Fresh-Relations&id=Fresh-Relations.1bb9f77558edfae9.10&step=3&target=1)。不能把两项实验合并成同目标证据。\n\n**取得方式**　主仓 `9b2d3338`，`prefix=tuples`，真实 sum-divisors，探索种子 864314–864317，覆盖种子 132173。2026-12-20 06:45:10 UTC+8 启动，回执 6040b8bc。按读写表找到 R341、R527、R518 的生产链。只在 Native 同一页内选择完整请求，保留真实时钟、原始地址与版本。每个 Run 最多 4 个请求。首次探索因超限中止，收紧提议后重签。\n\n**统计单位**　46 次探索调用。10 个候选全部抽中并产生贡献，82 个抽取位置。祖先重复剔除 3 条，签发后含上下文共 60 个位置。七条末步均为 Primitive，35/7 = 5 个有序参数，P50、P95、最大值均为 5。第三槽分叉从 4 个前缀保留 3 个，7 条签发记录都能换 P3。最后一槽的分叉为 0。\n\n**抽样局限**　4 个前缀各查一个 2×2 面板，8 个原配成功、8 个交叉被拒。验收后 3 组两端都入库，6 条签发记录可打开四格，剩余一条未作为核验端点。负例只用于检查。全部来自同一规则，刻意寻找易分叉的轨迹，不能估计自然比例、三阶依赖或模型能力。\n\n**新种子复测**　同版本，原始回执 85a059a5。2026-12-20 06:48:46 UTC+8 启动，种子 868010–868025，覆盖种子 173021。192 次探索，48 条候选，24 条抽中且有贡献，剔除 3 条重复祖先，21 条签发。含上下文共 195 个抽取位置，171 个签发位置。105/21 = 5 个有序参数，全部为五槽 Primitive。第三槽分叉按前缀组计 16 → 7 → 7 → 5。签发后 15 个第三槽前缀中 5 个有分叉，涉及 11 条记录。核验另外 4 组，8 个原配成功、8 个交叉被拒，两正例仍然终图不同。\n\n**与 29 批索引的关系**　这两个新分片另计。两批合计签发 28 条，跨批双重去重后新增 23 条。加上菜单复跑的 16 条重复签发，32 批共签发 558 条，具名调用 232 条，按祖先再去重 165 条。首见顺序摘要 c07a4c48。与旧协议的候选、成本、规则分布均不同。不能用两张表推断策略效果，也不能当作独立训练集。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "replicated",
+          "title": "复测与原始分片如何核对",
+          "description": "**为什么抽了更多三槽题，第三槽仍然没有选择？**　29 条三槽里有 26 条来自 R518，其余 3 条来自 R49。R518 的第三个父对象 HasType 用到两个键，分别出现在 Get 和 TupleT。R49 的 TypeList-length 用到的键已出现在 TupleT。这里只看规则接口，键相同不能证明版本化地址唯一。\n\n| 范围 | 原始签发 | 具名调用 | 再按祖先去重 | 一 / 二 / 三槽 | 能换后槽 | 三槽里第三槽可换 |\n|---|---:|---:|---:|---|---:|---:|\n| 首轮 23 批 | 414 | 176 | 129 | 21 / 80 / 28 | 2 / 129 | 0 / 28 |\n| 追加复测后 29 批 | 514 | 204 | 142 | 23 / 90 / 29 | 2 / 142 | 0 / 29 |\n\n**读数**　Fresh-Expanded 包含 Fresh-Union 的全部记录，不可相加。17 批实际贡献。末步 Primitive 覆盖 20/548 条规则，290/142 ≈ 2.04 个参数，P50 2、P95 和最大值 3，多父 119/142，零槽与四槽以上均为零。每条记录只计末步，重复槽分别计。未观察 Higher 末步。37 条有任意分叉，只有 2 条能在 P2 切换。母程序 d1423790。按显式清单顺序保留首次出现，顺序摘要 511c52b9，索引 cbc6b8ad，导出 5c4fd6ec。未按启动时间排序。\n\n**可复核的边界**　按具名调用比较时，固定程序、初态、此前请求、末步规则和有序版本 REF。再按有序祖先剔除只改变无关历史的重复。末步调用键不另加当前 Run。检查某个时刻的菜单时另按当前 Run 拆分。审计索引跨 SDK，只用于衡量库存和比较重叠。\n\n**补齐配对是否值得？**　覆盖种子 76231 用于定位问题，单独列在开发记录中。换一组新探索轨迹和三个覆盖种子后，保住的后槽分叉两次增加、一次持平。每臂签发 50 条，按祖先去重后均保留 33 条，保留顺序一致。签发后上下文多了 6 个位置。\n\n| 覆盖种子 | 每臂抽取位置 | 关 → 开 · 后槽分叉 / 前缀 | 每臂签发 | 关 → 开 · 签发位置 |\n|---|---:|---|---:|---|\n| 67019 | 153 | 1/18 → 1/18 | 17 | 105 → 105 |\n| 91033 | 163 | 0/20 → 1/19 | 16 | 104 → 107 |\n| 114041 | 174 | 0/19 → 1/18 | 17 | 124 → 127 |\n| 逐批合计 | 490 | 1/57 → 3/55 | 50 | 333 → 339 |\n\n每对都只切换 `finish_pair`。候选 162 条，其中 35 条至少三槽。每对选中同样的 24 条，抽取顺序可以不同。每臂 72 抽中 18 条因祖先重复剔除，4 条无可投影的发布输出。签发后每臂 108/50 = 2.16 个参数，7 条一槽、28 条二槽、15 条三槽，第三槽都不能换。后槽分叉率按批次合计差约 3.70 个百分点。分母含跨批重复，只覆盖一个母程序，不能据此给出跨程序置信区间或学习收益。\n\n**复核**　2026-12-20 06:15–06:29 UTC+8，主仓 37424a4b，Native 5f710c89。探索种子 841782–841797，候选摘要 5491a574，三对回执摘要依次 bd7a7854 / 9af5321c、f077a724 / e4a5f6ff、7cf733a9 / 371250ed。三次调度的规则数 13、11、13，接线各 18，低于目标 15、23。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "third-supply",
+          "title": "ds_third_supply_v1 · 第三槽选项在抽样前就缺失了吗",
+          "description": "**先问 Native 给过哪些选项**　`ds_third_supply_v1` 记录 EggCC 抽样前的菜单。相同世界、完整前史与 Run 的重复访问算一次状态。规则和全部有序版本地址相同的选项去重。再固定规则与前两槽，第三槽出现至少两种地址才计为一组分叉。只换第四槽不算。菜单选项能否产生贡献、通过可见性验证和签发，仍需逐条验收。\n\n**第三行的键**　键列中至少有一个前两行没出现过的变量时标为 `open`，其余为 `bound`，后者包括常量和空键。两类都保留真实地址，均不据此判断唯一性。548 条规则中有 269 条少于三槽，余下 279 条中 106 条恰有三槽。\n\n| 键的结构 | ≥3 槽规则 | 恰三槽规则 | 观察到的选项 | 固定前两槽的前缀 | P3 分叉 | 可见候选 | 签发 |\n|---|---:|---:|---:|---:|---:|---:|---:|\n| 已有变量或常量 | 142 | 73 | 64 | 64 | 0 | 35 | 5 |\n| 含新变量 | 137 | 33 | 73 | 73 | 0 | 0 | 0 |\n\n**来源**　主仓 3990c9f4 回执 25c5da78。按覆盖种子 91033 开启配对补齐的原参数重跑，候选顺序、逐抽计费、24 次选择及 16 条签发顺序与 e4a5f6ff 一致。此复跑不重复加入 29 批索引。212 次菜单访问涉及 126 个状态。356 次三槽以上提议去重后有 137 种选择。R510 占 56，R512 占 16，五槽 R105 只出现 1 种。部分选项没进入完整重放，不能把差额都算成可见性拒绝。严格重放后剩 109 条至少三槽路径，其中 74 条未满足公开前缀要求。35 条进入候选，第三槽分叉为零。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "fresh-index",
+          "title": "从签发位置追到真实 Token",
+          "description": "**首轮取证快照**　2026-12-20 UTC+8 截至 06:11 启动的 23 个完整批次。14 批实际贡献了保留记录。按清单顺序保留每个具名调用及有序祖先的首次出现，保留原 bank 的零基序号。该顺序会影响保留的历史。Fresh-Union 有 129 条，单独抽样，与下面各分片重叠。\n\n| 一槽 | 二槽 | 三槽 | 参数总数 / 末步数 | 多父 | P50 / P95 | 末步规则 |\n|---:|---:|---:|---:|---:|---:|---:|\n| 21 | 80 | 28 | 265 / 129 ≈ 2.05 | 108 / 129 | 2 / 3 | 20 / 548 |\n\n**质量边界**　有分叉的 34 条中，只有 [2 条能在第二槽继续换地址](/reference?page=dataset-quality&review=off&dataset=Fresh-Union&mode=late)。这两条来自首批复跑（摘要 a2b0fcd3，原始偏移 1、2），与 Fresh-Finish 的记录共享祖先，前缀不同。至少三槽的 28 条里，没有第三槽分叉。零父、四槽及以上均为 0。末步均为 Primitive，最大 3 槽。计数按每条保留记录的一次完整末步，包含重复参数，未观测模型训练频次。单一程序、混合 SDK，去重摘要不足以证明语义独立。\n\n**来源**　主仓 `tools/issue-index.py`，索引摘要 `fdfac987`，首见顺序 `29e89352`，离线导出 `6967d9d1`。程序 `d1423790`，世界 `4c0f0ada`。在「样本来源」可查原始批次的签发摘要、精确偏移与探索种子。对照摘要缺少逐条身份的早期试验未并入。\n\n**复核入口**　静态摘要 → 主仓 `tools/issue-index.py` → 私有位置索引 → 本机 `offline/index_export.py` → `replay/inventory.py` → 同站行内回放。服务只读校验过的静态文件。索引不带训练许可，不能用于推断历史曝光。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "sampler-evidence",
+          "title": "采样器改善了什么",
+          "description": "**2026-12-18 · 同池配对**　EggCC `sum-divisors` 的同一初态，固定候选池 `cde8fc8e`。64 个种子流，每流抽 24 条路径，各位置 Cell 成本相同。每流须同时覆盖至少 5 次带三个或更多 REF 的末步调用、4 种后槽结构分叉、15 条不同末步规则和 23 种有序接线。\n\n| 分区采样策略 | 达标流 / 64 | 每 8 流合计 192 抽的平均不同路径数 |\n|---|---:|---:|\n| 原策略 | 7 | 185.875 |\n| 增加规则和接线目标 · `4168c8b9` | 49 | 169.5 |\n| 再加入跨流共享覆盖 · `9a2ddce6` | 49 | 177 |\n\n双目标提高了流内达标率，同时减少了跨流路径覆盖。共享计数恢复了部分覆盖。首组 192 次 Native 重放全部匹配，计费 2,346 个位置。达标流数衡量选择质量，联合 Binding 还需要明确的失败组合。\n\n**此池最多提供 422 个独立 Cell**　380 条路径共 4,540 个计费位置，历史记录有 422 种有序事件。按 `(group, call)` 忽略当前 Run 去重，数量只会持平或减少。单靠此池距 10M 至少差 9,999,578 个独立 Cell。这是历史计数推导的上界，未使用 `ds_apply_capacity` 重新测量。\n\n**复核**　主项目 `44cd4c71` 的 `docs/DATASET_FACTORY.md` L1498–1519、1654–1767。第一批种子 `62034191 + 163 × i`，`i = 0…63`。配对报告 `ds_apply_targets_v1/621f8af3`，共享选择 `2632de50`，重放 `ds_apply_shared_replay_v1/657e2d59`。换一组种子后为 6/64 → 54/64，来源池不变。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "cross-replay",
+          "title": "联合选择 · 从规则追到拒绝回执",
+          "description": "[逐格查看 Native 回执](/reference?page=dataset-quality&review=off&dataset=Fresh-Relations&id=Fresh-Relations.1bb9f77558edfae9.10&step=3&target=1)　从 sum-divisors 的 Get 出发，主仓 `scope_wave.py` 枚举真实可用前缀。`scope_cross.py` 在抽取封存后执行互换，独立核对 Native 动作和具名重放。`replay/native_panel.py` 按固定摘要、世界、顺序、发布、规则、Run、正例回执和地址附加证据。回放只打开本机静态文件。\n\n**合并范围**　前五批、六份同池配对、Wave 单向交叉、Shared、Relations 和两次对称交叉。签发单元按 1 个末步计，包含前缀的位置不能全部计作独立训练量。原先缺逐条标识的首份签发由同顺序复跑代替。多个版本仅作库存审计，不能混成一次消融。顺序摘要 `5a0f950d`。只有一个母程序，无独立验证或发布。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "issue-path",
+          "title": "从真实规则到完整 Cell",
+          "description": "**按一条样本追踪。**　[打开第二槽的两个后继](/reference?page=dataset-quality&review=off&dataset=Fresh-EggCC&id=Fresh-EggCC.adc716410aa3a760.1&step=3&target=1)。这组样本只来自新签发目录。历史查询和新签发走不同路径。\n\n| 阶段 | 实现 | 核验边界 |\n|---|---|---|\n| 重新编译 | `tools/issue-cells` → `playgrounds/fresh_eggcc.py` | 根据源码摘要重新编译 548 条规则。历史 582 条规则程序另计。 |\n| 挑选 | `scope_fresh.py` → `Metrics.ds_factory` | 只提取真实提议。相同程序、初态和完整轨迹在合并时只保留一次。 |\n| 验收 | `ds_fresh_view.py` → `datasets/ancestry.py` | 核对有序父槽、版本、公开前缀和真实贡献，重复祖先不重复计数。 |\n| 落盘 | `ds_fresh_bank.py` → `Metrics.ds_issue` | 独立目录回读计划与标签，在 `issuance.json` 记录每一阶段的数量和拒绝原因。 |\n| 本机回放 | `offline/fresh_export.py` → `replay/issuances.json` | 离线核对分片身份。页面只读取已校验的压缩文件，单独计算分叉。 |\n\n独立分片仍需跨运行去重、来源隔离和训练准入。旧训练入口没有加载该分片。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "candidate-coverage",
+          "title": "从三槽供给追到抽取结果",
+          "description": "[随机看一个第三槽](/reference?page=dataset-quality&review=off&dataset=Fresh-Visible&mode=three)　·　[对照同前缀的另一种选择](/reference?page=dataset-quality&review=off&dataset=Fresh-Distinct&id=Fresh-Distinct.e7a21c6e8be270ef.10&step=3&target=1)\n\n| 要定位的问题 | 实现 | 必须核对 |\n|---|---|---|\n| 规则为何没出现 | `playgrounds/scope_feeders.py` 与 `scope_wave.py` | 只选当前 Native 指名的真实请求。按种子、菜单页和选项出现次数分别计数。 |\n| 出现后为何没进入训练视图 | `scope_endpoint.py` | 同时记录前缀可见性筛选前后、祖先过滤后的候选。样本要再过独立重放。 |\n| 对照是否等预算 | `scope_sparse.py` 和 `scope_novel.py` | 前者保留原抽数和总长度，后者只在相同成本内优先选择新祖先。还应对齐候选摘要和逐抽成本。 |\n| 批次能否相加 | `tools/issue-union.py` | 每份输入须有明确路径、文件 SHA-256 和逐项决策。程序与初态、Native、来源和协议必须相容。 |\n| 终点是否相同 | `scope_cross.py` | 单独记录交叉控制。不同目标、相同目标、真实拒绝和未决须分开。 |\n\n旧编号、默认排序及训练入口不变。未发布独立分片在本机单独抽取，不进入历史发布的分母。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "training-evidence",
+          "title": "怎样确认一个 Cell 进入了训练",
+          "description": "| 要核实的事实 | 证据边界 |\n|---|---|\n| 采样器选中了哪些路径 | `playgrounds/scope_paths.py` 的 `probe_only=True` 保留探测身份。即便有 Native 回执，也需要独立的训练发布记录。 |\n| 哪些记录有训练资格 | `training/teachers/ds_release.py` 核验 DS1，`ds_grid_release.py` 单独核验可选增量。DS1 的 23,070 条是合并去重池大小。 |\n| 历史模型用过哪个池 | `infra-rwkv` 的 `725dc889:docs/rwkv-pack-timing.md` 记录 seed 71 的 DS1 训练及 10K、100K 检查点。没有证据表明该运行采用了上述改进策略。 |\n| 具体样本出现了几次 | 按发布摘要、运行和步数窗口核对 Journal，再查目标掩码及损失参与。缺少这些记录时，逐条曝光未知。 |\n\n上表 Python 路径相对主项目 `python/eggfuse/`。[查训练池与发布记录](/reference?page=dataset-quality&review=off)　·　[查容量与联合 Binding 的分母](/reference?page=metrics&review=off)",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "follow-fork",
+          "title": "从一个分叉找到源码",
+          "description": "**从 DS1-grid 的第三个父槽开始。** 为什么这里能切换两条分支？主项目定义分叉如何计数。本机工作台从已核验的发布记录中找到共享前两槽的样本，再将选择和结果画在同一行。\n\n| 想核对什么 | 先看哪里 | 追到哪一步 |\n|---|---|---|\n| 第三槽为什么有两个选择 | [数据集质量](/reference?page=dataset-quality&review=off) | 主项目的 `Metrics.ds_fork_coverage` 经 `_reports/binding.py` 调用 `ds_forks.py` 的 `coverage`。 |\n| 为什么抽到了这条记录 | [DS1-grid 增量](/reference?page=dataset-quality&review=off&dataset=DS1-grid) | 本机的 `replay/releases.py` 固定发布身份，`replay/samples.py` 按所选范围查同起点、同规则、同有序前缀。 |\n| 切换后哪些东西变了 | [Token 回放](/reference?page=token-stream&review=off) | `replay/projection.py` 分开公开帧和事后目标，`web/graph-layout.mjs` 决定可见邻域。折叠节点不会删掉候选。 |\n\n**证据范围**　这里能看到同一前缀的已发布后继。完整合法菜单需要 [Native 执行证据](/reference?page=token-native&review=off)。判断训练时有没有抽到该记录，还要查对应运行的实际曝光。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "sdk",
+          "title": "主项目 · SDK 与运行时",
+          "description": "主项目以 `d1369624` 为基线。这里列出的目录来自隔离分支 `codex/architecture-d1369624` 的 `44cd4c71`。历史训练和检查点仍以各自的运行记录为准。\n\n| 任务 | 相对主仓根目录的入口 |\n|---|---|\n| 定位命令、公开 API 与调用链 | `eggfuse` → `tools/unified.py`，查 `SDK.md` 和 `ARCHITECTURE.md` |\n| 追踪一次动作 | `python/eggfuse/abi/stream.py` → `python/eggfuse/runtime/execution.py` → `native/python/` |\n| 核对结构键 | `engine/structural-key/src/` 中，`lib.rs` 定义键，`wire.rs` 读写 DAG，`abi.rs` 检查类型签名 |\n| 查采样与联合约束 | `python/eggfuse/playgrounds/scope_paths.py` 输出探测事件。`python/eggfuse/datasets/binding.py` 判定联合约束。 |\n| 查指标与报告 | `python/eggfuse/metrics/` 中，`registry.py` 与 `views.json` 定义字段和视图，`collector.py` 负责收集，`_reports/` 按主题组织入口 |\n| 追溯协议和历史结果 | `ABI_CONTRACT.md` → `docs/ABI_GUIDE.md`，其他专题和历史实测从 `docs/README.md` 进入 |\n\n业务代码统一从 `eggfuse.metrics` 导入 `Metrics`。已有报告的入口按主题拆分，字段、计算公式和分母沿用原定义。[指标手册](/reference?page=metrics&review=off) 中的证据仍指向各自标明的版本。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        },
+        {
+          "id": "portal",
+          "title": "本机 ABI Doc · 从页面到真实记录",
+          "description": "`aidedoc.toml` 指向 `docs/abi-contracts/`。网页与行内抽样共用同一工作台。以下路径相对于 `docs/abi-explorer/`。\n\n| 目录或文件 | 职责 |\n|---|---|\n| `server.py` 和 `replay/portal.py` | 启动 AideDoc，挂载阅读页和同站抽样接口 |\n| `replay/catalog.json` → `replay/releases.py` | 核对发布身份、祖先及合并池规模，区分签发记录与合并范围 |\n| `replay/` | 核验本机文件摘要，建立发布和继承范围，查找分支并生成每步视图 |\n| `web/` | 在每一行独立挂载 Token、E-graph 和播放控件 |\n| `offline/` | 保存导出程序。阅读和校验只使用已有压缩文件 |\n| `tests/` 和 `check.py` | 分别核对组件行为与完整导出，检查分母和固定分叉链接 |\n\n维护数据集时，先核对发布摘要与祖先，再同步[质量表](/reference?page=dataset-quality&review=off)和抽样范围。保留旧版契约，在总览补充入口，按 `docs/abi-explorer/README.md` 做回归。",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": []
+        }
+      ]
+    },
+    {
       "version": "10",
       "status": "implemented",
       "summary": "[返回总览](/reference?page=overview&review=off)　·　[看一条真实分叉](/reference?page=dataset-quality&review=off&dataset=DS1-grid&id=DS1-grid.bd3bbe0d229603ce.31&step=8&target=1)　·　[查指标口径](/reference?page=metrics&review=off)\n\n**同样的 48 抽，新祖先从 11 增至 27。**　两组都花了 328 个抽取位置。追加后，能换第三槽的仍是 13 条，覆盖的规则仍是 21/548。新签发只用于核验，尚无 RWKV 训练或独立验证结果。\n\n[随机回放 45 批去重记录](/reference?page=dataset-quality&review=off&dataset=Fresh-Combined45)　·　[只看能换 P3 的记录](/reference?page=dataset-quality&review=off&dataset=Fresh-Combined45&mode=fork3)\n\n**两个都对，交换父地址却都错了。**　[打开 R90 同终图的两种解](/reference?page=dataset-quality&review=off&dataset=Fresh-Same90&id=Fresh-Same90.bc1334d068380fab.2&step=2&target=1)　·　[对照五槽的 P3 与 P4](/reference?page=dataset-quality&review=off&dataset=Fresh-Tuples&id=Fresh-Tuples.6ae809fe6c29e6d3.4&step=4&target=1)\n\n点 P1 的另一个地址，观察 P2 和目标投影。两条原配得到相同的 Native 终图。只换一个地址，两次都被拒绝。这里测的是规则约束，尚未评估 RWKV。\n\n**同一组 165 个祖先，三种保留顺序。**　39 批签发 646 条，按具名调用去重后剩 269 条。前置同终图分片后，留下了原来丢失的两个正确组合。再优先保留第三槽分叉，可换 P3 的记录从 13/52 增至 17/52。\n\n**补齐第三槽的代价**　三次配对中，可切换 P3 的记录从 13/42 增至 31/42，覆盖的前缀从 35 个降到 25 个。按批合计，同一祖先可能多次出现。对前 32 批新增独立记录为 0。\n\n**采样达标从 7/64 提到 49/64，为什么还要单独签发？**　采样器优化了有限次数内能选到的组合。要进入训练，每个 Cell 还需通过 Native 重放、去重和划分检查。10M 指 10,000,000 个独立训练 Cell，验证集另计。尚无 10M 发布清单。[查看同前缀的两条签发记录](/reference?page=dataset-quality&review=off&dataset=Fresh-EggCC&id=Fresh-EggCC.adc716410aa3a760.1&step=3&target=1)",

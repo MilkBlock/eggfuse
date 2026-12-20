@@ -168,3 +168,13 @@ DS2-H 的增量清单摘要前缀为 `30ecb03c`。GRID 是独立扩展，未进�
 - Fresh-Control 和 Fresh-Unseen 以固定 39 批为起点，各追加三批，净增 11 和 27 条。9 条重合。
 - [Fresh-Combined45](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Combined45) 合并六批后保留 194 条。[切换 P3](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Combined45&mode=fork3) 仍只有 13 条。重叠快照不能相加。单独测试的 Mini 因缺少可见外部 REF 无可抽取样本。
 - [签发记录](replay/issuances.json) 只携带清单的世界、Native、首见顺序摘要与数量。逐条祖先键只在离线侧复核。[投影导出](offline/index_metadata.py) 与 [去重范围](replay/inventory.py) 使用同一签发位置。新增 [普通对照](replay/control42.json)、[优先未见祖先](replay/unseen42.json) 与 [合并](replay/combined45.json) 三份索引。保留原发布清单、抽样范围和历史页面。这些索引不代表模型曝光。
+
+## 对照同一个 Get 的两种 P4 来源
+
+在数据质量页打开[直达样本](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Direct&id=Fresh-Direct.f85686f1ab89ca01.14&step=4&target=1)和[递推样本](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Tail&id=Fresh-Tail.621b3103964a8b5a.1&step=4&target=1)。两条记录都选了 P3 (1,26,1)。直达记录的 P4 由 R518 发布，递推记录由 R543 发布。两条记录的时钟和公开帧不同。
+
+1. 关闭「目标 Δ」，先只看当前 P3 和已绑定的前两槽。再开启目标，查看[地址提示](web/tuple-hints.mjs)。提示使用事后目标，只供读图，隐藏的 i64 下标不会参与比较。
+2. 点第三槽的另一条分支，在同一页查看另一条真实记录。点「切回」返回。点击交叉表的拒绝格，查看该组历史内的 [Native 回执](replay/native_panel.py)。跨历史不做交换。
+3. 对比[按原顺序追加](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Append47&mode=fork3)和[优先保留两条路径](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Routes&mode=fork3)。两者均有 210 个相同的有序祖先，前者保留 29 条可换第三槽的历史，后者保留 39 条。两者互相重叠，均未用于训练。
+
+[首见顺序](replay/append47.json)和[调整顺序](replay/routes47.json)只记录静态回放所需的索引与统计。样本内容、原始签发回执和完整轨迹保留在独立目录，未放入站点仓库。

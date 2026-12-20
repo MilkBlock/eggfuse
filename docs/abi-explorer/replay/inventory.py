@@ -20,6 +20,8 @@ SCOPES = (
     ("Fresh-Control", "control42.json"),
     ("Fresh-Unseen", "unseen42.json"),
     ("Fresh-Combined45", "combined45.json"),
+    ("Fresh-Append47", "append47.json"),
+    ("Fresh-Routes", "routes47.json"),
 )
 
 

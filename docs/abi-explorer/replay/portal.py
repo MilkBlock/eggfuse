@@ -24,6 +24,7 @@ ASSETS = {
     "inventory.mjs": "text/javascript",
     "third-pairs.mjs": "text/javascript",
     "prior-pairs.mjs": "text/javascript",
+    "tuple-hints.mjs": "text/javascript",
     "third-pairs.css": "text/css",
     "retention.mjs": "text/javascript",
     "quality.mjs": "text/javascript",
