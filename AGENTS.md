@@ -11,6 +11,12 @@
 - Do not track build directories, Python caches, generated binary mutation streams, or credentials. Commit the reproducible experiment sources and relevant text results.
 - Document whether a result measures a standalone prototype or the actual egglog runtime. Do not describe logical rule matches as committed mutations.
 
+## 数据供给与扩容前必须核查已有 DSL
+
+- EggFuse 已有多 DSL 语料、签名训练来源、初态生成器与采样器。回答数据规模或质量问题、判断瓶颈、设计扩容或新建生成器前，先查本机 ABI Doc 的 [.egg 全文件索引](docs/abi-contracts/egg-source-index.json)、[Git 来源](docs/abi-contracts/egg-sources-git.json)和 [Playground 目录](docs/abi-contracts/playground-catalog.json)。再按任务核对训练仓的 `docs/DATASET_AUDIT.md`、`docs/COMPOSE_GENERATION.md`、`docs/DATASET_FACTORY.md` 及 `python/eggfuse/training/teachers/` 下的 `ds_sources.py`、`ds_compose.py`、`dsl_strategy.py`、`scale_dsl.py`。优先复用已有实现，提出新方案时说明已核实的缺口。
+- 区分项目收录、可编译、Native 实测、训练准入、当前入口已接入和实际曝光。按来源标明版本、时间、分母和证据，分开计文件、母 DSL、编译程序、初态和去重完整 Cell。目录中的重复文件、生成变体和诊断回放不能直接计入独立训练容量。
+- 单个入口（如 `fresh.py`）的白名单或单批产量只能说明该入口或该批次的覆盖。不得据此断言项目缺少 DSL 或推算全项目产能。未核实的来源注明未知和原因。保持原有训练准入与开发、留出划分，收录或回放成功不自动授予训练权限。
+
 ## EggFuse 数据集与 Metrics 的 ABI 文档
 
 - 在本机 AideDoc 工作台维护数据集和指标。入口由 `aidedoc.toml` 指定，更新 [总览](docs/abi-contracts/overview.json)、[质量对照](docs/abi-contracts/dataset-quality.json) 和 [Metrics](docs/abi-contracts/metrics.json)。只改 Markdown 或单独生成 HTML 不能算网站同步。站点内容更新不包含公开发布或删除。
