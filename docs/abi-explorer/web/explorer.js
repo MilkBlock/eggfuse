@@ -83,18 +83,24 @@ export function showNativePanel(root, item) {
     th.scope = scope
     return th
   }
-  const { signed, rows, columns, cells, total, slots, width } = matrix
+  const { signed, rows, columns, cells, tested, total, slots, width, support } = matrix
+  const { successes, marginals, product, j: jointScore, byRow } = support
   const { bothSigned, fixedFinal } = item.nativePanel
   const [x, y] = slots
   const left = 'P' + (x + 1),
     right = 'P' + (y + 1)
   grid.setAttribute('aria-label', left + ' 为行，' + right + ' 为列，菜单下标从 0 开始')
   coverage.append(
-    el('b', '4 / ' + total.toLocaleString('en-US')),
+    el('b', tested + ' / ' + total.toLocaleString('en-US')),
     ' 种组合已核验（' + item.nativePanel.choices + (width === 5 ? '⁵）' : '²）'),
     bothSigned
       ? ' · 两正例均已签发 · 两原配终图' + (fixedFinal ? '相同' : '不同')
       : width === 5 ? ' · 固定 P1、P2、P5 · 两正例终图不同' : ' · 两正例终图相同',
+    tested < total ? ' · 未穷举全域' : ' · 已覆盖全域',
+    el('br'),
+    el('b', `受检子域 J = 1 − ${successes} / ${product} = ${jointScore.toFixed(2)}`),
+    el('br'),
+    `仅计末步正贡献。成功组合 ${successes} 个，各槽成功边际数之积 ${marginals.join(' × ')} = ${product}。`,
   )
   const headings = el('tr')
   headings.append(el('th', '菜单'), ...columns.map((c) => header('col', right + ' · ' + c)))
@@ -131,7 +137,12 @@ export function showNativePanel(root, item) {
         if (cell !== signed && cell.accepted)
           caption.append((bothSigned ? ' · 与当前终图' : ' · 与签发终图') + (cell.final === signed.final ? '相同' : '不同'))
         if (bothSigned && !cell.accepted) caption.append(' · 交叉对照，回放不变')
-        detail.replaceChildren(head, refs, caption)
+        const matches = byRow.get(r)
+        const options = el(
+          'p',
+          `受检正例中，固定 ${left} · ${r} 后，${right} 从 ${marginals[y]} 项缩至 ${matches.length} 项（下标 ${matches.join('、')}）。`,
+        )
+        detail.replaceChildren(head, refs, caption, options)
       }
       if (cell === signed) button.onclick()
       td.append(button)

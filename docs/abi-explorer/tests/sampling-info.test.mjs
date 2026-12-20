@@ -86,6 +86,21 @@ test('the four observations occupy their real zero-based coordinates in the full
   assert.equal(matrix.cells[1][0], matrix.signed)
 })
 
+test('joint support counts unique positive choices, independent of credit magnitude and final-state equality', () => {
+  for (const item of [example(), siblingExample(false), siblingExample(true), tupleExample()]) {
+    const { nativePanel, source } = item
+    nativePanel.outcomes[1].credit = 37
+    const { tested, support, width } = nativeGrid(nativePanel, source.refs)
+    assert.equal(tested, 4)
+    assert.equal(support.successes, 2)
+    assert.deepEqual(support.marginals, width === 5 ? [1, 1, 2, 2, 1] : [2, 2])
+    assert.equal(support.product, 4)
+    assert.equal(support.j, 0.5)
+    assert.deepEqual(support.byRow.get(311), [0])
+    assert.deepEqual(support.byRow.get(7), [359])
+  }
+})
+
 test('unmatched, missing, duplicated or inconsistent evidence cannot populate the card', () => {
   for (const mutate of [
     (p) => p.outcomes.pop(),
@@ -136,6 +151,20 @@ function nativeElements() {
   return { root, ...elements }
 }
 
+test('coverage distinguishes a fully checked two-choice menu from a sampled subdomain', () => {
+  const { root, nativeCoverage } = nativeElements()
+  const item = example()
+  item.nativePanel.choices = 2
+  for (const cell of item.nativePanel.outcomes) {
+    cell.ids = [Number(cell.ids[0] === 311), Number(cell.ids[1] === 359)]
+    cell.refs = cell.ids.map((id) => 'ref-' + id)
+  }
+  item.source.refs = item.nativePanel.outcomes[0].refs
+  showNativePanel(root, item)
+  assert.match(nativeCoverage.text, /4 \/ 4.*已覆盖全域/)
+  assert.doesNotMatch(nativeCoverage.text, /未穷举全域/)
+})
+
 test('cell clicks change only the details, and a sample without evidence clears every result', () => {
   const { root, nativePanel, nativeGrid, nativeDetail, nativeCoverage } = nativeElements()
   const item = example()
@@ -143,6 +172,9 @@ test('cell clicks change only the details, and a sample without evidence clears 
   showNativePanel(root, item)
   assert.equal(nativePanel.hidden, false)
   assert.match(nativeCoverage.text, /4 \/ 132,496.*364²/)
+  assert.match(nativeCoverage.text, /未穷举全域.*受检子域 J = 1 − 2 \/ 4 = 0.50/)
+  assert.match(nativeCoverage.text, /仅计末步正贡献.*成功组合 2 个.*2 × 2 = 4/)
+  assert.match(nativeDetail.text, /固定 P1 · 311 后，P2 从 2 项缩至 1 项（下标 0）/)
   assert.match(nativeDetail.text, /当前签发 · 成功.*贡献 1/)
   const buttons = nativeGrid.children
     .slice(1)
@@ -162,11 +194,14 @@ test('cell clicks change only the details, and a sample without evidence clears 
   assert.deepEqual(item, original)
   showNativePanel(root, tupleExample())
   assert.match(nativeCoverage.text,/364⁵.*固定 P1、P2、P5.*两正例终图不同/)
+  assert.match(nativeCoverage.text, /受检子域 J = 1 − 2 \/ 4 = 0.50.*1 × 1 × 2 × 2 × 1 = 4/)
+  assert.match(nativeDetail.text, /固定 P3 · 311 后，P4 从 2 项缩至 1 项（下标 0）/)
   assert.match(nativeGrid.text,/P4 · 0.*P3 · 7/)
   const control=nativeGrid.children[1].children[1].children[0]
   assert.equal(control['aria-label'],'P3 7，P4 0，Binding 拒绝')
   control.onclick()
   assert.match(nativeDetail.text,/交换 P3.*贡献 0/)
+  assert.match(nativeDetail.text, /受检正例中，固定 P3 · 7 后，P4 从 2 项缩至 1 项（下标 359）/)
   showNativePanel(root, { source: { refs: [] } })
   assert.equal(nativePanel.hidden, true)
   assert.equal(nativeCoverage.text, '')

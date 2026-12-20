@@ -178,3 +178,9 @@ DS2-H 的增量清单摘要前缀为 `30ecb03c`。GRID 是独立扩展，未进�
 3. 对比[按原顺序追加](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Append47&mode=fork3)和[优先保留两条路径](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Routes&mode=fork3)。两者均有 210 个相同的有序祖先，前者保留 29 条可换第三槽的历史，后者保留 39 条。两者互相重叠，均未用于训练。
 
 [首见顺序](replay/append47.json)和[调整顺序](replay/routes47.json)只记录静态回放所需的索引与统计。样本内容、原始签发回执和完整轨迹保留在独立目录，未放入站点仓库。
+
+## 核对联合约束与捷径
+
+在[语料质量页](http://127.0.0.1:8735/reference?page=dataset-quality&review=off)切换 R518 的 P1，展开原始八格表，查看成功格如何从 (134,355) 移到 (200,359)。表来自 35f9b7f7 第 1 组，不调用 Native。前端从完整八格计算受检子域的 J。缺格、重复、未决或下标越界时保留原表，不补答案。四格回放仍需先通过原回执校验，点击格子可查看固定一槽后的正例选项。
+
+[指标手册](http://127.0.0.1:8735/reference?page=metrics&review=off)可搜索 ds_joint_support、ds_cross_support 和 ds_archive_choices。离线计算位于主项目 cbc4c22d，定义与分母见主仓 docs/CORPUS_QUALITY.md。更新数据时保留旧版页面，重新核实签发顺序清单、回放摘要和每个格子的菜单下标、末步贡献及拒绝原因。同时更新 tests/joint-cube.test.mjs 的回执对照。举例用的受检子域不能扩展到全部发布记录或当作模型成绩。

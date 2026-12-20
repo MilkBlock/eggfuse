@@ -194,8 +194,18 @@ function bind(link) {
   }
 }
 
+function enhanceCube(table) {
+  if (tables.has(table) || table.rows?.[0]?.cells[0]?.textContent.trim() !== 'R518 · P1') return
+  tables.add(table)
+  import('./native-grid.mjs').then(({ mountCube }) => {
+    if (table.isConnected) mountCube(table)
+  }).catch(() => tables.delete(table))
+}
+
 function scan(node) {
   if (node.nodeType !== Node.ELEMENT_NODE) return
+  if (node.matches('table')) enhanceCube(node)
+  node.querySelectorAll('table').forEach(enhanceCube)
   if (node.matches(selector)) bind(node)
   node.querySelectorAll(selector).forEach(bind)
 }

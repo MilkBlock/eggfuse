@@ -433,3 +433,17 @@ body.dark-mode #reference .egg-quality {
     display: none;
   }
 }
+
+#reference .egg-cube .eq-head > strong:last-child { margin-left: auto; color: var(--eq-teal); }
+#reference .egg-cube .eq-cells {
+  display: grid;
+  grid-template-columns: minmax(60px, .7fr) repeat(2, minmax(64px, 1fr));
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+  margin: 14px 0;
+}
+#reference .egg-cube .eq-cells > * { padding: 8px 2px; font-size: 13px; }
+#reference .egg-cube .eq-ok { color: var(--eq-teal); background: var(--eq-active); font-weight: 650; border-radius: 6px; }
+#reference .egg-cube .eq-no { color: var(--eq-muted); border: 1px solid var(--eq-border); border-radius: 6px; }
