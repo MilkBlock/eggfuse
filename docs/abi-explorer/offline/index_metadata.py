@@ -65,6 +65,27 @@ def _read_json(path, expected):
     return json.loads(index_export._pinned(path, expected), object_pairs_hook=index_export._fields)
 
 
+def display_request(summary):
+    """Keep the scope and order evidence. The list of ranking keys stays offline."""
+    request = summary["request"]
+    if "ranking_prior" not in request and "prefer_unseen" not in request:
+        return request
+    prior = request["ranking_prior"]
+    keys = prior["ancestries"]
+    index_export.require(
+        prior.keys() == {"world", "native", "first_seen_order", "ancestries"}
+        and type(request.get("prefer_unseen")) is bool
+        and request.get("finish_pair") is True and request.get("eligibility") == "visible"
+        and all(prior[k] == summary["signature"][k] for k in ("world", "native"))
+        and index_export._sha(prior["first_seen_order"])
+        and type(keys) is list and 0 < len(keys) <= 1024
+        and all(index_export._sha(k) for k in keys) and sorted(set(keys)) == keys,
+        "invalid prior identity or ranking keys",
+    )
+    reduced = {k: prior[k] for k in ("first_seen_order", "world", "native")}
+    return dict(request, ranking_prior=dict(reduced, count=len(keys)))
+
+
 def metadata(index_path, index_sha256, gzip_dir, summary_dir, manifest_sha256):
     """Bind the exact gzip bytes and the contributing bank positions to the index."""
     data = index_export.export(index_path, index_sha256, gzip_dir, summary_dir, manifest_sha256)
@@ -82,7 +103,7 @@ def metadata(index_path, index_sha256, gzip_dir, summary_dir, manifest_sha256):
         summary = _read_json(summary_dir / (batch["study"] + ".json"), batch["sha256"])
         sources.append(dict(
             summary=batch["sha256"],
-            request=summary["request"],
+            request=display_request(summary),
             **{k: batch[k] for k in ("bank", "order", "evidence", "issued", "revision", "keep")},
         ))
     return dict(

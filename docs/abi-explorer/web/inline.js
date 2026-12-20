@@ -23,6 +23,7 @@ const tables = new WeakSet()
 const panels = new Map([
   ['inventory', async () => (await import('./inventory.mjs')).mountInventory],
   ['third-pairs', async () => (await import('./third-pairs.mjs')).mountThirdPairs],
+  ['prior-pairs', async () => (await import('./prior-pairs.mjs')).mountPriorPairs],
   [
     'quality',
     async () => {

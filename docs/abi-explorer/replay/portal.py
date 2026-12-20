@@ -23,6 +23,7 @@ ASSETS = {
     "native-grid.mjs": "text/javascript",
     "inventory.mjs": "text/javascript",
     "third-pairs.mjs": "text/javascript",
+    "prior-pairs.mjs": "text/javascript",
     "third-pairs.css": "text/css",
     "retention.mjs": "text/javascript",
     "quality.mjs": "text/javascript",

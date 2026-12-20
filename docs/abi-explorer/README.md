@@ -160,3 +160,11 @@ DS2-H 的增量清单摘要前缀为 `30ecb03c`。GRID 是独立扩展，未进�
 ```
 
 新增发布版时，同步更新发布声明、[全量检查](check.py) 和 [质量表](../abi-contracts/dataset-quality.json)，保留历史版本。使用已有导出执行上方的全量校验，再执行 `aidedoc check`，从总览核对每个抽样入口、固定分支和来源面板。
+
+## 先看新祖先，再看分叉
+
+[三组跨批对照](http://127.0.0.1:8735/reference?page=dataset-quality&review=off) 沿用同一站点。Fresh-U1A 至 Fresh-U3B 从每批全部签发行抽取。A、B 共用固定的 165 个祖先摘要。单批清单外数量不排除和其他新批次重复。只有同一对的候选摘要、逐抽成本摘要、来源、版本与实际抽数一致时，才显示对应卡片。
+
+- Fresh-Control 和 Fresh-Unseen 以固定 39 批为起点，各追加三批，净增 11 和 27 条。9 条重合。
+- [Fresh-Combined45](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Combined45) 合并六批后保留 194 条。[切换 P3](http://127.0.0.1:8735/reference?page=dataset-quality&review=off&dataset=Fresh-Combined45&mode=fork3) 仍只有 13 条。重叠快照不能相加。单独测试的 Mini 因缺少可见外部 REF 无可抽取样本。
+- [签发记录](replay/issuances.json) 只携带清单的世界、Native、首见顺序摘要与数量。逐条祖先键只在离线侧复核。[投影导出](offline/index_metadata.py) 与 [去重范围](replay/inventory.py) 使用同一签发位置。新增 [普通对照](replay/control42.json)、[优先未见祖先](replay/unseen42.json) 与 [合并](replay/combined45.json) 三份索引。保留原发布清单、抽样范围和历史页面。这些索引不代表模型曝光。

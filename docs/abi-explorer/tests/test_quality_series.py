@@ -71,6 +71,27 @@ class QualitySeriesTest(unittest.TestCase):
             with self.subTest(patch=patch), self.assertRaises(ValueError):
                 self.verify(dict(issue, request=dict(req, **patch)))
 
+    def test_prior_ranking_requires_explicit_evidence_even_when_disabled(self):
+        issue = example()
+        req = issue["request"]
+        prior = dict(world="a"*64, native="b"*64, first_seen_order="c"*64, count=165)
+        req.update(prefix="feeders", eligibility="visible", prefer_novel=True, reserve_first=True,
+                   protect_pairs=True, finish_pair=True, prefer_unseen=False, ranking_prior=prior)
+        stats = dict(outside_prior=0, charged=56, paths="d"*64, cost_pin="e"*64)
+        with self.assertRaises(ValueError):
+            self.verify(issue)
+        issue["marginal"] = stats
+        self.verify(issue)
+        req["prefer_unseen"] = True
+        self.verify(issue)
+        for change in (dict(prefer_unseen=1), dict(finish_pair=False), dict(ranking_prior=None),
+                       dict(ranking_prior=dict(prior, count=True)), dict(ranking_prior=dict(prior, ancestries=[]))):
+            with self.assertRaises(ValueError):
+                self.verify(dict(issue, request=dict(req, **change)))
+        for change in (dict(outside_prior=5), dict(charged=15), dict(paths=""), dict(charged=121)):
+            with self.assertRaises(ValueError):
+                self.verify(dict(issue, marginal=dict(stats, **change)))
+
     def test_no_implicit_legacy_defaults_for_new_entries(self):
         with self.assertRaises(ValueError):
             self.verify(ISSUANCES["Fresh-EggCC"])

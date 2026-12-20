@@ -19,6 +19,19 @@ def projection(*samples):
 
 
 class IndexMetadataTest(unittest.TestCase):
+    def test_hint_scope_survives_without_individual_keys(self):
+        sig = dict(world="a"*64, native="b"*64)
+        hint = dict(sig, first_seen_order="c"*64, ancestries=["d"*64, "e"*64])
+        req = dict(ranking_prior=hint, prefer_unseen=False, finish_pair=True, eligibility="visible")
+        summary = dict(signature=sig, request=req)
+        display = builder.display_request(summary)
+        self.assertEqual(display["ranking_prior"], dict(sig, first_seen_order="c"*64, count=2))
+        self.assertIs(display["prefer_unseen"], False)
+        self.assertEqual(len(hint["ancestries"]), 2)
+        for change in (dict(world="1"*64), dict(ancestries=[]), dict(ancestries=["d"*64]*2)):
+            with self.assertRaises(ValueError):
+                builder.display_request(dict(summary, request=dict(req, ranking_prior=dict(hint, **change))))
+
     def test_only_a_third_slot_alternative_counts_at_fixed_first_two(self):
         data = projection(
             ("a", 1, 2, "ABCD"), ("a", 1, 2, "ABCE"),  # fourth only

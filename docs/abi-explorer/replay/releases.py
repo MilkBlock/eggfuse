@@ -97,6 +97,35 @@ def _check_counts(counts, issued):
         raise ValueError("unaccounted issue decisions")
 
 
+def _check_prior(issue):
+    request = issue["request"]
+    if "prefer_unseen" not in request and "ranking_prior" not in request and "marginal" not in issue:
+        return
+    prior = request.get("ranking_prior")
+    marginal = issue.get("marginal")
+    if (
+        type(request.get("prefer_unseen")) is not bool
+        or request.get("finish_pair") is not True
+        or request.get("eligibility") != "visible"
+        or not isinstance(prior, dict)
+        or prior.keys() != {"first_seen_order", "world", "native", "count"}
+        or not _integer(prior["count"], 1)
+        or prior["count"] > 1024
+        or not isinstance(marginal, dict)
+        or marginal.keys() != {"outside_prior", "charged", "paths", "cost_pin"}
+        or not _integer(marginal["outside_prior"])
+        or not 0 <= issue["issued"] - marginal["outside_prior"] <= prior["count"]
+        or not _integer(marginal["charged"], issue["positions"])
+        or not 2 * issue["counts"]["selected"] <= marginal["charged"] <= 15 * issue["counts"]["selected"]
+        or not all(
+            re.fullmatch("[0-9a-f]{64}", value)
+            for value in (prior["world"], prior["native"], prior["first_seen_order"],
+                          marginal["paths"], marginal["cost_pin"])
+        )
+    ):
+        raise ValueError("invalid cross-batch ranking evidence")
+
+
 def _check_series(issue):
     counts, issued = issue["counts"], issue["issued"]
     request = issue["request"]
@@ -156,6 +185,7 @@ def _check_series(issue):
         raise ValueError("inconsistent terminal arity or positions")
 
     _check_modes(issue["draws"], issue["third"], arity, issued)
+    _check_prior(issue)
     check_retention(issue)
 
 

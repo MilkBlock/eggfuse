@@ -17,6 +17,9 @@ SCOPES = (
     ("Fresh-Append", "all39.json"),
     ("Fresh-PairFirst", "rep39.json"),
     ("Fresh-PairPlus", "both39.json"),
+    ("Fresh-Control", "control42.json"),
+    ("Fresh-Unseen", "unseen42.json"),
+    ("Fresh-Combined45", "combined45.json"),
 )
 
 

@@ -16,6 +16,7 @@ export function samplingInfo(request) {
     request.reserve_first && '预留配对',
     request.protect_pairs && '保护配对祖先',
     request.finish_pair && '补齐已选配对',
+    typeof request.prefer_unseen === 'boolean' && '跨批新祖先优先 ' + (request.prefer_unseen ? '开' : '关'),
     typeof request.complete_third === 'boolean' && '第三槽优先 ' + (request.complete_third ? '开' : '关'),
     coverage_seed != null && '覆盖种子 ' + coverage_seed,
     cross_checks != null && '交叉检查请求上限 ' + cross_checks + ' 组',
@@ -32,6 +33,7 @@ export function samplingInfo(request) {
     ['reserve_first', '优先满足配对预留'],
     ['protect_pairs', '延后使用配对祖先'],
     ['finish_pair', '优先补齐已开始的配对'],
+    ['prefer_unseen', '优先选择固定清单外的祖先'],
     ['complete_third', '同成本补齐第三槽'],
     ['cross_panel', '展开二选一组合'],
   ]) {
@@ -40,6 +42,13 @@ export function samplingInfo(request) {
   }
   if (draws != null) strategy.push('计划抽取 draws　' + draws + ' 条路径')
   const sections = [['签发时的采样配置', strategy.join('\n')]]
+  if (request.ranking_prior) {
+    const { count, first_seen_order } = request.ranking_prior
+    sections.push([
+      '跨批对照基准',
+      '固定清单 ' + count + ' 个祖先。开关只影响同成本排序，查看器仍从本批全部签发行抽样。\n首见顺序 ' + first_seen_order,
+    ])
+  }
   if (cross_checks != null) {
     sections.push([
       'Native 交叉检查',

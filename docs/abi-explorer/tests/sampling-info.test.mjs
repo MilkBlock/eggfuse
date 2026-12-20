@@ -13,6 +13,17 @@ test('published samples and early issuances keep their original source display',
   assert.match(sections[0][1], /计划抽取 draws　24 条路径/)
 })
 
+test('prior ranking is independent of the within-batch priority and random playback', () => {
+  const { inline, sections } = samplingInfo({
+    prefer_novel: true,
+    prefer_unseen: false,
+    ranking_prior: { count: 165, first_seen_order: 'f'.repeat(64) },
+  })
+  assert.match(inline, /新祖先优先 开.*跨批新祖先优先 关/)
+  assert.match(sections[1][1], /165 个祖先.*全部签发行/)
+  assert.match(sections[1][1], /f{64}/)
+})
+
 test('cross_checks is a request cap, separate from observed attempts and outcomes', () => {
   const request = Object.freeze({
     prefix: 'shared',
