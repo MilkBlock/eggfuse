@@ -35,6 +35,13 @@ EXPECTED_SHAPES = {
     FRESH: (0, 0),
 }
 # A step is a one-based Token position, not the one-based REF slot.
+# Zero-based release indices matched against the historical V4 pool.
+PARENT_OVERLAP = {
+    "10,216": ("DS1.f7cada548a4cb4a5.0", "4ff90b4798305a0709061bfe3baf6821f4543a5b1921c923e2b094216aa3acd9"),
+    "10,217": ("DS1.f7cada548a4cb4a5.1", "b3c9174f288b71697d6382aca018e2dea2e575366359e92d53f1a17018e0f513"),
+    "10,219": ("DS1.f7cada548a4cb4a5.3", "248923642460a6fa569d39f205b0281abc35c5c73da1344c35170e9d52cbbaf1"),
+}
+
 PINNED_BRANCHES = {
     "Fresh-Direct": ("Fresh-Direct.f85686f1ab89ca01.14", "4", 3),
     "Fresh-Tail": ("Fresh-Tail.621b3103964a8b5a.1", "4", 3),
@@ -389,6 +396,7 @@ def check_contracts(data):
     link = re.compile(r"\[([^\[\]\n]+)\]\(/reference\?page=dataset-quality&review=off&([^)]+)\)")
     counts, pinned = set(), set()
     links, skipped = 0, Counter()
+    overlap = set()
     matrix_link = False
     for page in ("overview", "project-map", "dataset-quality", "token-stream", "metrics"):
         current = json.loads((docs / (page + ".json")).read_text(encoding="utf-8"))["versions"][0]
@@ -409,6 +417,10 @@ def check_contracts(data):
                 if scope == "Fresh-Relations":
                     uid, step, slot = "Fresh-Relations.1bb9f77558edfae9.10", "3", 2
                     matrix_link = True
+                elif scope == "DS1":
+                    uid, receipt = PARENT_OVERLAP[label]
+                    step, slot = "2", 1
+                    overlap.add((page, label))
                 elif scope == "Fresh-Distinct":
                     assert params["id"] in DISTINCT_PAIR
                     uid, step, slot = params["id"], "3", 2
@@ -453,6 +465,8 @@ def check_contracts(data):
                         ]
                         assert panel["outcomes"][0]["refs"] == view["source"]["refs"]
                     continue
+                if scope == "DS1":
+                    assert view["source"]["receipt"] == receipt and view["source"]["rule"] == 575
                 if scope in ("Fresh-Direct", "Fresh-Tail"):
                     assert view["source"]["rule"] == 105 and view["source"]["refs"][2] == "(1,26,1)"
                     assert view["source"]["run"] == (12 if scope == "Fresh-Tail" else 9)
@@ -482,6 +496,7 @@ def check_contracts(data):
             elif count_link:
                 assert label.split()[-1] == f"{n:,}", (label, scope, n)
                 counts.add((scope, params.get("mode", "default")))
+    assert overlap == {(page, label) for page in ("dataset-quality", "metrics") for label in PARENT_OVERLAP}
     assert matrix_link and pinned == PINNED_BRANCHES.keys()
     for name in sorted((UNPUBLISHED.keys() | skipped.keys()) - data.channels.keys()):
         print(f"SKIP {skipped[name]} optional {name} sample links: {name}.jsonl.gz not available")
