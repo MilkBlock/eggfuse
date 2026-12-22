@@ -3,6 +3,95 @@
   "title": "Trajectory Benchmark · 轨迹生产评测",
   "versions": [
     {
+      "version": "1.1",
+      "status": "implemented",
+      "summary": "[ABI 总览](/reference?page=overview&review=off)　·　[Metrics](/reference?page=metrics&review=off)　·　[质量与回放](/reference?page=dataset-quality&review=off)\n\ntrajectory-bench/1 · Math Mini 开发面板。先区分生产、选题和读取，再比较收益与代价。\n\n单槽 Binding 现可按同批替代率与接线覆盖对读。文档修订不改变 trajectory-bench/1 协议。",
+      "source": "2026-12-23 · EggFuse 55028531 · 新增独立单槽 S 面板。EggFuse · cc627644 / 0735438f / 4c230ac7 · 2026-12-23",
+      "interfaces": [
+        {
+          "id": "matrix",
+          "title": "评审先选赛道",
+          "description": "|赛道|固定条件|主指标|必须披露|\n|---|---|---|---|\n|P Production|真实程序、历史、目标位置、执行器|new_pages_per_s|通过、拒绝、非正贡献、步数、CPU、范围|\n|S Sampling|相同候选行与顺序、每位置长度、种子|预先选定，如 shape.D2|编排时间、跨批并集与交集、最差项|\n|R Reading|相同计划、返回内容与可变性|复制 P50 / P90|建索引、首次读、内存、预计算权限|\n\n生产与读取的吞吐量不能相除。扩源和算法变化要在新旧池上分别跑新旧算法。固定唯一主指标、最低收益、护栏、停止条件和调参费用。报告所有种子、失败、退化和不确定性。热读、冷启动、离线编排和端到端各自计时。",
+          "inputs": [],
+          "outputs": [],
+          "examples": [],
+          "semantics": []
+        },
+        {
+          "id": "single-slot-sampling",
+          "title": "单槽 Binding · 固定预算下的替代覆盖",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": [],
+          "description": "Metrics.ds_binding_siblings · ds_binding_siblings_v1。签名 sum-divisors 共 1,151 条、9,208 个位置。固定程序、初态、完整有序前缀、Run、Rule 和其他所有槽，在一个槽找到不同版本化 REF 的记录计入 covered。同批行号只计一次。全池 102 组，1,120 条有替代。它衡量已观察的菜单选择，不能证明同一目标有多个合法答案。\n\n十个开发种子，每批 512 条、4,096 个位置。两次共用同一池，所有 40 个抽样计划一致。逐位置费用配对，平均按批等权。\n\n|S 排序|每批有替代|拓扑 D2|接线 D0|十批并集|编排毫秒，首轮均值|\n|---|---|---|---|---|---|\n|uniform|473.5|1.50|416.8|1147|6.00|\n|adaptive|473.0|1.50|421.3|1146|8.94|\n|balanced|469.8|1.96|511.0|1135|616.52|\n|single_slot|512.0|1.61|345.8|1096|22.35|\n\n相对均匀采样每批多 34 到 46 条有替代记录，接线种类和跨批并集下降。Mini 两个池都没有这种单槽替代。保持原默认配置。编排不含共同加载、复制、核验或训练，不能表示生产吞吐。\n\n主线还接入 ds_projected_forks、ds_joint_binding、ds_joint_support 和 ds_cross_support。各自版本为同名键加 _v1。同投影存留率以观察到分叉的档案记录为分母。J 为 1 减成功元组数除以各槽成功边际种类数之积，未决和空支持不补零。子域、全域和真实训练曝光分开报告。\n\n运行 tests/unified/test_binding_panel.py，显式设置 EGG_SIGNED_BINDING_PANEL=1。详见主仓 docs/BINDING_PANEL.md，结果目录 trajectory-port-xc3uzg1s。"
+        },
+        {
+          "id": "register",
+          "title": "算法注册与 SDK",
+          "description": "在 tools/trajectory_bench/adapters.py 以新名字注册。保留同名旧算法与默认值。\n\n|注册表|函数与返回|v1 对照|\n|---|---|---|\n|PRODUCERS|fn(dag, target) 返回含目标的祖先闭合位掩码，或 None|prefix 保留原前缀，cone 补齐缺失活跃轮见证|\n|SELECTORS|fn(rows, lengths, seed) 返回不重复的行号列表|uniform 桶内随机，coverage_ref 按拓扑、接线、末规则和初态贪心|\n|READERS|build(rows, ids) 返回可重复调用的独立复制函数|indexed 按行号读，contiguous 预排引用再深复制|\n\nEvaluator.trajectory_bench() 负责裁判，PlaygroundRegistry.apply_dag 与 apply_run_context 负责历史结构，Metrics.trajectory_profile 汇总，ArtifactStore.export_trajectory_report 独占写出诊断文件。生产业务继续使用 DatasetSpec、PlaygroundRegistry.generate 和 Metrics.ds_factory。新依赖要固定文件摘要并复核。",
+          "inputs": [],
+          "outputs": [],
+          "examples": [],
+          "semantics": []
+        },
+        {
+          "id": "evidence",
+          "title": "生产分母与身份",
+          "description": "Math Mini 程序 a8f51abc，256 条训练侧历史先建 1,873 个轮前调用的扣除集。36 条不在 2 至 16 步内，220 条参与。每条历史从第二个 Apply 起逐目标一次机会，共 1,409 次。缺样、拒绝、重复、非正贡献都保留在分母。\n\nscheduled_tape 保留 Run、REF 版本与顺序。每步具名 Native 接受且正贡献，再由另一接收器复核完整回执。按程序、初态、有序 tape 去重。ds_cell_independence._identity 将初态、程序、严格早于当前 Run 的请求、时钟与当前调用组成轮前键。末步键先去重再扣除历史，除以生产秒。P 包含构图、投影、双回放与去重，排除源预检、统一统计和落盘。新增只相对指定历史。",
+          "inputs": [],
+          "outputs": [],
+          "examples": [],
+          "semantics": []
+        },
+        {
+          "id": "metrics",
+          "title": "13 个分布与分叉",
+          "description": "每个生产池按十个公开开发种子抽样。每批 32 条、141 次 Apply。2 到 10 步各 8、6、5、4、3、2、2、1、1 条，逐位置等长。R 每个种子预热一次、测三次，检查内容一致及可变容器无别名。\n\n|统计单位|分布键|\n|---|---|\n|每条完整轨迹|shape、wire、depth、world、program、final|\n|末步|rule、terminal_cell、terminal_page、terminal_binding|\n|全部 Apply|cells、pages、bindings|\n\n频率 p 由对应单位归一化。D0 为类别数，D1 为 exp(−Σp ln p)，D2 为 1/Σp²。空池不计算。总参数数除以全部 Apply，含零父和重复槽。fork_groups 在 eligible_groups 中计同前缀、同规则、至少双参数且前面各槽相同而末槽有多个观测 REF 的组。不能据此推断公开域全部合法分支。",
+          "inputs": [],
+          "outputs": [],
+          "examples": [],
+          "semantics": []
+        },
+        {
+          "id": "findings",
+          "title": "原始实测与失败案例",
+          "description": "|P 生产器|通过|非正贡献|拒绝|提案步数|净新增|中位秒|新增/秒|\n|---|---|---|---|---|---|---|---|\n|prefix|1073|336|0|8341|0|10.281|0|\n|cone|1281|52|76|6127|712|10.609|67.11|\n\n零基线只报绝对差。机会相同，执行步数不同。两池平均参数数均为 2，末槽分叉均为零，该面板不能证明分叉算法有效。\n\ncone 池 coverage_ref 相对 uniform 每批 shape.D2 提高 1.359，配对 95% 描述区间 [1.230, 1.468]。depth.D2 下降 0.675，区间 [−0.786, −0.573]。十批并集从 291 降到 254，平均交集从 0.64 升到 2.11。编排从 0.320 升到 4.212 毫秒。相同 uniform 计划上 indexed 与 contiguous 热读中位数分别为 4.085 和 4.082 毫秒。差异不足以宣布布局胜出。\n\n区间来自固定池 10 个开发种子的 2,000 次配对重采样，未校正多重比较。全部指标见 docs/TRAJECTORY_BENCH_RESULTS.md。不能事后选择种子或用胜场总数推断跨程序能力。",
+          "inputs": [],
+          "outputs": [],
+          "examples": [],
+          "semantics": []
+        },
+        {
+          "id": "integration",
+          "title": "主仓复测与严格对照",
+          "inputs": [],
+          "outputs": [],
+          "semantics": [],
+          "examples": [],
+          "description": "主开发分支 codex/dataset-scaling 的 4c230ac7。独立目录位于服务器 artifacts 下。两次均通过静态校验和独立 Native 重算。七项单测、六项架构回归和源码边界检查通过。\n\n|复测|prefix 秒|cone 秒|cone 新增/秒|独立 Native 校验秒|\n|---|---|---|---|---|\n|A · RgiyADAI|10.015|10.826|65.76|33.373|\n|B · UqvdPHEO|10.219|10.628|66.99|33.458|\n\nA 与 B 的 compare.py 通过。对旧版 Bc3nhVMD 的严格对照拒绝通过，裁判和 SDK 摘要改变。保留 trajectory-bench/1 分母与 Native 构建，禁止跨版本宣称提速。两个生产池的有效数和净新增复现原始结果。两次 cone 池的 uniform 与 coverage_ref 十批并集均为 291 和 254。对 uniform 计划，indexed 与 contiguous 热读 P50 在 A 为 4.117 和 4.129 毫秒，在 B 为 4.269 和 4.232 毫秒，排序不稳定。\n\n|目录|complete.json SHA256|\n|---|---|\n|trajectory-bench-RgiyADAI|ef4100980f9badb1979d215a57f1f79298dd8c7982fbbc14bbd291dc0c596cf7|\n|trajectory-bench-UqvdPHEO|089311bb5637fcab167f6f3a5fcad18ef489fa5bf7fd0eed3855a08ac9aa5401|\n\n完整日志及复测表在 trajectory-integration-cd5N90H4。总命令耗时包含整套对照，未分离单算法冷启动和首次读。"
+        },
+        {
+          "id": "gaps",
+          "title": "下一批接入与适用范围",
+          "description": "Trace Frontier 拆成扩源、等长编排和布局三组。原 Coverage 和 Balanced 固定 lane 与反馈。GPU Coverage 另测同步、传输和显存。版本化 Apply DAG 补更新依赖、失效引用和空轮负例。多程序按真实父程序签名留出，报告零供给。Binding 逐槽检查公开菜单与交叉反事实。Higher 与递归分别配平外部接口及展开成本。详见 docs/TRAJECTORY_BENCH.md。\n\n只用真实 DSL。不得擅自构造或复用人工随机 Join。具名重放、公开流、训练准入、参与损失的曝光分列。v1 只有具名证据，不计入训练库存。",
+          "inputs": [],
+          "outputs": [],
+          "examples": [],
+          "semantics": []
+        },
+        {
+          "id": "reproduce",
+          "title": "复现、核验和版本",
+          "description": "在 Linux source 主工作树按下列顺序执行。OUT 用 run.sh 打印的独立路径，OLD 用另一次已完整验收的运行。先核对各自外部 complete.json 摘要。\n\n```bash\nt=tools/trajectory_bench\n./eggfuse architecture\n( source tools/ssd-env && \"$CEM_EXTERNAL/python/bin/python\" -IB tools/check-boundary.py )\n( source tools/ssd-env && export CEM_REPO=\"$PWD\" && \"$CEM_EXTERNAL/python/bin/python\" -IB \"$t/test_bench.py\" )\nbash \"$t/run.sh\"\nsha256sum \"$OUT/complete.json\"\npython3 -IB \"$t/verify.py\" \"$OUT\"\nbash \"$t/run.sh\" verify \"$OUT\"\npython3 -IB \"$t/report.py\" \"$OUT\"\npython3 -IB \"$t/compare.py\" \"$OLD\" \"$OUT\"\n```\n\n原版代码 cc627644，报告 0735438f，SDK b39978b4，历史目录 trajectory-bench-Bc3nhVMD。complete.json SHA256 为 a6b5ea1e0c6f574216830c6ce1f32999eb431954c0590f4cadffd41a00a3a544。版本漂移必须保留拒绝记录，使用新环境重建共同基线。历史结果不得重签。",
+          "inputs": [],
+          "outputs": [],
+          "examples": [],
+          "semantics": []
+        }
+      ]
+    },
+    {
       "version": "1",
       "status": "implemented",
       "summary": "[ABI 总览](/reference?page=overview&review=off)　·　[Metrics](/reference?page=metrics&review=off)　·　[质量与回放](/reference?page=dataset-quality&review=off)\n\ntrajectory-bench/1 · Math Mini 开发面板。先区分生产、选题和读取，再比较收益与代价。",
